@@ -1,0 +1,5 @@
+VFW Post 9509 production v2.4.0
+Based on user-tested v2.3.6-dev corrected.
+Production endpoint, environment guard, isolated browser storage, account migration, permanent Post administrator, production service worker.
+Deployment description: v2.4.0 — Production inventory, individual accounts, recipes, purchasing and vendor management.
+Local checks: frontend/backend/service worker syntax; 7 schedule/date assertions; 10 migration assertions. Live smoke test required.

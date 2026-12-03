@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bar Inventory</title>
+<title>VFW Post 9509 Inventory</title>
 <meta name="theme-color" content="#14284b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inventory">
@@ -255,18 +255,37 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .count-n { min-width: 64px; text-align: center; font-weight: 700; font-size: 18px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; background: var(--surface); }
 .mini { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 20px; font-weight: 700; flex: none; }
 .mini[disabled] { opacity: .35; }
+header.top { background: #a84400; }
+
+/* Account UI refresh: scoped to avoid changing existing workflows. */
+#loginGate .card {padding:24px; border-radius:20px; overflow:hidden;}
+.login-brand {background:#14283f;color:#fff;padding:24px;margin:-24px -24px 0;text-align:center;}
+.login-brand h2 {font-size:24px;margin:0;}.login-brand p {color:#e1c58c;font-size:13px;margin:6px 0 0;}
+.login-dev {background:#a65a18;color:white;text-align:center;font-size:11px;letter-spacing:1px;padding:6px;margin:0 -24px 20px!important;}
+.account-field {display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0;}
+.account-field select,.account-field input {display:block;width:100%;font-weight:400;}
+.account-editor {display:grid;gap:14px;}.account-editor p {margin:0;}
+.account-active {display:flex;align-items:center;gap:10px;min-height:44px;}.account-active input {width:20px;height:20px;}
+.account-actions {display:flex;gap:8px;flex-wrap:wrap;}.account-actions button {flex:1;}
+#loginMessage:empty {display:none;} #loginName {min-height:48px;}
+
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-action{min-height:76px;text-align:left;display:flex;justify-content:space-between;align-items:center;border-radius:12px}.recipe-row{display:flex;width:100%;align-items:center;text-align:left;gap:12px;padding:10px;margin:8px 0;border:1px solid #a9a9a955;border-radius:12px;background:var(--surface);color:inherit}.recipe-row>span:nth-child(2){flex:1}.recipe-row small{display:block;opacity:.75}.recipe-row img,.recipe-icon,.recipe-thumb{width:56px;height:56px;object-fit:cover;border-radius:8px}.recipe-icon{display:grid;place-items:center;background:#14283f;color:#d4b475;font-size:24px}.recipe-part{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #8884}.ingredient-edit{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid #8884}.ingredient-qty{display:grid;grid-template-columns:1fr 1fr auto;gap:5px}.ingredient-qty input{min-width:0;width:100%}nav.tabs{overflow-x:auto;grid-template-columns:repeat(7,minmax(48px,1fr))}nav.tabs button{min-width:48px}.top{background:#14283f;color:white}
+
+/* v2.3.6 shared visual refresh */
+:root{--brand:#14283f;--radius:14px;--shadow:0 2px 8px rgba(20,40,63,.07)}
+header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box-shadow:0 2px 5px #14283f20} .btn{min-height:48px} .li{padding:14px 12px;gap:10px} .li .nm{font-weight:650} .incoming-line{font-size:12px;color:var(--text);border-left:3px solid #b39559;padding:4px 7px;margin-top:5px;overflow-wrap:anywhere} .ordcheck{width:22px;height:22px;accent-color:#14283f;flex-shrink:0} .ordqty{max-width:85px} .confirm-box{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0} form>label{display:block;margin:10px 0} form>.btn{margin-top:8px} .home-action{border-left:3px solid #b39559} @media(min-width:850px){main{max-width:760px}}
 </style>
 </head>
 <body>
 <header class="top">
   <h1 id="appTitle">Bar Inventory</h1>
-  <button class="pill" id="syncPill" type="button" aria-label="Sync status"><i></i><span>Starting…</span></button>
+  <span id="buildVersion" style="font-size:11px"></span><button class="pill" id="signedUser" type="button"></button><button class="pill" id="syncPill" type="button" aria-label="Sync status"><i></i><span>Starting…</span></button>
   <button class="iconbtn" id="refreshBtn" type="button" aria-label="Refresh from sheet">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
   </button>
 </header>
 
-<main>
+<main><section class="view" id="v-home"><h2>Welcome back</h2><p class="hint">Choose an action to get started.</p><div id="homeActions" class="home-grid"></div></section><section class="view" id="v-catalog"><h2 id="catalogTitle">Recipe book</h2><div class="row"><input class="t" id="catalogSearch" placeholder="Search recipes or ingredients"><button class="btn" id="catalogRefresh">Refresh</button><button class="btn primary hidden" id="catalogAdd">+ Add</button></div><div class="chips" id="catalogCats"></div><p id="catalogStatus" class="hint" aria-live="polite"></p><div id="catalogList"></div></section>
   <!-- RECEIVE AN ORDER (the view is still called "scan" inside the code) -->
   <section class="view on" id="v-scan">
     <h2>Receive an order</h2>
@@ -457,11 +476,11 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
         <button class="btn block" type="button" id="demoToggle">Try demo mode</button>
       </div>
     </div>
-    <p class="hint" style="text-align:center"><span id="footName"></span> · Inventory scanner v1.9<br><a href="https://vfw9509.github.io/inventory/setup.html" style="color:inherit">Set this up for another Post</a></p>
+    <p class="hint" style="text-align:center"><span id="footName"></span> · Inventory scanner <span id="footVersion"></span><br><a href="https://vfw9509.github.io/inventory/setup.html" style="color:inherit">Set this up for another Post</a></p>
   </section>
 </main>
 
-<nav class="tabs" aria-label="Sections">
+<nav class="tabs" aria-label="Sections"><button type="button" data-view="home">⌂<span>Home</span></button><button type="button" data-view="catalog">▤<span id="catalogNav">Recipes</span></button>
   <button type="button" data-view="scan" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Receive</button>
   <button type="button" data-view="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Items</button>
   <button type="button" data-view="count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l2 2 4-4M8 15h8"/></svg>Count</button>
@@ -470,6 +489,7 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 </nav>
 <div id="toasts" aria-live="polite"></div>
 
+<div id="loginGate" style="position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;padding:24px"><div class="card stack" style="max-width:420px;margin:40px auto"><div class="login-brand"><h2 id="loginBrand"></h2><p>Canteen &amp; inventory management</p></div><div class="login-dev">DEVELOPMENT ENVIRONMENT</div><h2>Welcome back</h2><p class="hint">Select your account to get started.</p><form id="loginForm" class="stack"><label class="account-field">Your name<select class="t" id="loginName" required></select></label><label class="account-field">Four-digit PIN<input class="t" id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label><button class="btn primary block" id="loginSubmit">Sign in</button></form><button class="btn block" id="requestButton">Request access</button><form id="requestForm" class="stack hidden"><input class="t" id="requestName" placeholder="Full name" required><input class="t" id="requestPosition" placeholder="Position" required><textarea class="t" id="requestReason" placeholder="Reason (optional)"></textarea><input class="t" id="requestPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Choose PIN" required><button class="btn primary block">Submit request</button></form><p id="loginMessage" aria-live="polite"></p><p class="hint" id="loginVersion" style="text-align:center"></p></div></div><div id="idleWarning" class="card hidden" style="position:fixed;top:65px;left:10px;right:10px;z-index:90">Signing out soon due to inactivity. <button class="btn" id="staySigned">Stay signed in</button></div>
 <script>
 'use strict';
 /* =========================================================== config */
@@ -478,8 +498,12 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
   number: '9509',
   name: 'VFW Post 9509',
   api: 'https://script.google.com/macros/s/AKfycbwxZFDEI2dzFi2BTIvmjXhLRYFiwXNPjCo2iKSoOcWz0j350js0atA2LYU-hgTuYutqig/exec',
-  skytab: true
+  skytab: true,
+  environment: 'production'
 };/*END CONFIG*/
+const ENV=POST.environment;
+if(!['development','production'].includes(ENV))throw Error('Invalid environment');
+const STORAGE_PREFIX=ENV==='development'?'vfwinvdev.':'vfwinvprod.'+POST.number+'.';
 const DEFAULT_API = POST.api;
 const FILE_TAG = 'Post' + String(POST.number).replace(/\W/g, '');
 const LIB_SCANNER ='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
@@ -493,7 +517,7 @@ const POUR_PRESETS = [
 const DEFAULT_SPOTS = ['Back bar', 'Beer cooler', 'Walk-in cooler', 'Freezer', 'Storage room', 'Kitchen'];
 const COUNT_DAYS = [3, 0];  // Wednesday and Sunday bar counts (0 = Sunday)
 const AREAS = { bar: 'Bar', kitchen: 'Kitchen', shared: 'Shared' };
-const LS = { cfg: 'vfwinv.cfg', items: 'vfwinv.items', queue: 'vfwinv.queue', recent: 'vfwinv.recent', count: 'vfwinv.count', demo: 'vfwinv.demo', spots: 'vfwinv.spots', categories: 'vfwinv.categories', photos: 'vfwinv.photos', vendors: 'vfwinv.vendors', prices: 'vfwinv.prices', orderBy: 'vfwinv.orderBy', lblAdj: 'vfwinv.lblAdj', rcv: 'vfwinv.rcv', rcvCheck: 'vfwinv.rcvCheck', orderPack: 'vfwinv.orderPack', countPacks: 'vfwinv.countPacks' };
+const LS = { cfg: STORAGE_PREFIX+'cfg', items: STORAGE_PREFIX+'items', queue: STORAGE_PREFIX+'queue', recent: STORAGE_PREFIX+'recent', count: STORAGE_PREFIX+'count', demo: STORAGE_PREFIX+'demo', spots: STORAGE_PREFIX+'spots', categories: STORAGE_PREFIX+'categories', photos: STORAGE_PREFIX+'photos', vendors: STORAGE_PREFIX+'vendors', prices: STORAGE_PREFIX+'prices', orderBy: STORAGE_PREFIX+'orderBy', lblAdj: STORAGE_PREFIX+'lblAdj', rcv: STORAGE_PREFIX+'rcv', rcvCheck: STORAGE_PREFIX+'rcvCheck', orderPack: STORAGE_PREFIX+'orderPack', countPacks: STORAGE_PREFIX+'countPacks' };
 
 /* =========================================================== utils */
 const $ = (s, el = document) => el.querySelector(s);
@@ -609,17 +633,25 @@ const S = {
   syncing: false,
   error: null,
   view: 'scan',
-  cat: 'All',
+  cat: 'Work',
   orderPick: 'All'
 };
 const isDemo = () => !S.cfg.api && S.cfg.demo;
 const isManager = () => S.role === 'manager';
-function persistItems() { save(LS.items, S.items); }
+function persistItems() { save(LS.items, S.items.map(({cost,posNames,...it})=>it)); }
 // Bartenders work Bar and Shared items, kitchen people Kitchen and Shared. Managers see everything.
-const myAreas = () => isManager() ? ['bar', 'kitchen', 'shared'] : S.role === 'kitchen' ? ['kitchen', 'shared'] : ['bar', 'shared'];
+const myAreas = () => ['bar', 'kitchen', 'shared'];
 const areaOf = it => it.area || 'bar';
 const isMine = it => myAreas().includes(areaOf(it));
 const visibleItems = () => S.items.filter(isMine);
+const defaultWorkItem = it => {const c=norm(it.category); if(isManager() || /paper|napkin|plate|cleaning|kitchen items|nonalcoholic|non-alcoholic|other items/.test(c))return true; if(currentPosition==='Volunteer')return !/beer|wine|liquor|bar food|spirits|cocktail/.test(c)&&areaOf(it)!=='bar'||/meal night/.test(c); return !/meal night/.test(c)&&areaOf(it)!=='kitchen'||/bar food|beer|wine|liquor/.test(c);};
+let purchasePending={}, purchaseIncoming={};
+const pendingQty = it => purchasePending[it.id]||0;
+function incomingMarkup(it){return (purchaseIncoming[it.id]||[]).map(o=>`<div class="incoming-line">▣ ${fmt(o.qty)} ${esc(it.unit||'units')} ${o.method==='pickup'?'awaiting pickup':'ordered'} · ${o.overdue?'Overdue: ': 'Expected '}${esc(o.date)} · ${esc(o.vendor)}</div>`).join('');}
+async function refreshPurchasePending(){const epoch=loginEpoch;try{const r=await api('purchaseList');if(!r.ok||epoch!==loginEpoch)return;purchasePending={};purchaseIncoming={};for(const o of r.orders||[])if(o.status==='open'&&o.method!=='shopping')for(const l of o.lines){const qty=Math.max(0,l.qty-l.received);if(!qty)continue;purchasePending[l.id]=(purchasePending[l.id]||0)+qty;(purchaseIncoming[l.id]??=[]).push({qty,date:o.date,vendor:o.vendor,method:o.method,overdue:o.date<r.today});}if(S.view==='order')renderOrder();if(S.view==='items')renderItems();}catch(e){}}
+async function copyRecordedOrder(o){const text=o.vendor+' order\n'+o.lines.map(l=>`${l.name}${l.code?' ['+l.code+']':''}: ${l.packCount} × ${l.packName} (${l.qty} ${l.unit||'units'})`).join('\n');try{await navigator.clipboard.writeText(text);toast('Order copied');}catch(e){const sh=openSheet('Copy order','<textarea class="t" readonly rows="10"></textarea>');const t=$('textarea',sh.body);t.value=text;t.select();}}
+
+
 const isContainer = it => it.kind === 'keg' || it.kind === 'box';
 const openLeft = it => { const v = num(it.openLeft); return v === null ? 1 : Math.max(v, 0); };
 const unopened = it => round2((num(it.onHand) || 0) - openLeft(it));
@@ -676,7 +708,7 @@ function upsertLocal(it) {
   persistItems();
 }
 const isLow = it => num(it.par) !== null && (num(it.onHand) || 0) < num(it.par);
-const toOrder = it => isLow(it) ? round2(num(it.par) - (num(it.onHand) || 0)) : 0;
+const toOrder = it => isLow(it) ? Math.max(0,round2(num(it.par) - (num(it.onHand) || 0) - pendingQty(it))) : 0;
 // The manager's category list, in their order, then any other category typed on an item.
 function categories() {
   const set = new Set(S.categories.length ? S.categories : DEFAULT_CATEGORIES);
@@ -857,33 +889,39 @@ async function lookupDirect(upc) {
 
 class NetError extends Error {}
 async function api(action, payload = {}) {
-  if (isDemo()) return Demo.call(action, payload);
+  const epoch=loginEpoch;
+  if (!sessionToken && !["names","login","requestAccess","recoveryRequest"].includes(action)) throw new Error("Sign in first");
   if (!S.cfg.api) throw new Error('Not connected — open More → Connection');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 30000);
   let res;
   try {
-    res = await fetch(S.cfg.api, {
+    res = await fetch(DEFAULT_API, {
       method: 'POST', redirect: 'follow', signal: ctl.signal,
-      body: JSON.stringify(Object.assign({ action, pin: S.cfg.pin, user: S.cfg.user }, payload))
+      body: JSON.stringify(Object.assign({ action, token:sessionToken, activity:Date.now()-lastActivity<60000 }, payload, {environment:ENV}))
     });
   } catch (e) {
     throw new NetError('No connection');
   } finally { clearTimeout(timer); }
   let data;
   try { data = await res.json(); } catch (e) { throw new Error('The sheet sent back something unexpected. Check the web app URL and that it is deployed for "Anyone".'); }
-  if (data && data.code === 'pin') { S.role = null; S.error = 'Wrong PIN'; renderPill(); }
+  if(data&&data.code==='environment')throw Error(data.error);
+  if (data && data.code === 'pin' && epoch===loginEpoch) { lockLogin(); }
   return data;
 }
 
-async function pull(force, quiet) {
+let pullFlight=null;
+function pull(force,quiet){if(pullFlight)return pullFlight;const task=pullOnce(force,quiet);pullFlight=task;task.finally(()=>{if(pullFlight===task)pullFlight=null;});return task;}
+async function pullOnce(force, quiet) {
+  if (!sessionToken) return;
   if (!S.cfg.api && !S.cfg.demo) { renderPill(); return; }
   if (!force && Date.now() - S.lastPull < 45000) return;
   try {
     await flush();
-    const r = await api('items');
+    const epoch=loginEpoch; const r = await api('items'); if(epoch!==loginEpoch)return;
     if (!r.ok) { S.error = r.error; renderPill(); if (force) toast(r.error, { bad: true }); return; }
-    S.role = r.role; S.error = null; S.online = true;
+    backendVersion=r.version||'unknown';$('#buildVersion').textContent='v'+FRONT_VERSION+(backendVersion===FRONT_VERSION?'':' / API '+backendVersion);$('#signedUser').textContent=r.name+' · '+r.position;
+    S.role = r.role; isAdmin=!!r.admin; isSuperAdmin=!!r.superAdmin; S.error = null; S.online = true;
     // A PIN that belongs to one person comes back with their name: that's the name the Log uses.
     S.me = r.name || null;
     if (S.me && S.cfg.user !== S.me) { S.cfg.user = S.me; save(LS.cfg, S.cfg); }
@@ -894,8 +932,8 @@ async function pull(force, quiet) {
     if (Array.isArray(r.spots)) { S.spots = r.spots; save(LS.spots, S.spots); }
     if (Array.isArray(r.categories)) { S.categories = r.categories; save(LS.categories, S.categories); }
     if (r.photos && typeof r.photos === 'object') { S.photos = r.photos; save(LS.photos, S.photos); }
-    if (Array.isArray(r.vendors)) { S.vendors = r.vendors; save(LS.vendors, S.vendors); }
-    if (r.prices && typeof r.prices === 'object') { S.prices = r.prices; save(LS.prices, S.prices); }
+    if (Array.isArray(r.vendors)) { S.vendors = r.vendors; localStorage.removeItem(LS.vendors); }
+    if (r.prices && typeof r.prices === 'object') { S.prices = r.prices; localStorage.removeItem(LS.prices); }
     S.lastPull = Date.now();
     if (force && !quiet) toast('Up to date · ' + S.items.length + ' items');
   } catch (e) {
@@ -908,7 +946,7 @@ async function pull(force, quiet) {
 /* ------------------------------------------------ change queue (works offline) */
 function pendingDeltaById() {
   const m = {};
-  S.queue.forEach(o => { (m[o.id] = m[o.id] || []).push(o); });
+  S.queue.filter(o=>o.owner===S.me).forEach(o => { (m[o.id] = m[o.id] || []).push(o); });
   return m;
 }
 // The item as it will be once these changes reach the sheet. Kegs and syrup boxes: a count is of full ones (what's
@@ -926,13 +964,13 @@ function withPending(it, ops) {
 }
 
 function stockChange(item, mode, qty, note, extra = {}) {
-  const op = Object.assign({ opId: uid(), id: item.id, mode, qty: round2(qty), note: note || '', at: new Date().toISOString() }, extra);
+  const op = Object.assign({ opId: uid(), id: item.id, mode, qty: round2(qty), note: note || '', baseUpdated:item.updated||new Date(0).toISOString(), at: new Date().toISOString() }, extra);
   const before = num(item.onHand) || 0;
   const w = withPending(item, [op]);
   item.onHand = w.onHand; item.openLeft = w.openLeft;
   if (mode === 'set') item.lastCounted = op.at;
   persistItems();
-  S.queue.push(op); save(LS.queue, S.queue);
+  op.owner=S.me; S.queue.push(op); save(LS.queue, S.queue);
   addRecent({ opId: op.opId, id: item.id, name: item.name, mode, qty: op.qty, after: item.onHand, at: op.at, before });
   renderPill(); renderAll();
   flush();
@@ -942,26 +980,26 @@ function stockChange(item, mode, qty, note, extra = {}) {
 let flushing = null;
 function flush() {
   if (flushing) return flushing;
-  if (!S.queue.length) return Promise.resolve();
+  if (!sessionToken || !S.queue.some(o=>o.owner===S.me)) return Promise.resolve();
   if (!S.cfg.api && !S.cfg.demo) return Promise.resolve();
   flushing = (async () => {
     S.syncing = true; renderPill();
     try {
-      const batch = S.queue.slice(0, 200);
-      const r = await api('batch', { ops: batch });
+      const batch = S.queue.filter(o=>o.owner===S.me).slice(0,200);
+      const epoch=loginEpoch; const r = await api('batch', { ops: batch }); if(epoch!==loginEpoch)return;
       if (!r.ok) {
         S.error = r.error;
         // Wrong PIN, sheet busy or a Google hiccup: keep the changes on the phone and retry later.
         if (!['pin', 'busy', 'server'].includes(r.code)) {
           // The sheet refused the whole batch for good (e.g. too big): drop it so the queue can't jam.
           toast('Sheet refused changes: ' + r.error, { bad: true, ms: 6000 });
-          S.queue = S.queue.slice(batch.length);
+          // Retain refused changes for review.
         }
       } else {
         S.error = null; S.online = true;
         const sent = new Set(batch.map(o => o.opId));
         S.queue = S.queue.filter(o => !sent.has(o.opId));
-        (r.results || []).filter(x => !x.ok).forEach(x => toast('Not saved: ' + x.error, { bad: true }));
+        (r.results || []).filter(x => !x.ok).forEach(x => {const failed=batch.find(o=>o.opId===x.opId);const key=STORAGE_PREFIX+'failed';const list=JSON.parse(localStorage.getItem(key)||'[]');list.push({operation:failed,error:x.error});localStorage.setItem(key,JSON.stringify(list));toast('Not saved: '+x.error,{bad:true,ms:10000});});
         const pending = pendingDeltaById();
         (r.items || []).forEach(it => upsertLocal(pending[it.id] ? withPending(it, pending[it.id]) : it));
       }
@@ -971,7 +1009,7 @@ function flush() {
     } finally {
       S.syncing = false; flushing = null; renderPill(); renderAll();
     }
-    if (S.queue.length && S.online && !S.error) return flush();
+    if (sessionToken && S.queue.some(o=>o.owner===S.me) && S.online && !S.error) return flush();
   })();
   return flushing;
 }
@@ -1232,6 +1270,8 @@ function itemSheet(item, ctx = {}) {
     if (!packs.some(p => p.key === key)) key = '1';
     sh.body.innerHTML = `
       <div class="small-note" style="margin:-6px 0 10px">${esc([live.category, live.unit].filter(Boolean).join(' · '))}${live.upc ? ' · UPC ' + esc(live.upc) : ''}${live.spot ? ' · ' + esc(spotWords(live)) : ''}${live.type === 'supply' ? ' · <span class="tag warn">SUPPLY</span>' : ''}</div>
+      <p class="small-note">Last counted: ${live.lastCounted ? esc(new Date(live.lastCounted).toLocaleDateString()) : "Never counted"}</p>
+      ${incomingMarkup(live)}
       ${packs.length > 1 ? `<div class="small-note" style="margin:-4px 0 10px">Comes in ${packs.slice(1).map(p => `${esc(p.name.toLowerCase())} of ${fmt(p.qty)}${p.buy ? ' (bought by)' : ''}`).join(' · ')}</div>` : ''}
       ${pricesOf(live).length ? `<div class="small-note" style="margin:-4px 0 10px">Buy from: ${pricesOf(live).map((p, i) => `${i ? '' : '<b>'}${esc(p.vendor)}${p.price !== '' ? ' $' + (Number(p.price) * (bp ? bp.qty : 1)).toFixed(2) + (bp ? '/' + esc(bp.name.toLowerCase()) : '') : ''}${i ? '' : '</b>'}`).join(' · ')}</div>` : ''}
       <div class="bignum">
@@ -1416,7 +1456,7 @@ function renderItemForm(host, it, opts) {
         <div class="chips" id="spotPick" style="flex-wrap:wrap;padding-bottom:4px">${[...S.spots, ...spotsOf(it).filter(s => !S.spots.some(x => norm(x) === norm(s)))].map(s => `<button type="button" class="chip ${hasSpot(it, s) ? 'on' : ''}" data-spot-pick="${esc(s)}" aria-pressed="${hasSpot(it, s)}">${esc(s)}</button>`).join('')}</div>
         <div class="small-note">Tap every spot it's kept in, like the bar and the storage room. On hand is the total of all of them, and a count asks for each spot.</div></div>
       <div class="grid2" style="margin-top:12px" id="ohPlain">
-        <div><label class="f">${opts.isNew ? 'How many are here now?' : 'On hand (single ones)'}</label><input class="t" name="onHand" type="number" inputmode="decimal" step="any" value="${esc(it.onHand ?? '')}" ${isManager() || opts.isNew ? '' : 'readonly'}>
+        <div><label class="f">${opts.isNew ? 'How many are here now?' : 'On hand (single ones)'}</label><input class="t" name="onHand" type="number" inputmode="decimal" step="any" value="${esc(it.onHand ?? '')}" ${true ? '' : 'readonly'}>
           ${opts.isNew ? '<select class="t" name="ohPack" style="margin-top:6px" aria-label="Counted in"></select>' : ''}<div class="small-note" id="ohNote"></div></div>
         <div><label class="f">Par (keep on hand)</label><input class="t" name="par" type="number" inputmode="decimal" step="any" value="${esc(it.par ?? '')}" ${mgr ? '' : 'readonly'}></div>
       </div>
@@ -1427,7 +1467,7 @@ function renderItemForm(host, it, opts) {
       </div>` : ''}
       ${isManager() ? `
       <details style="margin-top:12px" ${opts.isNew ? '' : 'open'}><summary>Where we buy it &amp; cost</summary>
-        <div class="field"><label class="f" id="vpHead">Vendors and their price (up to 4)</label>
+        <div class="field"><label class="f" id="vpHead">Vendors and their price (up to 200)</label>
           <div id="vpRows"></div>
           ${S.vendors.length ? '<button class="btn small" type="button" id="vpAdd" style="margin-top:6px">+ Vendor price</button>' : '<div class="small-note">Add vendors first under More → Vendors.</div>'}
           <div class="small-note">Type the price on the invoice, for the pack it's bought in. The order list puts this item under the cheapest vendor, and Cost (per single one) follows the lowest price.</div></div>
@@ -1439,8 +1479,8 @@ function renderItemForm(host, it, opts) {
           <input class="t ${POUR_PRESETS.some(p => p[1] === pours) ? 'hidden' : ''}" name="poursPerUnit" type="number" inputmode="decimal" step="any" value="${pours}" style="margin-top:8px">
           <div class="small-note">How many SkyTab sales use up one ${esc(it.unit || 'unit')}. A 750 mL bottle pours about 16 shots. A keg: ½ bbl 124 pints, ¼ bbl 62, ⅙ bbl 41. A syrup box: how many drinks it makes (on the box label). Pitchers and mixed drinks: add a recipe in More → Drink recipes.</div></div>` : ''}
       </details>` : ''}
-      ${mgr ? `<button class="btn primary block" type="submit" style="margin-top:14px">${opts.isNew ? 'Add item' : 'Save changes'}</button>` : '<p class="hint">Ask a manager to change item details.</p>'}
-      ${!opts.isNew && isManager() ? '<button class="btn ghost block" type="button" data-del style="margin-top:8px;color:var(--accent)">Delete item</button>' : ''}
+      ${true ? `<button class="btn primary block" type="submit" style="margin-top:14px">${opts.isNew ? 'Add item' : 'Save changes'}</button>` : '<p class="hint">Ask a manager to change item details.</p>'}
+      ${false ? '<button class="btn ghost block" type="button" data-del style="margin-top:8px;color:var(--accent)">Delete item</button>' : ''}
     </form>`;
   const f = $('form', host);
   // Packs: a row each (name, how many singles, barcode), and which one it's bought in.
@@ -1502,29 +1542,31 @@ function renderItemForm(host, it, opts) {
     if (nw) f.category.focus();
   };
   // Vendor prices: a vendor and its price on each row, typed per buy pack (what the invoice says) and kept per single.
-  var vp = $('#vpRows', f) ? pricesOf(it).map(p => ({ vendor: p.vendor, price: p.price })) : null;
+  var vp = $('#vpRows', f) ? pricesOf(it).map(p => ({ vendor: p.vendor, price: p.price, code: p.code || "" })) : null;
   const buyQty = () => { const p = pk.find(x => x.name === buy); return p && num(p.qty) ? num(p.qty) : 1; };
   function drawVp() {
     const names = S.vendors.map(v => v.name), q = buyQty();
     const p0 = pk.find(x => x.name === buy);
-    $('#vpHead', f).textContent = `Vendors and their price per ${p0 && num(p0.qty) ? `${p0.name.toLowerCase()} of ${fmt(p0.qty)}` : unitNow()} (up to 4)`;
-    $('#vpRows', f).innerHTML = vp.map((p, i) => `<div class="row" style="margin-top:6px">
+    $('#vpHead', f).textContent = `Vendors and their price per ${p0 && num(p0.qty) ? `${p0.name.toLowerCase()} of ${fmt(p0.qty)}` : unitNow()} (up to 200)`;
+    $('#vpRows', f).innerHTML = vp.map((p, i) => `<div class="row" style="margin-top:6px;flex-wrap:wrap">
       <select class="t grow" data-vv="${i}" aria-label="Vendor">${[...new Set([...names, p.vendor].filter(Boolean))].map(n => `<option ${n === p.vendor ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <input class="t" data-vp="${i}" type="number" inputmode="decimal" step="0.01" min="0" value="${p.price === '' ? '' : round2(p.price * q)}" placeholder="$" aria-label="Price at ${esc(p.vendor)}" style="width:96px">
-      <button class="mini" type="button" data-vx="${i}" aria-label="Remove">×</button></div>`).join('');
-    $$('[data-vv]', f).forEach(s => s.onchange = () => { vp[s.dataset.vv].vendor = s.value; });
+      <button class="mini" type="button" data-vx="${i}" aria-label="Remove">×</button><input class="t" data-vcode="${i}" value="${esc(p.code || '')}" placeholder="Vendor product code (optional)" aria-label="Vendor product code" style="flex:1 1 100%"></div>`).join('');
+    $$('[data-vv]', f).forEach(s => s.onchange = () => { vp[s.dataset.vv].vendor = s.value; vp[s.dataset.vv].code = ""; drawVp(); });
+    $$('[data-vcode]', f).forEach(s => s.oninput = () => { vp[s.dataset.vcode].code = s.value; });
     $$('[data-vp]', f).forEach(s => s.oninput = () => { vp[s.dataset.vp].price = s.value === '' ? '' : Number(s.value) / buyQty(); });
     $$('[data-vx]', f).forEach(b => b.onclick = () => { vp.splice(Number(b.dataset.vx), 1); drawVp(); });
     const add = $('#vpAdd', f);
-    if (add) add.disabled = vp.length >= 4;
+    if (add) add.disabled = vp.length >= S.vendors.length;
   }
   drawPk();
+  if (!mgr) { f.unit.readOnly=true; f.par.readOnly=true; f.onHand.readOnly=true; if(f.buyPack)f.buyPack.disabled=true; $$('[data-pk-preset],[data-pk-add]',f).forEach(b=>b.disabled=true); }
   if (vp) {
     drawVp();
     const add = $('#vpAdd', f);
     if (add) add.onclick = () => {
       const free = S.vendors.map(v => v.name).find(n => !vp.some(p => p.vendor === n));
-      vp.push({ vendor: free || S.vendors[0].name, price: '' }); drawVp();
+      if(!free)return; vp.push({ vendor: free, price: '' }); drawVp();
     };
   }
   if (f.pourPreset) f.pourPreset.onchange = () => {
@@ -1565,7 +1607,7 @@ function renderItemForm(host, it, opts) {
       patch.onHand = round2(n * (inP ? inP.qty : 1));
     } else {
       patch.id = it.id;
-      if (isManager()) patch.onHand = v('onHand');
+      if (!isContainer(it)) patch.onHand = v('onHand');
     }
     if (mgr) patch.packs = packs;
     patch.spot = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick).join(SPOT_SEP);
@@ -1588,7 +1630,7 @@ function renderItemForm(host, it, opts) {
     if (saved && patch.prices) {
       S.prices[saved.id] = sortPrices(patch.prices);
       if (!patch.prices.length) delete S.prices[saved.id];
-      save(LS.prices, S.prices); renderAll();
+      localStorage.removeItem(LS.prices); renderAll();
     }
     if (saved && opts.onSaved) opts.onSaved(saved);
   };
@@ -1655,12 +1697,12 @@ function renderItems() {
   const mine = visibleItems();
   // Managers also get Bar / Kitchen / Shared / Supplies chips.
   const extra = isManager() ? ['@bar', '@kitchen', '@shared', '@supply'].filter(c => mine.some(i => c === '@supply' ? i.type === 'supply' : areaOf(i) === c.slice(1))) : [];
-  const cats = ['All', 'Low', ...extra, ...categories().filter(c => mine.some(i => i.category === c))];
+  const cats = ['Work', 'All', 'Low', ...extra, ...[...new Set(mine.flatMap(spotsOf))].map(x=>'@spot:'+x), ...categories().filter(c => mine.some(i => i.category === c))];
   if (!cats.includes(S.cat)) S.cat = 'All';
-  const chipName = c => c === 'Low' ? 'Below par' : c === '@supply' ? 'Supplies' : c[0] === '@' ? AREAS[c.slice(1)] : c;
-  $('#catChips').innerHTML = cats.map(c => `<button type="button" class="chip ${c === S.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(chipName(c))}</button>`).join('');
-  $$('#catChips [data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; renderItems(); });
-  const inCat = i => S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? i.type === 'supply' : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
+  const chipName = c => c.startsWith('@spot:') ? 'Location: '+c.slice(6) : c === 'Low' ? 'Below par' : c === '@supply' ? 'Supplies' : c[0] === '@' ? AREAS[c.slice(1)] : c;
+  $('#catChips').innerHTML = `<select class="t" id="categorySelect" aria-label="Inventory category">${cats.map(c=>`<option value="${esc(c)}" ${c===S.cat?'selected':''}>${esc(c==='Work'?'My work areas':c==='All'?'All inventory':chipName(c))}</option>`).join('')}</select>`;
+  $('#categorySelect').onchange=e=>{S.cat=e.target.value;renderItems();};
+  const inCat = i => S.cat.startsWith('@spot:')?hasSpot(i,S.cat.slice(6)):S.cat==='Work'?defaultWorkItem(i):S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? i.type === 'supply' : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
   const q = norm($('#itemSearch').value);
   const rows = mine
     .filter(inCat)
@@ -1669,7 +1711,7 @@ function renderItems() {
   const tags = i => [isManager() && areaOf(i) !== 'bar' ? AREAS[areaOf(i)] : '', i.type === 'supply' ? 'supply' : ''].filter(Boolean).map(t => ' · ' + esc(t)).join('');
   $('#itemList').innerHTML = rows.length ? rows.map(i => `
     <button class="li" type="button" data-id="${esc(i.id)}">
-      <div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(i.category || 'Uncategorized')}${tags(i)}${isContainer(i) ? ' · ' + esc(containerLine(i)) : i.upc || packsOf(i).some(p => p.upc) ? '' : ' · no barcode'}</div></div>
+      <div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(i.category || 'Uncategorized')}${tags(i)} · ${i.lastCounted ? 'Counted '+esc(new Date(i.lastCounted).toLocaleDateString()) : 'Never counted'}${isContainer(i) ? ' · ' + esc(containerLine(i)) : i.upc || packsOf(i).some(p => p.upc) ? '' : ' · no barcode'}</div>${incomingMarkup(i)}</div>
       ${isLow(i) ? '<span class="tag low">LOW</span>' : ''}
       <div class="qty"><b>${fmt(i.onHand)}</b><span> / ${fmt(i.par)}</span></div>
     </button>`).join('')
@@ -1686,10 +1728,10 @@ $('#addItemBtn').onclick = () => {
 };
 
 /* =========================================================== count view */
-const COUNT_AREAS = { bar: ['bar', 'shared'], kitchen: ['kitchen', 'shared'], all: ['bar', 'kitchen', 'shared'] };
-const countArea = () => (S.count && S.count.area) || (S.role === 'kitchen' ? 'kitchen' : isManager() ? 'all' : 'bar');
+const COUNT_AREAS = { work: ['bar','kitchen','shared'], bar: ['bar', 'shared'], kitchen: ['kitchen', 'shared'], all: ['bar', 'kitchen', 'shared'] };
+const countArea = () => (S.count && S.count.area) || ('all');
 // A count covers an area (bar, kitchen, everything), or just one storage spot of it.
-const inCount = it => COUNT_AREAS[countArea()].includes(areaOf(it)) && isMine(it) && (!S.count || !S.count.spot || hasSpot(it, S.count.spot));
+const inCount = it => COUNT_AREAS[countArea()].includes(areaOf(it)) && (countArea()!=='work'||defaultWorkItem(it)) && isMine(it) && (!S.count || !S.count.spot || hasSpot(it, S.count.spot));
 // An item kept in several spots gets a number for each spot (S.count.parts[id][spot]); the count saves their total
 // (S.count.tally[id]), because on hand is one number for the whole Post. A spot count of the bar also asks for the
 // item's other spots, so the total stays right.
@@ -1739,7 +1781,7 @@ function renderDue() {
   $('#countDue').innerHTML = html;
 }
 function startCount(area, spot) {
-  S.count = { started: new Date().toISOString(), tally: {}, area, spot: spot || '' };
+  S.count = { started: new Date().toISOString(), tally: {}, base:Object.fromEntries(S.items.map(i=>[i.id,i.updated])), area, spot: spot || '' };
   save(LS.count, S.count);
   showView('count');
 }
@@ -1825,20 +1867,17 @@ function renderCount() {
   $('#countLive').classList.toggle('hidden', !c);
   if (!c) {
     const opts = S.role === 'kitchen' ? [['kitchen', 'Count the whole kitchen']]
-      : isManager() ? [['bar', 'Count the whole bar'], ['kitchen', 'Count the whole kitchen'], ['all', 'Count everything']]
+      : true ? [['bar', 'Count the whole bar'], ['kitchen', 'Count the whole kitchen'], ['all', 'Count everything']]
         : [['bar', 'Count the whole bar']];
     // One storage spot at a time: the spots that hold this person's items, in walking order.
-    const area = S.role === 'kitchen' ? 'kitchen' : isManager() ? 'all' : 'bar';
+    const area = 'all';
     const mine = S.items.filter(it => COUNT_AREAS[area].includes(areaOf(it)) && isMine(it));
     const spots = [...S.spots, ...new Set(mine.flatMap(spotsOf).filter(s => !S.spots.includes(s)))]
       .map(s => [s, mine.filter(i => hasSpot(i, s)).length]).filter(([, n]) => n);
-    $('#countStart').innerHTML = (spots.length ? `<h3 style="margin-top:0">Pick a spot to count</h3><div class="list">${spots.map(([s, n]) => `
-        <button class="li" type="button" data-start-count="${area}" data-spot="${esc(s)}">
-          ${S.photos[s] ? `<img class="spot-mini" data-photo="${esc(s)}" alt="">` : ''}
-          <div class="grow"><div class="nm">${esc(s)}</div><div class="sub">${nItems(n)}</div></div><span aria-hidden="true">›</span></button>`).join('')}</div>
-        <h3>Or walk every spot</h3>` : '') +
-      opts.map(([a, l], i) => `<button class="btn ${i || spots.length ? '' : 'primary'} block" type="button" data-start-count="${a}">${l}</button>`).join('');
-    fillPhotos($('#countStart'));
+    const preferred=spots.filter(([s])=>mine.some(i=>hasSpot(i,s)&&defaultWorkItem(i))), other=spots.filter(([s])=>!preferred.some(([x])=>x===s));
+    const options=arr=>arr.map(([s,n])=>`<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
+    $('#countStart').innerHTML=`<label>Storage location<select class="t" id="countLocation"><option value="">All locations</option><optgroup label="My work areas">${options(preferred)}</optgroup><optgroup label="Other storage areas">${options(other)}</optgroup></select></label><label>Count scope<select class="t" id="countScope"><option value="all">All items</option><option value="work" ${!isManager()?'selected':''}>My work items</option><option value="bar">Bar and shared</option><option value="kitchen">Kitchen and shared</option></select></label><button class="btn primary block" id="beginCount">Start count</button>`;
+    $('#beginCount').onclick=()=>startCount($('#countScope').value,$('#countLocation').value);
     return;
   }
   countUpgrade(c);
@@ -1886,7 +1925,7 @@ function rowSub(it, s) {
 }
 function countHead() {
   const c = S.count, n = Object.keys(c.tally).length;
-  const label = c.spot ? `${c.spot} count` : { bar: 'Bar count', kitchen: 'Kitchen count', all: 'Full count' }[countArea()];
+  const label = c.spot ? `${c.spot} count` : { bar: 'Bar count', kitchen: 'Kitchen count', all: 'Full count', work:'My work count' }[countArea()];
   $('#countHead').textContent = `${label} · ${n === 1 ? '1 item' : n + ' items'} counted`;
 }
 function refreshRows(id) {
@@ -1956,10 +1995,10 @@ $('#countSave').onclick = () => {
     </tbody></table>
     <button class="btn good block" type="button" id="doSave" style="margin-top:14px">Save ${diffs.length === 1 ? '1 count' : diffs.length + ' counts'}</button>`);
   $('#doSave', sh.body).onclick = () => {
-    diffs.forEach(d => stockChange(d.it, 'set', d.n, countNote(d.it)));
+    diffs.forEach(d => stockChange(d.it, 'set', d.n, countNote(d.it), {baseUpdated:S.count.base?.[d.it.id]||d.it.updated}));
     Cam.stop(); S.count = null; save(LS.count, null);
     sh.close(); renderCount();
-    toast(`Count saved · ${nItems(diffs.length)}`);
+    toast(`Count queued · ${nItems(diffs.length)}`);
   };
 };
 
@@ -1985,7 +2024,7 @@ const money2 = n => '$' + n.toFixed(2);
 // and Excel send too).
 function orderRows(all) {
   const vRank = g => { const i = S.vendors.findIndex(v => v.name === g); return i < 0 ? S.vendors.length : i; };
-  const rows = visibleItems().filter(isLow).sort((a, b) => orderBy() === 'vendor' ? vRank(orderGroup(a)) - vRank(orderGroup(b)) || byCategory(a, b) : byCategory(a, b));
+  const rows = visibleItems().filter(i=>toOrder(i)>0).sort((a, b) => orderBy() === 'vendor' ? vRank(orderGroup(a)) - vRank(orderGroup(b)) || byCategory(a, b) : byCategory(a, b));
   return all || S.orderPick === 'All' ? rows : rows.filter(i => orderGroup(i) === S.orderPick);
 }
 // The pack an item is ordered in: the one picked on the Order list, else the pack it's bought in, else single ones.
@@ -1997,10 +2036,17 @@ const orderWords = i => { const n = orderN(i), p = orderPackOf(i); return `${fmt
 const lineCost = i => { const p = priceOf(i); return p === null || p === '' ? null : orderQty(i) * p; };
 
 // A vendor's contact line on the order list: tap to call, email or open the website.
+function vendorWebsite(value) { try { const raw=String(value||'').trim(); if(!raw || (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:\/\//i.test(raw))) return ''; const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw); return u.hostname && !u.username && !u.password ? u.href : ''; } catch(e){return '';} }
+const vendorProductCode = (i,g) => (pricesOf(i).find(p=>norm(p.vendor)===norm(g))||{}).code || '';
+const orderTextLine = (i,g) => `${i.name}${vendorProductCode(i,g) ? ' [Code: '+vendorProductCode(i,g)+']' : ''}: ${orderWords(i)}`;
+async function copyVendorOrder(g,list) {
+  const text=[POST.name+' order list · '+g, ...list.map(i=>orderTextLine(i,g))].join('\n');
+  try { await navigator.clipboard.writeText(text); toast('Order copied'); } catch(e) { const sh=openSheet('Copy order', '<textarea class="t" readonly rows="10"></textarea>'); const t=$('textarea',sh.body); t.value=text; t.focus(); t.select(); }
+}
 function vendorCard(name) {
   const v = vendorInfo(name);
   if (!v) return '';
-  const site = v.website ? (/^https?:\/\//i.test(v.website) ? v.website : 'https://' + v.website) : '';
+  const site = vendorWebsite(v.website);
   const bits = [
     v.contact ? esc(v.contact) : '',
     v.phone ? `<a href="tel:${esc(v.phone.replace(/[^\d+]/g, ''))}">${esc(v.phone)}</a>` : '',
@@ -2054,11 +2100,13 @@ function renderOrder() {
     const costs = list.map(lineCost);
     const total = costs.reduce((s, c) => s + (c || 0), 0);
     return `<h3 class="row"><span class="grow">${esc(g)}</span>${total ? `<span class="small-note">about ${money2(total)}${costs.some(c => c === null) ? ' +' : ''}</span>` : ''}</h3>
-      ${by === 'vendor' ? vendorCard(g) : ''}
+      ${by === 'vendor' ? vendorCard(g) + `<button class="btn small" type="button" data-copy-vendor="${esc(g)}" style="margin-bottom:8px">Copy order</button>${isAdmin&&g!==NO_VENDOR?` <button class="btn small primary" data-confirm-vendor="${esc(g)}">Review & record order</button>`:''}` : ''}
       <div class="list">${list.map(i => `
       <div class="li"><button class="plain grow" type="button" data-id="${esc(i.id)}" style="text-align:left;min-width:0"><div class="nm">${esc(i.name)}</div><div class="sub">have ${fmt(i.onHand)} of ${fmt(i.par)}${priceLine(i)}</div>${otherPrices(i)}</button>
       <div class="qty">${packPick(i)}</div></div>`).join('')}</div>`;
   }).join('') + (by === 'vendor' && grouped[NO_VENDOR] && isManager() ? '<p class="small-note">Items under "No vendor set": add where you buy them in Edit item → Where we buy it.</p>' : '');
+  $$('#orderBody [data-confirm-vendor]').forEach(x=>x.onclick=()=>reviewVendorOrder(x.dataset.confirmVendor,grouped[x.dataset.confirmVendor]));
+  $$('#orderBody [data-copy-vendor]').forEach(x => x.onclick = () => copyVendorOrder(x.dataset.copyVendor, grouped[x.dataset.copyVendor]));
   $$('#orderBody [data-id]').forEach(x => x.onclick = () => itemSheet(itemById(x.dataset.id)));
   $$('#orderBody [data-op]').forEach(x => x.onchange = () => {
     const it = itemById(x.dataset.op), b = buyPack(it);
@@ -2076,7 +2124,7 @@ $('#orderShare').onclick = async () => {
     const v = orderBy() === 'vendor' ? vendorInfo(g) : null;
     const title = S.orderPick === 'All' ? g : '';
     const acct = v && v.account ? 'Account # ' + v.account : '';
-    return [[title, acct].filter(Boolean).join(' · '), ...list.map(i => `${i.name}: ${orderWords(i)}`)].filter(Boolean).join('\n');
+    return [[title, acct].filter(Boolean).join(' · '), ...list.map(i => orderTextLine(i, orderBy() === 'vendor' ? g : vendorOf(i)))].filter(Boolean).join('\n');
   }).join('\n\n');
   try {
     if (navigator.share) await navigator.share({ text });
@@ -2128,7 +2176,7 @@ $('#exportExcel').onclick = () => exportExcel(S.items.map(i => ({
 $('#orderExcel').onclick = () => exportExcel(orderRows().map(i => {
   const v = vendorInfo(vendorOf(i)) || {};
   const p = orderPackOf(i), pr = priceOf(i);
-  return { Vendor: vendorOf(i), 'Account #': v.account || '', Category: i.category, Item: i.name, 'On Hand': num(i.onHand), Par: num(i.par), Order: orderN(i),
+  return { Vendor: vendorOf(i), 'Account #': v.account || '', Category: i.category, Item: i.name, 'Vendor Product Code': vendorProductCode(i,vendorOf(i)), 'On Hand': num(i.onHand), Par: num(i.par), Order: orderN(i),
       'Order in': p.single ? plural(2, p.name) : packLabel(p), 'Single ones': orderQty(i),
       Price: pr === null || pr === '' ? '' : round2(pr * p.qty), 'Est. cost': lineCost(i) === null ? '' : round2(lineCost(i)) };
 }), `${FILE_TAG}_Order_${S.orderPick === 'All' ? '' : S.orderPick.replace(/[^\w]+/g, '_') + '_'}${stamp()}.xlsx`, 'Order');
@@ -2567,17 +2615,17 @@ async function saveVendors(list, renames) {
   const r = await api('saveVendors', { vendors: list, renames });
   if (!r.ok) throw new Error(r.error);
   S.vendors = r.vendors; S.prices = r.prices;
-  save(LS.vendors, S.vendors); save(LS.prices, S.prices);
+  localStorage.removeItem(LS.vendors); localStorage.removeItem(LS.prices);
   renderAll();
 }
 $('#showVendors').onclick = () => {
   const sh = openSheet('Vendors', '');
   const draw = () => {
     sh.body.innerHTML = `
-      <p class="hint">Who you buy from. On each item, Edit item → Where we buy it takes up to 4 vendors with their price; the order list puts the item under the cheapest.</p>
+      <p class="hint">Who you buy from. On each item, Edit item → Where we buy it takes up to 200 vendors with their price; the order list puts the item under the cheapest.</p>
       <div class="list">${S.vendors.map((v, i) => `<div class="li"><button class="grow plain" type="button" data-v="${i}"><div class="nm">${esc(v.name)}</div>
         <div class="sub">${esc([v.contact, v.phone, v.account ? 'Acct # ' + v.account : ''].filter(Boolean).join(' · ') || 'No contact details yet')} · ${nItems(vendorItems(v.name))}</div></button>
-        <button class="mini" type="button" data-vup="${i}" aria-label="Move ${esc(v.name)} up" ${i ? '' : 'disabled'}>↑</button></div>`).join('') || '<div class="empty">No vendors yet.</div>'}</div>
+        ${vendorCard(v.name)}<button class="mini" type="button" data-vup="${i}" aria-label="Move ${esc(v.name)} up" ${i ? '' : 'disabled'}>↑</button></div>`).join('') || '<div class="empty">No vendors yet.</div>'}</div>
       <p class="small-note">The order list shows vendors in this order.</p>
       <button class="btn primary block" type="button" id="vAdd" style="margin-top:10px">+ Add vendor</button>`;
     $$('[data-v]', sh.body).forEach(b => b.onclick = () => vendorForm(Number(b.dataset.v), draw));
@@ -2590,6 +2638,15 @@ $('#showVendors').onclick = () => {
   };
   draw();
 };
+function vendorAssignmentScreen(name,onDone){
+ const original=new Set(S.items.filter(i=>(S.prices[i.id]||[]).some(p=>norm(p.vendor)===norm(name))).map(i=>String(i.id))), chosen=new Set(original);
+ const sh=openSheet(name+' — Inventory',`<input class="t" id="vaSearch" placeholder="Search items, UPC or vendor code"><select class="t" id="vaFilter"><option>All items</option><option>Assigned</option><option>Unassigned</option></select><p class="hint">Only categories selected in vendor settings are shown.</p><div id="vaRows"></div><p id="vaStatus" role="status"></p><button class="btn primary block" id="vaSave">Save assignments</button>`);
+ const el=id=>$('#'+id,sh.body);const items=S.items.slice().sort((a,b)=>String(a.category||'').localeCompare(String(b.category||''))||a.name.localeCompare(b.name));
+ function draw(){const q=norm(el('vaSearch').value),filter=el('vaFilter').value;const groups=new Map();const cats=(S.vendors.find(v=>norm(v.name)===norm(name))||{}).categories||[];for(const i of items){if(!cats.includes(i.category))continue;const id=String(i.id),p=(S.prices[id]||[]).find(p=>norm(p.vendor)===norm(name));if(!norm([i.name,i.upc,p&&p.code].join(' ')).includes(q)||filter==='Assigned'&&!chosen.has(id)||filter==='Unassigned'&&chosen.has(id))continue;const cat=i.category||'Uncategorized';if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(i);}
+ el('vaRows').innerHTML='';for(const [cat,list] of groups){const d=document.createElement('details');d.open=true;d.innerHTML=`<summary>${esc(cat)} (${list.length})</summary><button type="button" class="btn small" data-all>Select visible</button> <button type="button" class="btn small" data-none>Clear visible</button>`;for(const i of list){const id=String(i.id),l=document.createElement('label');l.className='li';l.innerHTML=`<input type="checkbox" ${chosen.has(id)?'checked':''}> <span class="grow">${esc(i.name)}</span>`; $('input',l).onchange=e=>{if(e.target.checked)chosen.add(id);else chosen.delete(id);status();};d.appendChild(l);} $('[data-all]',d).onclick=()=>{list.forEach(i=>chosen.add(String(i.id)));draw();};$('[data-none]',d).onclick=()=>{list.forEach(i=>chosen.delete(String(i.id)));draw();};el('vaRows').appendChild(d);}status();}
+ function status(){el('vaStatus').textContent=chosen.size+' assigned';}el('vaSearch').oninput=draw;el('vaFilter').onchange=draw;draw();
+ el('vaSave').onclick=async()=>{const changes=items.map(i=>String(i.id)).filter(id=>original.has(id)!==chosen.has(id)).map(id=>({id,wasAssigned:original.has(id),assigned:chosen.has(id)}));if(!changes.length){sh.close();return;}const b=el('vaSave'),epoch=loginEpoch;b.disabled=true;el('vaStatus').textContent='Saving…';try{const r=await api('vendorAssignments',{vendor:name,changes});if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);S.prices=r.prices;localStorage.removeItem(LS.prices);renderAll();sh.close();onDone();toast('Assignments saved');}catch(e){el('vaStatus').textContent=e.message;b.disabled=false;}};
+}
 function vendorForm(idx, onDone) {
   const v = idx >= 0 ? S.vendors[idx] : {};
   const sh = openSheet(idx >= 0 ? v.name : 'New vendor', `<form autocomplete="off">
@@ -2599,10 +2656,13 @@ function vendorForm(idx, onDone) {
     <button class="btn primary block" type="submit" style="margin-top:14px">Save</button>
     ${idx >= 0 ? '<button class="btn ghost block" type="button" data-del style="margin-top:8px;color:var(--accent)">Remove vendor</button>' : ''}</form>`);
   const f = $('form', sh.body);
+  const catBox=document.createElement('fieldset');catBox.innerHTML='<legend>Supply categories</legend>'+[...new Set(S.categories.concat(S.items.map(i=>i.category).filter(Boolean)))].sort().map(c=>`<label class="li"><input type="checkbox" data-supply-category value="${esc(c)}" ${(v.categories||[]).includes(c)?'checked':''}> ${esc(c)}</label>`).join('');f.insertBefore(catBox,$('[type=submit]',f));
+  if(idx>=0){const b=document.createElement('button');b.className='btn block';b.type='button';b.textContent='Manage vendor inventory ('+vendorItems(v.name)+')';f.prepend(b);b.onclick=()=>vendorAssignmentScreen(v.name,()=>{b.textContent='Manage vendor inventory ('+vendorItems(v.name)+')';});}
   f.onsubmit = async e => {
     e.preventDefault();
     const nv = {};
     VENDOR_FIELDS.forEach(([k]) => { nv[k] = f[k].value.trim(); });
+    nv.categories=$$('[data-supply-category]:checked',f).map(x=>x.value);
     if (!nv.name) return toast('Give the vendor a name', { bad: true });
     if (S.vendors.some((x, i) => i !== idx && norm(x.name) === norm(nv.name))) return toast('There is already a vendor with that name', { bad: true });
     const list = S.vendors.slice();
@@ -2707,74 +2767,21 @@ $('#showLog').onclick = async () => {
 
 /* =========================================================== staff & PINs (manager) */
 $('#showStaff').onclick = async () => {
-  const sh = openSheet('Staff & PINs', '<div class="empty"><span class="spin"></span></div>');
-  let people = [];
-  const fail = e => toast(e instanceof NetError ? 'No connection' : e.message, { bad: true, ms: 5000 });
-  const send = async (person, done) => {
-    try {
-      const r = await api('saveStaff', { person });
-      if (!r.ok) throw new Error(r.error);
-      people = r.people;
-      draw(done(r.person));
-    } catch (e) { fail(e); }
-  };
-  const draw = flash => {
-    sh.body.innerHTML = `
-      ${flash ? `<div class="banner good">${flash}</div>` : ''}
-      ${people.some(p => p.active) ? '' : '<div class="banner warn">When you add the first person, the shared staff PIN stops working. Add everyone who uses the app, then hand out their PINs.</div>'}
-      <div class="list">${people.map((p, i) => `
-        <div class="li"><div class="grow"><b>${esc(p.name)}</b>
-          ${p.role === 'manager' ? '<span class="tag ok">MANAGER</span>' : p.role === 'kitchen' ? '<span class="tag">KITCHEN</span>' : ''} ${p.active ? '' : '<span class="tag warn">OFF</span>'}
-          <div class="small-note">PIN <span data-pin="${i}">••••</span></div></div>
-          <button class="btn small" type="button" data-show="${i}">Show</button>
-          <button class="btn small" type="button" data-edit="${i}">Change</button></div>`).join('') || '<div class="empty">No one has their own PIN yet.</div>'}</div>
-      <h3>Add a person</h3>
-      <form class="stack" id="addPerson" autocomplete="off">
-        <div><label class="f" for="pName">Name</label><input class="t" id="pName" placeholder="First and last name" autocomplete="off"></div>
-        <div class="grid2">
-          <div><label class="f" for="pRole">Can do</label><select class="t" id="pRole"><option value="staff">Bar staff</option><option value="kitchen">Kitchen</option><option value="manager">Manager</option></select></div>
-          <div><label class="f" for="pPin">PIN</label><input class="t" id="pPin" inputmode="numeric" placeholder="Blank = make one" autocomplete="off"></div>
-        </div>
-        <button class="btn primary block" type="submit">Add</button>
-      </form>
-      <p class="small-note">Bar staff scan, receive, remove and count Bar and Shared items. Kitchen people do the same for Kitchen and Shared items. Managers can also edit items, import sales, see reports and manage PINs. You can also edit the Staff tab in the Google Sheet (Role: staff, kitchen or manager). Your master manager PIN always works.</p>`;
-    $$('[data-show]', sh.body).forEach(b => b.onclick = () => {
-      const span = $(`[data-pin="${b.dataset.show}"]`, sh.body);
-      const showing = span.textContent !== '••••';
-      span.textContent = showing ? '••••' : people[b.dataset.show].pin;
-      b.textContent = showing ? 'Show' : 'Hide';
-    });
-    $$('[data-edit]', sh.body).forEach(b => b.onclick = () => {
-      const p = people[b.dataset.edit];
-      const ed = openSheet(p.name, `<div class="stack">
-        <button class="btn block" type="button" id="eNew">Give ${esc(p.name)} a new PIN</button>
-        <div class="seg" role="group" aria-label="Role">${[['staff', 'Bar staff'], ['kitchen', 'Kitchen'], ['manager', 'Manager']].map(([k, l]) => `<button type="button" data-role="${k}" class="${p.role === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <button class="btn block" type="button" id="eOn">${p.active ? 'Turn PIN off (left, or lost phone)' : 'Turn PIN back on'}</button></div>`);
-      $('#eNew', ed.body).onclick = () => { ed.close(); send({ name: p.name, newPin: true }, q => `${esc(q.name)}'s new PIN is <b>${esc(q.pin)}</b>. The old one stopped working. Give it to them in person.`); };
-      $$('[data-role]', ed.body).forEach(b => b.onclick = () => {
-        if (b.dataset.role === p.role) return;
-        ed.close(); send({ name: p.name, role: b.dataset.role }, q => `${esc(q.name)} is now ${{ manager: 'a manager', kitchen: 'kitchen', staff: 'bar staff' }[q.role]}.`);
-      });
-      $('#eOn', ed.body).onclick = () => {
-        if (p.active && !confirm(`Turn off ${p.name}'s PIN? It stops working right away.`)) return;
-        ed.close(); send({ name: p.name, active: !p.active }, q => `${esc(q.name)}'s PIN is ${q.active ? 'back on' : 'off'}.`);
-      };
-    });
-    $('#addPerson', sh.body).onsubmit = e => {
-      e.preventDefault();
-      const name = $('#pName', sh.body).value.trim();
-      if (!name) return toast('Type a name', { bad: true });
-      if (people.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(`${name} is already on the list. Tap Change instead.`, { bad: true, ms: 5000 });
-      send({ name, role: $('#pRole', sh.body).value, pin: $('#pPin', sh.body).value.trim() },
-        q => `Added ${esc(q.name)}. Their PIN is <b>${esc(q.pin)}</b>. Give it to them in person.`);
-    };
-  };
-  try {
-    const r = await api('staff');
-    if (!r.ok) throw new Error(r.error);
-    people = r.people;
-    draw();
-  } catch (e) { sh.body.innerHTML = `<div class="empty">${esc(e instanceof NetError ? 'No connection' : e.message)}</div>`; }
+ const sh=openSheet('Access administration','Loading…');
+ const roles=isSuperAdmin?['Commander','Quartermaster','Canteen Manager','Bartender','Volunteer']:['Bartender','Volunteer'];
+ let people=[],requests=[];
+ function draw(){
+  const group=active=>people.filter(x=>x.active===active).map(x=>`<div class="li"><div class="grow">${esc(x.name)} · ${esc(x.role)}</div>${x.name!==S.me&&roles.includes(x.role)?`<button class="btn small" data-person="${people.indexOf(x)}">Edit</button>`:`<span class="small-note">${x.role==='Super Administrator'?'Protected account':x.name===S.me?'Own account':'Super Administrator required'}</span>`}</div>`).join('');
+  sh.body.innerHTML='<h3>Active accounts</h3>'+group(true)+'<h3>Inactive accounts</h3>'+group(false)+'<h3>Pending requests</h3>'+requests.map((x,i)=>`<div class="card">${esc(x.name)} · ${esc(x.position)}<p>${esc(x.reason)}</p><button class="btn" data-request="${i}">Review</button></div>`).join('');
+  $$('[data-person]',sh.body).forEach(b=>b.onclick=()=>edit(people[Number(b.dataset.person)],false));
+  $$('[data-request]',sh.body).forEach(b=>b.onclick=()=>edit(requests[Number(b.dataset.request)],true));
+ }
+ function edit(x,request){sh.body.innerHTML=`<div class="account-editor"><label class="account-field">Account name<input class="t" id="editName" ${isSuperAdmin&&!request?'':'readonly'} value="${esc(x.name)}"></label><label class="account-field">Position<select class="t" id="editRole">${roles.map(r=>`<option ${r===(x.role||x.position)?'selected':''}>${esc(r)}</option>`).join('')}</select></label><p class="hint" id="editPermissions"></p>${request?'':`<label class="account-field">Assign or reset PIN<input class="t" id="editPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><span class="small-note">Leave blank to keep the existing PIN.</span></label><label class="account-active"><input id="editActive" type="checkbox" ${x.active?'checked':''}> Active</label>`}<p id="editStatus" role="status"></p><div class="account-actions"><button class="btn primary" id="editSave">${request?'Approve':'Save changes'}</button> ${request?'<button class="btn" id="editDeny">Deny</button>':''} <button class="btn" id="editCancel">Cancel</button></div></div>`;
+  const roleHint=()=>{$('#editPermissions',sh.body).textContent=['Bartender','Volunteer'].includes($('#editRole',sh.body).value)?'Staff permissions':'Administrator permissions';};$('#editRole',sh.body).onchange=roleHint;roleHint();
+  const save=async approve=>{const role=$('#editRole',sh.body).value,pin=request?'':$('#editPin',sh.body).value,active=request||$('#editActive',sh.body).checked;const status=$('#editStatus',sh.body);if(pin&&!/^\d{4}$/.test(pin)){status.textContent='Enter four digits';return;}const buttons=$$('button',sh.body);buttons.forEach(b=>b.disabled=true);status.textContent='Saving…';try{const q=await api(request?'approve':'saveStaff',request?{name:x.name,approve,role}:{person:{name:x.name,...(isSuperAdmin?{newName:$('#editName',sh.body).value.trim()}:{}),role,active,...(pin?{pin}:{})}});if(!q.ok)throw Error(q.error);if(request){requests=requests.filter(y=>y!==x);if(approve){people=people.filter(y=>y.name!==x.name);people.push({name:x.name,role,active:true});}}else Object.assign(x,q.person||{role,active});people.sort((a,b)=>a.name.localeCompare(b.name));draw();}catch(e){status.textContent=e.message;buttons.forEach(b=>b.disabled=false);}};
+  $('#editSave',sh.body).onclick=()=>save(true);$('#editCancel',sh.body).onclick=draw;if(request)$('#editDeny',sh.body).onclick=()=>save(false);
+ }
+ try{const p=await api('accounts');if(!p.ok)throw Error(p.error);people=p.people.sort((a,b)=>a.name.localeCompare(b.name));requests=p.requests;draw();}catch(e){sh.body.textContent=e.message;}
 };
 
 /* =========================================================== shrinkage report (manager) */
@@ -3023,72 +3030,12 @@ $('#showTrends').onclick = async () => {
 };
 
 /* =========================================================== settings */
-function renderConn() {
-  const rc = $('#rcvCheckToggle');
-  if (rc) {
-    rc.checked = !!load(LS.rcvCheck, false);
-    rc.onchange = () => {
-      save(LS.rcvCheck, rc.checked);
-      if (!rc.checked && S.rcv.vendor) { S.rcv.vendor = ''; S.rcv.lines.forEach(l => { delete l.ordered; }); saveRcv(); }
-      renderRcv();
-    };
-  }
-  const c = S.cfg;
-  const status = !c.api && !c.demo ? '<span class="tag low">NOT SET UP</span>'
-    : isDemo() ? '<span class="tag warn">DEMO MODE</span>'
-    : S.role ? `<span class="tag ok">CONNECTED · ${{ manager: 'MANAGER', kitchen: 'KITCHEN' }[S.role] || 'STAFF'}</span>` : '<span class="tag warn">NOT VERIFIED</span>';
-  const nameNote = S.me ? `Set by your PIN: you're signed in as <b>${esc(S.me)}</b>.` : 'Shows up in the log. Not needed if you have your own PIN.';
-  $('#connCard').innerHTML = `
-    <div class="row"><b class="grow">Connection</b>${status}</div>
-    ${isDemo() ? '<div class="banner warn">Demo mode: made-up data, kept on this device only. Nothing reaches the Google Sheet.</div><button class="btn primary block" type="button" id="demoLeave">Leave demo mode</button>' : ''}
-    <form id="cfgForm" class="stack" autocomplete="off">
-      <div><label class="f" for="cfgPin">PIN</label><input class="t" id="cfgPin" type="password" inputmode="numeric" value="${esc(c.pin)}" placeholder="Your PIN" autocomplete="off"></div>
-      <div><label class="f" for="cfgUser">Your name</label><input class="t" id="cfgUser" value="${esc(c.user)}" placeholder="First and last name" autocomplete="name" ${S.me ? 'readonly' : ''}><div class="small-note">${nameNote}</div></div>
-      <div><label class="f" for="cfgApi">Google Sheet web app URL</label><input class="t" id="cfgApi" value="${esc(c.api)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocapitalize="off" spellcheck="false"></div>
-      <button class="btn primary block" type="submit">Save &amp; connect</button>
-    </form>
-    <button class="btn small block" type="button" id="shareSetup" ${c.api ? '' : 'disabled'}>Share setup link</button>
-    <p class="small-note">The setup link fills in the sheet URL for bartenders. It does not include a PIN; each person types their own.</p>`;
-  $('#cfgForm').onsubmit = async e => {
-    e.preventDefault();
-    const api_ = $('#cfgApi').value.trim();
-    if (api_ && !/^https:\/\/script\.google(usercontent)?\.com\//.test(api_)) return toast('That URL should start with https://script.google.com/', { bad: true, ms: 5000 });
-    S.cfg = { api: api_, pin: $('#cfgPin').value.trim(), user: $('#cfgUser').value.trim(), demo: S.cfg.demo && !api_ };
-    save(LS.cfg, S.cfg);
-    S.role = null; S.me = null; S.error = null; S.lastPull = 0;
-    await pull(true);
-    renderConn();
-    if (S.role && !S.me && !S.cfg.user) toast('Add your name so the log shows who did what');
-    else if (S.role) showView('scan');
-  };
-  $('#shareSetup').onclick = async () => {
-    const link = location.href.split('#')[0] + '#setup=' + encodeURIComponent(S.cfg.api);
-    try { if (navigator.share) await navigator.share({ title: POST.name + ' Inventory', url: link }); else { await navigator.clipboard.writeText(link); toast('Setup link copied'); } }
-    catch (e) { if (e.name !== 'AbortError') prompt('Copy this link:', link); }
-  };
-  // Demo mode lives at the bottom of More, for managers (and a brand-new setup), so nobody lands in it by accident.
-  // Leaving it is right here at the top while it's on.
-  $('#demoCard').classList.toggle('hidden', !(isDemo() || isManager() || (!c.api && !c.demo)));
-  const toggleDemo = async () => {
-    if (S.cfg.api) {
-      if (S.queue.length) return toast(`${S.queue.length} change(s) haven't reached the sheet yet. Wait until they sync, then try again.`, { bad: true, ms: 6000 });
-      if (!confirm('Switch this device to demo mode?\n\nDemo mode uses made-up items. Nothing you do there reaches the Google Sheet, and this device stops using the sheet until you tap Leave demo mode.')) return;
-      S.cfg.api = ''; S.cfg.demo = true;
-    } else {
-      S.cfg.api = S.cfg.demo ? DEFAULT_API : ''; S.cfg.demo = !S.cfg.demo;
-    }
-    save(LS.cfg, S.cfg);
-    S.role = null; S.items = []; S.queue = []; save(LS.queue, []); S.lastPull = 0;
-    await pull(true); renderConn();
-    window.scrollTo(0, 0);
-  };
-  $('#demoToggle').textContent = isDemo() ? 'Leave demo mode' : 'Try demo mode';
-  $('#demoToggle').onclick = toggleDemo;
-  if ($('#demoLeave')) $('#demoLeave').onclick = toggleDemo;
-}
-
+function renderConn(){ $('#connCard').innerHTML=`<b>Signed in as ${esc(S.me||'')}</b><button class="btn block" id="switchUser">Logout / Switch user</button>`;$('#switchUser').onclick=logout;$('#showStaff').closest('.mgr-only').classList.toggle('hidden',!isAdmin);$('#demoCard').classList.add('hidden'); }
 /* =========================================================== nav & boot */
 function showView(v) {
+  if(v==='order'||v==='items')refreshPurchasePending();
+  if(v==='home')drawHome();
+  if(v==='catalog')loadCatalog();
   if (S.view !== v && (S.view === 'scan' || S.view === 'count')) Cam.stop();
   S.view = v;
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
@@ -3100,7 +3047,10 @@ function showView(v) {
 $$('nav.tabs [data-view]').forEach(b => b.onclick = () => showView(b.dataset.view));
 
 function renderAll() {
-  renderRecent(); renderOrder(); renderDue(); renderRcv();
+  if(S.view==='scan'){renderRecent();renderRcv();}
+  if(S.view==='order')renderOrder();
+  if(S.view==='count')renderDue();
+  if(S.view!=='order'){const n=orderRows(true).length;$('#orderBadge').textContent=n;$('#orderBadge').classList.toggle('hidden',!n);}
   if (S.view === 'items') renderItems();
   if (S.view === 'count') renderCount();
   if (S.view === 'more') { renderConn(); renderAutoSales(); renderDemoCopy(); }
@@ -3388,12 +3338,12 @@ $('#bulkDown').onclick = async () => {
   try {
     await loadScript(LIB_XLSX);
     const X = window.XLSX, fields = bulkFields();
-    const header = [...fields.map(f => f[0]), 'Vendor 1', 'Price 1', 'Vendor 2', 'Price 2', 'Vendor 3', 'Price 3', 'Vendor 4', 'Price 4', BULK_ID, BULK_WAS];
+    const header = [...fields.map(f => f[0]), ...Array.from({length:Math.max(4,...S.items.map(i=>pricesOf(i).length))},(_,i)=>['Vendor '+(i+1),'Price '+(i+1)]).flat(), BULK_ID, BULK_WAS];
     const rows = visibleItems().slice().sort(byCategory).map(it => {
       const o = {};
       fields.forEach(([h, k, kind]) => { const v = bulkCur(it, k, kind); o[h] = v === null ? '' : BULK_SHOW[kind] ? BULK_SHOW[kind](v) : v; });
       const bq = (buyPack(it) || { qty: 1 }).qty;
-      pricesOf(it).slice(0, 4).forEach((p, i) => { o['Vendor ' + (i + 1)] = p.vendor; o['Price ' + (i + 1)] = p.price === '' ? '' : round2(p.price * bq); });
+      pricesOf(it).forEach((p, i) => { o['Vendor ' + (i + 1)] = p.vendor; o['Price ' + (i + 1)] = p.price === '' ? '' : round2(p.price * bq); });
       o[BULK_ID] = it.id; o[BULK_WAS] = num(it.onHand) ?? '';
       return o;
     });
@@ -3410,7 +3360,7 @@ $('#bulkDown').onclick = async () => {
       ['• You can delete whole columns you don\'t need. A column that isn\'t in the file changes nothing.'],
       ['• On hand: a number you change is saved as a count, so it shows in the log and the shrinkage report.'],
       ['  Numbers you didn\'t touch are left alone, even if someone counted in the app after you downloaded.'],
-      ['• Vendor 1–4 and Price 1–4: where you buy the item and its price for the pack it\'s bought in (the * pack), like the'],
+      ['• Vendor and Price columns: where you buy the item and its price for the pack it\'s bought in (the * pack), like the'],
       ['  invoice: $28.50 a case. The app works out the cost of a single one. Cost follows the lowest price.'],
       ['• Packs: the packs it comes in, with ; between:   6-pack x6; *Case x24   Put * before the pack it\'s bought in, and'],
       ['  the pack\'s barcode after it if it has one:   *Case x24 018200001963   Leave it blank if it\'s only bought one at a time.'],
@@ -3439,7 +3389,8 @@ function bulkPlan(sheets) {
   rows[h].forEach((c, i) => { const k = norm(c); if (k && idx[k] === undefined) idx[k] = i; });
   if (idx['storage spots'] === undefined && idx['storage spot'] !== undefined) idx['storage spots'] = idx['storage spot'];  // files from v1.7
   const has = hd => idx[norm(hd)] !== undefined;
-  const hasPrices = [1, 2, 3, 4].some(n => has('Vendor ' + n) || has('Price ' + n));
+  const vendorSlots=Object.keys(idx).map(k=>/^(?:vendor|price) (\d+)$/.exec(k)).filter(Boolean).map(m=>Number(m[1])).filter(n=>n>=1&&n<=200);
+  const hasPrices=vendorSlots.length>0;
   const byNameCount = {};
   S.items.forEach(i => { byNameCount[norm(i.name)] = (byNameCount[norm(i.name)] || 0) + 1; });
   const sends = [], problems = [], seen = {}, newVendors = [], newSpots = [];
@@ -3496,7 +3447,7 @@ function bulkPlan(sheets) {
       // Prices are typed per buy pack (the * pack in Packs, after this row's change) and kept per single one.
       const rowPacks = 'packs' in send ? parsePacksText(send.packs) : it ? packsOf(it) : [];
       const bq = ((Array.isArray(rowPacks) ? rowPacks : []).find(x => x.buy) || { qty: 1 }).qty;
-      for (let i = 1; i <= 4; i++) {
+      for (let i = 1; i <= Math.max(0,...vendorSlots); i++) {
         const vendor = String(get('Vendor ' + i) ?? '').trim();
         const p = bulkParse('num', get('Price ' + i));
         if (p && p.err) { rowBad = rowBad || `Price ${i}: ${p.err}`; continue; }
@@ -3506,6 +3457,7 @@ function bulkPlan(sheets) {
       if (rowBad) return bad(rowBad);
       const key = l => sortPrices(l).map(x => norm(x.vendor) + '=' + (x.price === '' ? '' : round2(x.price * bq))).join('|');
       const cur = it ? pricesOf(it) : [];
+      if(cur.length>Math.max(0,...vendorSlots))return bad("Vendor columns incomplete; export a fresh workbook before editing suppliers");
       if (key(list) !== key(cur) && (it ? !(byName && !list.length) : list.length)) {
         send.prices = list.map(x => ({ vendor: x.vendor, price: x.price }));
         const txt = l => l.length ? sortPrices(l).map(x => x.vendor + (x.price !== '' ? ' ' + money2(x.price * bq) : '')).join(', ') : '(none)';
@@ -3688,7 +3640,7 @@ $('#showDemoCopy').onclick = () => {
           const i = list.findIndex(x => norm(x.vendor) === norm(p.vendor));
           if (i >= 0) list[i].price = p.price; else list.push({ vendor: p.vendor, price: p.price });
         });
-        const r = await api('saveItem', { item: { id, prices: sortPrices(list).slice(0, 4) } });
+        const r = await api('saveItem', { item: { id, prices: sortPrices(list) } });
         if (!r.ok) throw new Error(r.error);
       }
       if (prices.length) done.push(prices.length === 1 ? '1 price' : prices.length + ' prices');
@@ -3751,22 +3703,59 @@ function drawAutoSales(st) {
   $$('[data-autorecipe]', host).forEach(b => b.onclick = () => recipeEditor(b.dataset.autorecipe, null, r => drawAutoSales(r.status)));
 }
 
+const FRONT_VERSION='2.4.0';let backendVersion='unknown';
+let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
+function lockLogin(){purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
+async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
+async function loadNames(){try{const r=await api('names');$('#loginName').innerHTML='<option value="">Select your name</option>'+r.names.map(n=>`<option>${esc(n)}</option>`).join('');}catch(e){$('#loginMessage').textContent=e.message;}}
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginSubmit');b.disabled=true;try{const r=await api('login',{user:$('#loginName').value,pin:$('#loginPin').value});if(!r.ok)throw new Error(r.error);sessionToken=r.token;isAdmin=r.admin;isSuperAdmin=r.superAdmin;S.me=r.name;S.cfg.user=r.name;S.role=r.role;currentPosition=r.position;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';lastActivity=Date.now();S.lastPull=0;S.recent=[];S.rcv={lines:[],vendor:''};S.count=null;$('#signedUser').textContent=r.name;await pull(true,true);if(sessionToken){$('#loginGate').classList.add('hidden');showView('home');}}catch(e){$('#loginMessage').textContent=e.message;}finally{b.disabled=false;$('#loginPin').value='';}};
+$('#requestButton').onclick=()=>{$('#requestForm').classList.toggle('hidden');};
+$('#requestForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('requestAccess',{name:$('#requestName').value,position:$('#requestPosition').value,reason:$('#requestReason').value,pin:$('#requestPin').value});if(!r.ok)throw new Error(r.error);$('#requestForm').reset();$('#requestForm').classList.add('hidden');$('#loginMessage').textContent='Request submitted for administrator approval.';}catch(e){$('#loginMessage').textContent=e.message;}};
+$('#signedUser').onclick=()=>{const sh=openSheet('Account',`<button class="btn block" id="accountLogout">Logout / switch user</button><button class="btn block" id="accountPin">Change PIN</button>${isSuperAdmin?'<button class="btn block" id="accountRetention">Data retention & archives</button>':''}`);$('#accountLogout',sh.body).onclick=logout;$('#accountPin',sh.body).onclick=async()=>{const oldPin=prompt('Current PIN');if(oldPin===null)return;const newPin=prompt('New four-digit PIN');if(newPin===null)return;const r=await api('changePin',{oldPin,newPin});if(r.ok)logout();else alert(r.error);};if(isSuperAdmin)$('#accountRetention',sh.body).onclick=async()=>{const r=await api('retention'),a=await api('archives');sh.body.innerHTML='<h3>Retention (days)</h3><p>Allocated cells: '+r.capacity+'</p>'+Object.entries(r.settings).map(([k,v])=>`<label>${esc(k)}<input type="number" min="1" max="365" data-ret="${esc(k)}" value="${v}"></label>`).join('')+'<button class="btn" id="retSave">Save</button><h3>Archives</h3>'+a.files.map(f=>`<p><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a> ${f.deletable?`<button class="btn" data-del="${esc(f.id)}">Delete</button>`:'Protected'}</p>`).join('');$('#retSave',sh.body).onclick=async()=>{if(!confirm('Change retention settings?'))return;const settings=Object.fromEntries($$('[data-ret]',sh.body).map(e=>[e.dataset.ret,Number(e.value)]));const q=await api('saveRetention',{settings});alert(q.ok?'Saved':q.error);};$$('[data-del]',sh.body).forEach(b=>b.onclick=async()=>{if(confirm('Move this CSV archive to Drive trash?')){const q=await api('deleteArchive',{id:b.dataset.del});alert(q.ok?'Moved to trash':q.error);sh.close();}});};};
+const recoveryButton=document.createElement('button');recoveryButton.type='button';recoveryButton.textContent='Administrator recovery request';recoveryButton.className='btn block';$('#loginForm').appendChild(recoveryButton);recoveryButton.onclick=async()=>{const name=prompt('Administrator name');if(name){await api('recoveryRequest',{name});alert('If eligible, a recovery request was sent.');}};
+
+['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,()=>{if(sessionToken)lastActivity=Date.now();},true));
+setInterval(()=>{if(!sessionToken)return;const elapsed=Date.now()-lastActivity;if(elapsed>=1800000){logout();return;}$('#idleWarning').classList.toggle('hidden',elapsed<1740000);},1000);
+$('#staySigned').onclick=()=>{lastActivity=Date.now();$('#idleWarning').classList.add('hidden');api('ping').catch(()=>{});};
+setInterval(()=>{if(sessionToken&&Date.now()-lastActivity<60000)api('ping').catch(()=>{});},45000);
+let catalog=[],catalogAt=0,catalogFlight=null,currentPosition='',catalogFilter='All';
+function resetCatalog(){catalog=[];catalogAt=0;catalogFlight=null;currentPosition='';$('#catalogList').replaceChildren();$('#catalogSearch').value='';catalogFilter='All';}
+function drawHome(){const a=[['Receive stock','scan'],['Inventory','items'],['Count stock','count'],['Purchase list','order'],[currentPosition==='Volunteer'?'Kitchen recipes':'Recipe book','catalog'],[isAdmin?'Administration':'More','more']];$('#homeActions').innerHTML=a.map(([n,v])=>`<button class="btn home-action" data-go="${v}">${esc(n)} <span>›</span></button>`).join('');$$('[data-go]',$('#homeActions')).forEach(b=>b.onclick=()=>showView(b.dataset.go));const p=document.createElement('button');p.className='btn home-action';p.textContent='Incoming deliveries & shopping';p.onclick=purchaseHome;$('#homeActions').prepend(p);}
+async function loadCatalog(force=false){if(!sessionToken)return;if(catalogFlight)return catalogFlight;if(!force&&catalogAt&&Date.now()-catalogAt<120000){drawCatalog();return;}const epoch=loginEpoch;$('#catalogStatus').textContent='Loading recipes…';const task=(async()=>{try{const r=await api('catalogList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);catalog=r.recipes;catalogAt=Date.now();$('#catalogStatus').textContent='';drawCatalog();}catch(e){if(epoch===loginEpoch)$('#catalogStatus').textContent=e.message;}finally{if(epoch===loginEpoch)catalogFlight=null;}})();catalogFlight=task;return task;}
+function drawCatalog(){const cats=isAdmin?['All','Drinks','Bar Food','Food Nights']:currentPosition==='Volunteer'?['All','Food Nights']:['All','Drinks','Bar Food'];$('#catalogTitle').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipe book';$('#catalogAdd').classList.toggle('hidden',!isAdmin);$('#catalogCats').innerHTML=cats.map(c=>`<button class="chip ${c===catalogFilter?'on':''}" data-cat="${c}">${c}</button>`).join('');$$('[data-cat]',$('#catalogCats')).forEach(b=>b.onclick=()=>{catalogFilter=b.dataset.cat;drawCatalog();});const q=$('#catalogSearch').value.toLowerCase();const rows=catalog.filter(r=>(catalogFilter==='All'||r.category===catalogFilter)&&(r.name+' '+r.parts.map(p=>p.name).join(' ')).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));$('#catalogList').innerHTML=rows.map(r=>`<button class="recipe-row" data-recipe="${esc(r.id)}">${r.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.photo)?`<img loading="lazy" src="${r.photo}" alt="">`:'<span class="recipe-icon">▤</span>'}<span><b>${esc(r.name)}</b><small>${esc(r.category)} · ${r.parts.length} ingredients${r.active?'':' · Inactive'}</small></span><span>›</span></button>`).join('')||'<p class="hint">No matching recipes.</p>';$$('[data-recipe]',$('#catalogList')).forEach(b=>b.onclick=()=>recipeDetail(catalog.find(r=>r.id===b.dataset.recipe)));}
+function recipeDetail(r){const sh=openSheet(r.name,`<p class="hint">${esc(r.category)} · Revision ${r.revision}</p>${r.category==='Food Nights'?'<label class="account-field">Meals to prepare<input class="t" id="mealQty" type="number" min="1" max="10000" value="1"></label>':''}<h3>Ingredients</h3><div id="recipeParts"></div><h3>Preparation</h3><p style="white-space:pre-wrap">${esc(r.instructions)}</p>${r.allergens?`<p><b>Allergens:</b> ${esc(r.allergens)}</p>`:''}${isAdmin?'<button class="btn block" id="recipeEdit">Edit recipe</button>':''}`);const draw=()=>{const n=Math.max(1,Math.min(10000,Number($('#mealQty',sh.body)?.value)||1));$('#recipeParts',sh.body).innerHTML=r.parts.map(p=>`<div class="recipe-part"><span>${esc(p.name)}</span><b>${Number((p.amount*n).toFixed(3))} ${esc(p.unit)}</b></div>`).join('');};draw();if($('#mealQty',sh.body))$('#mealQty',sh.body).oninput=draw;if(isAdmin)$('#recipeEdit',sh.body).onclick=()=>{sh.close();catalogEditor(r);};}
+function catalogEditor(r={name:'',category:'Drinks',parts:[],instructions:'',allergens:'',externalName:'',photo:'',active:true}){if(!isAdmin)return;let photo=r.photo||'';const sh=openSheet(r.id?'Edit recipe':'New recipe',`<form id="catalogForm" class="account-editor"><label class="account-field">Name<input class="t" id="rn" required maxlength="120" value="${esc(r.name)}"></label><label class="account-field">Category<select class="t" id="rc">${['Drinks','Bar Food','Food Nights'].map(c=>`<option ${c===r.category?'selected':''}>${c}</option>`).join('')}</select></label><label class="account-field">Optional thumbnail<input type="file" id="rp" accept="image/*"></label><button type="button" class="btn" id="removePhoto">Remove thumbnail</button><div id="photoPreview"></div><h3>Ingredients per serving</h3><div id="ingredientRows"></div><button type="button" class="btn" id="addIngredient">+ Ingredient</button><label class="account-field">Preparation<textarea class="t" id="ri" maxlength="4000">${esc(r.instructions)}</textarea></label><label class="account-field">Allergens<textarea class="t" id="ra">${esc(r.allergens)}</textarea></label><label class="account-field">External POS product name (optional reference)<input class="t" id="rx" value="${esc(r.externalName)}"></label><p class="hint">Reference only. Existing POS deduction mappings remain separate.</p><label><input type="checkbox" id="ractive" ${r.active?'checked':''}> Published</label><button class="btn primary block" id="rsave">Save recipe</button><p id="rmsg" aria-live="polite"></p></form>`);const el=id=>$('#'+id,sh.body);const preview=()=>{el('photoPreview').innerHTML=photo?`<img class="recipe-thumb" src="${photo}" alt="Thumbnail">`:'';};preview();el('removePhoto').onclick=()=>{photo='';el('rp').value='';preview();};el('rp').onchange=async()=>{const f=el('rp').files[0];if(!f)return;el('rsave').disabled=true;try{if(f.size>15000000)throw Error('Choose a photo under 15 MB');const bmp=await createImageBitmap(f);const c=document.createElement('canvas');c.width=c.height=128;const side=Math.min(bmp.width,bmp.height);c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,128,128);bmp.close();const out=c.toDataURL('image/jpeg',.65);if(out.length>24000)throw Error('Thumbnail too large');photo=out;preview();}catch(e){el('rmsg').textContent=e.message;}finally{el('rsave').disabled=false;}};const add=(p={id:'',name:'',amount:1,unit:''})=>{const d=document.createElement('div');d.className='ingredient-edit';d.innerHTML=`<select class="t ing-id"><option value="">Unlinked ingredient</option>${S.items.map(i=>`<option value="${esc(i.id)}" ${String(i.id)===p.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select><input class="t ing-name" required placeholder="Ingredient name" value="${esc(p.name)}"><div class="ingredient-qty"><input class="t ing-amount" type="number" min="0.001" step="any" required value="${p.amount}"><input class="t ing-unit" required placeholder="Unit (oz, lb, each)" value="${esc(p.unit)}"><button type="button" class="btn">Remove</button></div>`;$('.ing-id',d).onchange=e=>{const it=S.items.find(i=>String(i.id)===e.target.value);if(it)$('.ing-name',d).value=it.name;};$('button',d).onclick=()=>d.remove();el('ingredientRows').appendChild(d);};(r.parts.length?r.parts:[undefined]).forEach(add);el('addIngredient').onclick=()=>add();el('catalogForm').onsubmit=async e=>{e.preventDefault();const epoch=loginEpoch,b=el('rsave');b.disabled=true;b.textContent='Saving…';try{const recipe={id:r.id,revision:r.revision,name:el('rn').value,category:el('rc').value,photo,instructions:el('ri').value,allergens:el('ra').value,externalName:el('rx').value,active:el('ractive').checked,parts:$$('.ingredient-edit',sh.body).map(d=>({id:$('.ing-id',d).value,name:$('.ing-name',d).value,amount:Number($('.ing-amount',d).value),unit:$('.ing-unit',d).value}))};const out=await api('catalogSave',{recipe});if(epoch!==loginEpoch)return;if(!out.ok)throw Error(out.error);catalog=catalog.filter(x=>x.id!==out.recipe.id).concat(out.recipe);drawCatalog();sh.close();toast('Recipe saved');}catch(e){if(epoch===loginEpoch)el('rmsg').textContent=e.message;}finally{b.disabled=false;b.textContent='Save recipe';}};}
+$('#catalogSearch').oninput=drawCatalog;$('#catalogAdd').onclick=()=>catalogEditor();$('#catalogRefresh').onclick=()=>loadCatalog(true);
+
 (function boot() {
-  document.title = POST.name + ' Inventory';
-  $('#appTitle').textContent = POST.name.replace(/^VFW\s+/i, '') + ' Inventory';
+  document.title = POST.name + ' Inventory' + (ENV==='development'?' — DEVELOPMENT':'');
+  $('.login-dev').classList.toggle('hidden',ENV!=='development');
+  $('#appTitle').textContent = POST.name.replace(/^VFW\s+/i, '') + ' Inventory' + (ENV==='development'?' — DEVELOPMENT':'');
   $('#footName').textContent = POST.name;
+  $('#loginBrand').textContent=POST.name;
+  ['buildVersion','footVersion','loginVersion'].forEach(id=>$('#'+id).textContent='v'+FRONT_VERSION);
   if (!POST.skytab) $$('[data-skytab]').forEach(el => el.remove());
-  const m = location.hash.match(/setup=([^&]+)/);
-  if (m) {
-    S.cfg.api = decodeURIComponent(m[1]); S.cfg.demo = false; save(LS.cfg, S.cfg);
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-  renderPill(); renderAll();
-  if (!S.cfg.api && !S.cfg.demo) { showView('more'); toast('Welcome! Connect to the sheet, or try demo mode at the bottom of this page.', { ms: 5000 }); }
-  else if (!S.cfg.pin && !isDemo()) { showView('more'); toast('Enter your name and PIN to start'); }
-  else pull(true, true).then(() => flush());
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  S.cfg={api:DEFAULT_API,pin:'',user:'',demo:false};save(LS.cfg,S.cfg);lockLogin();
+  if(ENV==='production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
 })();
+function purchaseHome(){const epoch=loginEpoch;const sh=openSheet('Purchasing & incoming stock','<p>Loading…</p>');const load=async()=>{try{const r=await api('purchaseList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);sh.body.innerHTML=(isAdmin?'<button class="btn primary block" id="poNew">New order / shopping list</button><button class="btn block" id="poSchedule">Vendor schedules</button><button class="btn block" id="poHistory">Purchase history</button>':'')+r.orders.map((o,i)=>`<button class="li" data-po="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.method)} · ${esc(o.date)} · ${o.lines.length} items${o.date<r.today?' · Overdue':o.date===r.today?' · Today':''} · ${esc(o.status)}</div></div>›</button>`).join('')+(!r.orders.length?'<p>No pending purchases.</p>':'');if(isAdmin){$('#poHistory',sh.body).onclick=async()=>{const h=openSheet('Purchase history','Loading…');try{const a=await api('purchaseList',{history:true});if(!a.ok)throw Error(a.error);h.body.innerHTML=a.orders.map((o,i)=>`<button class="li" data-history="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.date)} · ${esc(o.status)}</div></div>›</button>`).join('')||'No purchases';$$('[data-history]',h.body).forEach(b=>b.onclick=()=>purchaseDetail(a.orders[Number(b.dataset.history)],load));}catch(e){h.body.textContent=e.message;}};$('#poNew',sh.body).onclick=()=>purchaseNew(r,load);$('#poSchedule',sh.body).onclick=()=>purchaseSchedule(r,load);}$$('[data-po]',sh.body).forEach(b=>b.onclick=()=>purchaseDetail(r.orders[Number(b.dataset.po)],load));}catch(e){sh.body.textContent=e.message;}};load();}
+function purchaseNew(data,done){const lines=[];const id=uid();const sh=openSheet('New purchase',`<form><label>Vendor<select class="t" id="pv">${S.vendors.map(v=>`<option>${esc(v.name)}</option>`).join('')}</select></label><label>Method<select class="t" id="pm"><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="shopping">Shopping</option></select></label><label>Expected / need-by date<input class="t" type="date" required id="pd"></label><label>Assigned to (optional)<input class="t" id="pa"></label><label>Notes<input class="t" id="pn"></label><div id="pl"></div><button type="button" class="btn block" id="padd">+ Add item</button><label class="confirm-box"><input type="checkbox" required> Confirm purchase was placed, or shopping is planned</label><button class="btn primary block">Save purchase</button><p id="pmsg"></p></form>`);const e=x=>$('#'+x,sh.body);const date=()=>{e('pd').value=e('pm').value==='delivery'?(data.next[e('pv').value]||''):'';};e('pv').onchange=e('pm').onchange=date;date();e('padd').onclick=async()=>{const it=await pickItemSheet('Select item',{all:true});if(!it||lines.some(l=>l.id===it.id))return;const d=document.createElement('label');d.className='field';d.innerHTML=`${esc(it.name)} (${esc(it.unit||'units')})<input class="t" type="number" min="0.01" max="100000" step="any" required value="1">`;e('pl').appendChild(d);lines.push({id:it.id,input:$('input',d)});};$('form',sh.body).onsubmit=async ev=>{ev.preventDefault();const b=$('button:not([type])',sh.body);b.disabled=true;try{const r=await api('purchaseCreate',{order:{id,vendor:e('pv').value,method:e('pm').value,date:e('pd').value,assigned:e('pa').value,notes:e('pn').value,confirmed:true,lines:lines.map(l=>({id:l.id,qty:Number(l.input.value)}))}});if(!r.ok)throw Error(r.error);sh.close();refreshPurchasePending();done();}catch(err){e('pmsg').textContent=err.message;}finally{b.disabled=false;}};}
+function purchaseSchedule(data,done){const sh=openSheet('Vendor delivery schedule',`<form><select class="t" id="sv">${S.vendors.map(v=>`<option>${esc(v.name)}</option>`).join('')}</select><label>Delivery day<select class="t" id="sd">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></label><label>Order cutoff days before delivery<input class="t" id="sl" type="number" min="0" max="13" value="1" required></label><label>Cutoff time<input class="t" id="st" type="time" value="10:00" required></label><label>Every other week: known delivery date (leave blank for weekly)<input class="t" id="sa" type="date"></label><button class="btn primary block">Save schedule</button><p id="sm"></p></form>`);const e=x=>$('#'+x,sh.body);const load=()=>{const r=data.schedules[e('sv').value]?.rules?.[0];e('sd').value=r?.day??3;e('sl').value=r?.lead??1;e('st').value=r?.time??'10:00';e('sa').value=r?.anchor??'';};e('sv').onchange=load;load();$('form',sh.body).onsubmit=async ev=>{ev.preventDefault();try{const r=await api('purchaseSchedule',{vendor:e('sv').value,rules:[{day:Number(e('sd').value),lead:Number(e('sl').value),time:e('st').value,anchor:e('sa').value}]});if(!r.ok)throw Error(r.error);sh.close();done();}catch(err){e('sm').textContent=err.message;}};}
+function purchaseDetail(o,done){const sh=openSheet(o.vendor,`<p>${esc(o.method)} · ${esc(o.date)} · ${esc(o.status)}</p><p>${esc(o.notes)}</p>${o.lines.map(l=>`<label class="field">${esc(l.name)} — ${Math.max(0,l.qty-l.received)} ${esc(l.unit||'units')} outstanding<input class="t poqty" type="number" min="0" max="100000" step="any" value="${Math.max(0,l.qty-l.received)}"></label>`).join('')}${o.status==='open'?'<button class="btn primary block" id="pr">Confirm actual quantities received</button>':''}<p id="prmsg"></p>`);if(isAdmin){const cp=document.createElement('button');cp.className='btn block';cp.textContent='Copy original order';cp.onclick=()=>copyRecordedOrder(o);sh.body.prepend(cp);}const b=$('#pr',sh.body);if(b)b.onclick=async()=>{if(!confirm('Confirm actual quantities received at the Post?'))return;b.disabled=true;try{const quantities=$$('.poqty',sh.body).map(x=>x.value===''?NaN:Number(x.value));if(quantities.some(x=>!Number.isFinite(x)||x<0))throw Error('Enter valid quantities');const r=await api('purchaseReceive',{id:o.id,revision:o.revision,quantities});if(!r.ok)throw Error(r.error);sh.close();done();refreshPurchasePending();pull(true);}catch(e){$('#prmsg',sh.body).textContent=e.message+' — refresh before retrying.';}};}
+
+async function reviewVendorOrder(vendor,items){
+ const epoch=loginEpoch, sh=openSheet('Review order — '+vendor,'<p>Loading schedule…</p>');const id=uid();
+ try{const data=await api('purchaseList');if(epoch!==loginEpoch)return;if(!data.ok)throw Error(data.error);
+ const rows=items.map(i=>({i,p:orderPackOf(i),n:orderN(i)}));
+ sh.body.innerHTML=`<form><p class="hint">Select only items you intend to purchase. Copy the list, place the order externally, then confirm here.</p>${rows.map((r,j)=>`<div class="li"><input type="checkbox" class="ordcheck" checked aria-label="Select ${esc(r.i.name)}"><div class="grow">${esc(r.i.name)}<div class="sub">${esc(packLabel(r.p,2))}${vendorProductCode(r.i,vendor)?' · '+esc(vendorProductCode(r.i,vendor)):''}</div></div><input class="t ordqty" style="width:85px" type="number" min="1" step="1" value="${r.n}" aria-label="Packages of ${esc(r.i.name)}"></div>`).join('')}<button type="button" class="btn block" id="copySelected">Copy selected order</button><label>Purchasing method<select class="t" id="reviewMethod"><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="shopping">Shopping</option></select></label><label id="reviewDateLabel">Expected delivery</label><input class="t" id="reviewDate" type="date" required value="${esc(data.next[vendor]||'')}"><label>Order reference / notes<input class="t" id="reviewNotes"></label><label><input type="checkbox" id="reviewConfirm" required> <span id="reviewConfirmText">I confirm the order was placed with the vendor and all selected quantities were ordered</span></label><button class="btn primary block" type="submit">Confirm & record</button><p id="reviewError"></p></form>`;
+ const e=x=>$('#'+x,sh.body), checks=$$('.ordcheck',sh.body), qs=$$('.ordqty',sh.body);const selected=()=>rows.map((r,j)=>({...r,n:Number(qs[j].value)})).filter((r,j)=>checks[j].checked);const valid=()=>{const a=selected();if(!a.length||a.some(r=>!Number.isInteger(r.n)||r.n<=0||r.n*r.p.qty>100000))throw Error('Select items and enter valid package quantities');return a;};
+ e('reviewMethod').onchange=()=>{const m=e('reviewMethod').value;e('reviewDateLabel').textContent=m==='delivery'?'Expected delivery':m==='pickup'?'Pickup date':'Need by date';e('reviewDate').value=m==='delivery'?data.next[vendor]||'':'';e('reviewConfirm').checked=false;e('reviewConfirmText').textContent=m==='shopping'?'Confirm selected items are needed':'I confirm the order was placed with the vendor and all selected quantities were ordered';};
+ [...checks,...qs].forEach(x=>x.onchange=()=>{e('reviewConfirm').checked=false;});
+ e('copySelected').onclick=async()=>{try{const text=vendor+' order\n'+valid().map(r=>`${r.i.name}${vendorProductCode(r.i,vendor)?' ['+vendorProductCode(r.i,vendor)+']':''}: ${r.n} × ${packLabel(r.p,r.n)}`).join('\n');try{await navigator.clipboard.writeText(text);toast('Order copied');}catch(err){const cp=openSheet('Copy order','<textarea class="t" readonly rows="10"></textarea>');$('textarea',cp.body).value=text;}}catch(err){e('reviewError').textContent=err.message;}};
+ $('form',sh.body).onsubmit=async ev=>{ev.preventDefault();const b=$('button[type=submit]',sh.body);b.disabled=true;try{if(epoch!==loginEpoch||!isAdmin)throw Error('Session changed');const a=valid();const r=await api('purchaseCreate',{order:{id,vendor,method:e('reviewMethod').value,date:e('reviewDate').value,notes:e('reviewNotes').value,confirmed:e('reviewConfirm').checked,lines:a.map(r=>({id:r.i.id,qty:round2(r.n*r.p.qty),packQty:r.p.qty,packName:r.p.name,packCount:r.n,code:vendorProductCode(r.i,vendor)}))}});if(!r.ok)throw Error(r.error);sh.close();toast('Purchase recorded');await refreshPurchasePending();const receipt=openSheet('Order recorded',`<div class="card"><b>${esc(r.order.vendor)}</b><p>${esc(r.order.date)} · ${r.order.lines.length} products</p><button class="btn primary block" id="copyRecorded">Copy original order</button><button class="btn block" id="openPurchases">View purchases</button></div>`);$('#copyRecorded',receipt.body).onclick=()=>copyRecordedOrder(r.order);$('#openPurchases',receipt.body).onclick=()=>{receipt.close();purchaseHome();};}catch(err){e('reviewError').textContent=err.message;}finally{b.disabled=false;}};
+ }catch(err){sh.body.textContent=err.message;}
+}
+
 </script>
 </body>
 </html>
