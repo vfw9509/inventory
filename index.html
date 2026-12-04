@@ -1099,7 +1099,7 @@ function flush() {
 window.addEventListener('online', () => { S.online = true; flush(); });
 window.addEventListener('offline', () => { S.online = false; renderPill(); });
 setInterval(() => { if (S.queue.length) flush(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (sessionToken && Date.now() - lastActivity >= IDLE_MS) { logout(); return; } pull(false); });
 
 function addRecent(r) {
   S.recent.unshift(r);
@@ -3942,21 +3942,52 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.3';let backendVersion='unknown';
+const FRONT_VERSION='2.4.4';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
-function lockLogin(){purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
+function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
 async function loadNames(){try{const r=await api('names');$('#loginName').innerHTML='<option value="">Select your name</option>'+r.names.map(n=>`<option>${esc(n)}</option>`).join('');}catch(e){$('#loginMessage').textContent=e.message;}}
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginSubmit');b.disabled=true;try{const r=await api('login',{user:$('#loginName').value,pin:$('#loginPin').value});if(!r.ok)throw new Error(r.error);sessionToken=r.token;isAdmin=r.admin;isSuperAdmin=r.superAdmin;S.me=r.name;S.cfg.user=r.name;S.role=r.role;currentPosition=r.position;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';lastActivity=Date.now();S.lastPull=0;S.recent=[];S.rcv={lines:[],vendor:''};S.count=null;$('#signedUser').textContent=r.name;await pull(true,true);if(sessionToken){$('#loginGate').classList.add('hidden');showView('home');}}catch(e){$('#loginMessage').textContent=e.message;}finally{b.disabled=false;$('#loginPin').value='';}};
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginSubmit');b.disabled=true;try{const r=await api('login',{user:$('#loginName').value,pin:$('#loginPin').value});if(!r.ok)throw new Error(r.error);sessionToken=r.token;isAdmin=r.admin;isSuperAdmin=r.superAdmin;S.me=r.name;S.cfg.user=r.name;S.role=r.role;currentPosition=r.position;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';lastActivity=Date.now();S.lastPull=0;S.recent=[];S.rcv={lines:[],vendor:''};S.count=null;$('#signedUser').textContent=r.name;saveSession();await pull(true,true);if(sessionToken){$('#loginGate').classList.add('hidden');showView('home');}}catch(e){$('#loginMessage').textContent=e.message;}finally{b.disabled=false;$('#loginPin').value='';}};
 $('#requestButton').onclick=()=>{$('#requestForm').classList.toggle('hidden');};
 $('#requestForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('requestAccess',{name:$('#requestName').value,position:$('#requestPosition').value,reason:$('#requestReason').value,pin:$('#requestPin').value});if(!r.ok)throw new Error(r.error);$('#requestForm').reset();$('#requestForm').classList.add('hidden');$('#loginMessage').textContent='Request submitted for administrator approval.';}catch(e){$('#loginMessage').textContent=e.message;}};
 $('#signedUser').onclick=()=>{const sh=openSheet('Account',`<button class="btn block" id="accountLogout">Logout / switch user</button><button class="btn block" id="accountPin">Change PIN</button>${isSuperAdmin?'<button class="btn block" id="accountRetention">Data retention & archives</button>':''}`);$('#accountLogout',sh.body).onclick=logout;$('#accountPin',sh.body).onclick=async()=>{const oldPin=prompt('Current PIN');if(oldPin===null)return;const newPin=prompt('New four-digit PIN');if(newPin===null)return;const r=await api('changePin',{oldPin,newPin});if(r.ok)logout();else alert(r.error);};if(isSuperAdmin)$('#accountRetention',sh.body).onclick=async()=>{const r=await api('retention'),a=await api('archives');sh.body.innerHTML='<h3>Retention (days)</h3><p>Allocated cells: '+r.capacity+'</p>'+Object.entries(r.settings).map(([k,v])=>`<label>${esc(k)}<input type="number" min="1" max="365" data-ret="${esc(k)}" value="${v}"></label>`).join('')+'<button class="btn" id="retSave">Save</button><h3>Archives</h3>'+a.files.map(f=>`<p><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a> ${f.deletable?`<button class="btn" data-del="${esc(f.id)}">Delete</button>`:'Protected'}</p>`).join('');$('#retSave',sh.body).onclick=async()=>{if(!confirm('Change retention settings?'))return;const settings=Object.fromEntries($$('[data-ret]',sh.body).map(e=>[e.dataset.ret,Number(e.value)]));const q=await api('saveRetention',{settings});alert(q.ok?'Saved':q.error);};$$('[data-del]',sh.body).forEach(b=>b.onclick=async()=>{if(confirm('Move this CSV archive to Drive trash?')){const q=await api('deleteArchive',{id:b.dataset.del});alert(q.ok?'Moved to trash':q.error);sh.close();}});};};
 const recoveryButton=document.createElement('button');recoveryButton.type='button';recoveryButton.textContent='Administrator recovery request';recoveryButton.className='btn block';$('#loginForm').appendChild(recoveryButton);recoveryButton.onclick=async()=>{const name=prompt('Administrator name');if(name){await api('recoveryRequest',{name});alert('If eligible, a recovery request was sent.');}};
 
-['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,()=>{if(sessionToken)lastActivity=Date.now();},true));
-setInterval(()=>{if(!sessionToken)return;const elapsed=Date.now()-lastActivity;if(elapsed>=1800000){logout();return;}$('#idleWarning').classList.toggle('hidden',elapsed<1740000);},1000);
-$('#staySigned').onclick=()=>{lastActivity=Date.now();$('#idleWarning').classList.add('hidden');api('ping').catch(()=>{});};
+['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,()=>{if(sessionToken){lastActivity=Date.now();touchSession();}},true));
+setInterval(()=>{if(!sessionToken)return;const elapsed=Date.now()-lastActivity;if(elapsed>=IDLE_MS){logout();return;}$('#idleWarning').classList.toggle('hidden',elapsed<IDLE_MS-60000);},1000);
+$('#staySigned').onclick=()=>{lastActivity=Date.now();touchSession(true);$('#idleWarning').classList.add('hidden');api('ping').catch(()=>{});};
 setInterval(()=>{if(sessionToken&&Date.now()-lastActivity<60000)api('ping').catch(()=>{});},45000);
+/* ---- v2.4.4: stay signed in for 15 idle minutes (also across closing the app), and a back button that steps back inside the app ---- */
+const IDLE_MS=15*60000, LS_SESSION=STORAGE_PREFIX+'session';
+let sessionSavedAt=0;
+function saveSession(){if(!sessionToken)return;try{localStorage.setItem(LS_SESSION,JSON.stringify({token:sessionToken,admin:isAdmin,superAdmin:isSuperAdmin,name:S.me,role:S.role,position:currentPosition,at:lastActivity}));sessionSavedAt=Date.now();}catch(e){}}
+function touchSession(now){if(sessionToken&&(now||Date.now()-sessionSavedAt>15000))saveSession();}
+function restoreSession(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(LS_SESSION)||'null');}catch(e){}
+  if(!s||!s.token||!s.name||!(Date.now()-Number(s.at)<IDLE_MS)){try{localStorage.removeItem(LS_SESSION);}catch(e){}return false;}
+  sessionToken=s.token;isAdmin=!!s.admin;isSuperAdmin=!!s.superAdmin;S.me=s.name;S.cfg.user=s.name;S.role=s.role;currentPosition=s.position||'';
+  lastActivity=Date.now();S.lastPull=0;saveSession();
+  $('#signedUser').textContent=s.name;$('#loginGate').classList.add('hidden');
+  // The rest of the app finishes loading first, then the home screen is drawn and the sheet is checked (an expired session goes back to sign-in).
+  setTimeout(()=>{if(sessionToken!==s.token)return;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';document.body.classList.toggle('is-mgr',isManager());showView('home');pull(true,true);},0);
+  return true;
+}
+// Back button / back gesture: close the open window, else go to Home, else ask once before leaving the app.
+// One extra history entry sits on top of the app's page; pressing Back uses it up, and it is put back after.
+let backExitAt=0,backRearm=null;
+function armBack(){if(!(history.state&&history.state.vfwBack))try{history.pushState({vfwBack:1},'');}catch(e){}}
+window.addEventListener('popstate',()=>{
+  if(!sessionToken)return;
+  clearTimeout(backRearm);
+  if(sheets.length){sheets[sheets.length-1].close();armBack();return;}
+  if(!$('#idleWarning').classList.contains('hidden')){$('#staySigned').click();armBack();return;}
+  if(S.view!=='home'){showView('home');armBack();return;}
+  // At Home with nothing open: the next Back within 3 seconds leaves the app.
+  backExitAt=Date.now();toast('Press back again to close the app');
+  backRearm=setTimeout(armBack,3000);
+});
+// The extra entry only counts once the person has touched the page (Chrome skips ones added without a tap).
+document.addEventListener('click',()=>{if(sessionToken&&Date.now()-backExitAt>3000)armBack();},true);
 let catalog=[],catalogAt=0,catalogFlight=null,currentPosition='',catalogFilter='All';
 function resetCatalog(){catalog=[];catalogAt=0;catalogFlight=null;currentPosition='';$('#catalogList').replaceChildren();$('#catalogSearch').value='';catalogFilter='All';}
 async function loadCatalog(force=false){if(!sessionToken)return;if(catalogFlight)return catalogFlight;if(!force&&catalogAt&&Date.now()-catalogAt<120000){drawCatalog();return;}const epoch=loginEpoch;$('#catalogStatus').textContent='Loading recipes…';const task=(async()=>{try{const r=await api('catalogList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);catalog=r.recipes;catalogAt=Date.now();$('#catalogStatus').textContent='';drawCatalog();}catch(e){if(epoch===loginEpoch)$('#catalogStatus').textContent=e.message;}finally{if(epoch===loginEpoch)catalogFlight=null;}})();catalogFlight=task;return task;}
@@ -3973,7 +4004,7 @@ $('#catalogSearch').oninput=drawCatalog;$('#catalogAdd').onclick=()=>catalogEdit
   $('#loginBrand').textContent=POST.name;
   ['buildVersion','footVersion','loginVersion'].forEach(id=>$('#'+id).textContent='v'+FRONT_VERSION);
   if (!POST.skytab) $$('[data-skytab]').forEach(el => el.remove());
-  S.cfg={api:DEFAULT_API,pin:'',user:'',demo:false};save(LS.cfg,S.cfg);lockLogin();
+  S.cfg={api:DEFAULT_API,pin:'',user:'',demo:false};save(LS.cfg,S.cfg);if(!restoreSession())lockLogin();
   if(ENV==='production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
 })();
 function purchaseHome(){const epoch=loginEpoch;const sh=openSheet('Purchasing & incoming stock','<p>Loading…</p>');const load=async()=>{try{const r=await api('purchaseList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);sh.body.innerHTML=(isAdmin?'<button class="btn primary block" id="poNew">New order / shopping list</button><button class="btn block" id="poSchedule">Vendor schedules</button><button class="btn block" id="poHistory">Purchase history</button>':'')+r.orders.map((o,i)=>`<button class="li" data-po="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.method)} · ${esc(o.date)} · ${o.lines.length} items${o.date<r.today?' · Overdue':o.date===r.today?' · Today':''} · ${esc(o.status)}</div></div>›</button>`).join('')+(!r.orders.length?'<p>No pending purchases.</p>':'');if(isAdmin){$('#poHistory',sh.body).onclick=async()=>{const h=openSheet('Purchase history','Loading…');try{const a=await api('purchaseList',{history:true});if(!a.ok)throw Error(a.error);h.body.innerHTML=a.orders.map((o,i)=>`<button class="li" data-history="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.date)} · ${esc(o.status)}</div></div>›</button>`).join('')||'No purchases';$$('[data-history]',h.body).forEach(b=>b.onclick=()=>purchaseDetail(a.orders[Number(b.dataset.history)],load));}catch(e){h.body.textContent=e.message;}};$('#poNew',sh.body).onclick=()=>purchaseNew(r,load);$('#poSchedule',sh.body).onclick=()=>purchaseSchedule(r,load);}$$('[data-po]',sh.body).forEach(b=>b.onclick=()=>purchaseDetail(r.orders[Number(b.dataset.po)],load));}catch(e){sh.body.textContent=e.message;}};load();}
