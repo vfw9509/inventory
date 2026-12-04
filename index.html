@@ -275,6 +275,83 @@ html[data-environment="development"] header.top { background: #a84400; }
 /* v2.3.6 shared visual refresh */
 :root{--brand:#14283f;--radius:14px;--shadow:0 2px 8px rgba(20,40,63,.07)}
 header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box-shadow:0 2px 5px #14283f20} .btn{min-height:48px} .li{padding:14px 12px;gap:10px} .li .nm{font-weight:650} .incoming-line{font-size:12px;color:var(--text);border-left:3px solid #b39559;padding:4px 7px;margin-top:5px;overflow-wrap:anywhere} .ordcheck{width:22px;height:22px;accent-color:#14283f;flex-shrink:0} .ordqty{max-width:85px} .confirm-box{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0} form>label{display:block;margin:10px 0} form>.btn{margin-top:8px} .home-action{border-left:3px solid #b39559} @media(min-width:850px){main{max-width:760px}}
+/* ---- v2.4.3: icons, step form, home tiles ---- */
+:root { --ic: #14284b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ic: #8fb2ff; } }
+:root[data-theme="dark"] { --ic: #8fb2ff; }
+svg.ic { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
+svg.ic.big { width: 30px; height: 30px; color: var(--ic); }
+.btn svg.ic { margin-right: 2px; }
+.btn > span { pointer-events: none; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.step-h { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; }
+.step-h svg { color: var(--ic); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 70px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--text); text-align: center; line-height: 1.2; }
+.tile svg.ic { width: 24px; height: 24px; color: var(--ic); }
+.tile.on { border-color: var(--brand); background: var(--brand); color: var(--brand-ink); }
+.tile.on svg.ic { color: var(--brand-ink); }
+.tile:disabled { opacity: .55; }
+.tiles.collapsed .tile:not(.on):not(.tile-change) { display: none; }
+.tiles:not(.collapsed) .tile-change { display: none; }
+.tile-change { border-style: dashed; color: var(--muted); }
+.skylist { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.skylist .small-note { padding: 8px 12px 4px; }
+.skylist .li svg.ic, .list .li > svg.ic { color: var(--ic); }
+.check-row { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 14px; }
+.check-row input { width: 20px; height: 20px; }
+.banner.ok { background: var(--ok-soft); color: var(--ok); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.banner.info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 1 auto; }
+.pkrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.pkrow [data-pn] { flex: 1 1 90px; min-width: 0; }
+.step details summary, .more-box summary { font-size: 14px; }
+.more-box { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
+.more-box summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+.more-box summary::-webkit-details-marker { display: none; }
+.more-box summary svg { color: var(--ic); }
+.more-box summary small { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; text-align: right; }
+.more-box summary::after { content: '›'; font-size: 20px; color: var(--muted); transition: transform .15s; }
+.more-box[open] summary::after { transform: rotate(90deg); }
+.more-box[open] summary { margin-bottom: 10px; }
+label.f svg.ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--ic); }
+.icon-btn { min-width: 48px; padding: 0 12px; }
+.chips.wrap { flex-wrap: wrap; }
+.chip svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.chip-x { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; padding: 0 0 0 4px; }
+.iform .btn.primary { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.big-choice { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; font-size: 16px; }
+.home-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.htile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 120px; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-align: left; color: var(--text); box-shadow: var(--shadow); font: inherit; }
+.htile svg.ic { width: 32px; height: 32px; color: var(--ic); margin-bottom: auto; }
+.htile b { font-size: 17px; }
+.htile small { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.htile.wide { grid-column: 1 / -1; min-height: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.htile.wide svg.ic { grid-row: span 2; margin: 0; }
+.htile:active, .tile:active { transform: scale(.98); }
+.card-list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 12px; }
+.card-list .li:first-child { border-top: 0; }
+.card-list .li > span:last-child { color: var(--muted); font-size: 20px; }
+.li.todo svg.ic { color: var(--warn); }
+.btscan { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); margin: 14px 2px 0; }
+.btscan svg.ic { width: 18px; height: 18px; color: var(--ic); }
+.linkish { border: 0; background: none; color: var(--ic); font-weight: 700; padding: 0; text-decoration: underline; font-size: inherit; }
+ol.steps { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+ol.steps li { margin: 6px 0; }
+.bt-test { display: flex; align-items: center; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 14px; }
+.bt-test svg.ic { color: var(--ic); }
+.mini-reader { min-height: 240px; border-radius: 12px; overflow: hidden; background: #000; }
+.li.unl { align-items: flex-start; }
+.li.unl > svg.ic { margin-top: 2px; }
+.btn.guess { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.btn.guess span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.tight { gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.rcv-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.rcv-tools .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.tag.needs { background: var(--warn-soft); color: var(--warn); }
+.li .cat-ic { color: var(--ic); }
+
 </style>
 </head>
 <body>
@@ -290,7 +367,7 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
   <!-- RECEIVE AN ORDER (the view is still called "scan" inside the code) -->
   <section class="view on" id="v-scan">
     <h2>Receive an order</h2>
-    <p class="hint" style="margin:-4px 0 10px">Scan each case, pack or bottle that came in, or pick it from the list. Fix the numbers, then save it all at once.</p>
+    <p class="hint" style="margin:-4px 0 10px">Scan each case, pack or bottle that came in, or search by name.</p>
     <div id="rcvCheck"></div>
     <div class="reader-wrap" id="wrap-scan">
       <div id="reader-scan"></div>
@@ -318,7 +395,8 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
         <input type="file" accept="image/*" capture="environment" id="photoScan" class="hidden">
       </label>
     </div>
-    <div class="grid2" style="margin-top:10px"><button class="btn small" type="button" id="rcvPick">Pick from the list</button><button class="btn small" type="button" id="rcvNew">+ New item</button></div>
+    <div class="rcv-tools"><button class="btn small" type="button" id="rcvPick"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Pick from the list</button><button class="btn small" type="button" id="rcvNew"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New item</button></div>
+    <p class="btscan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span>Bluetooth scanner? Just scan, no need to tap anything.</span></p>
     <div id="scanDue"></div>
     <div id="rcvLines"></div>
     <h3>This shift</h3>
@@ -385,6 +463,7 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
   <!-- MORE -->
   <section class="view" id="v-more">
     <div class="card stack" id="connCard"></div>
+    <div class="card stack" id="btCard"></div>
 
     <div data-skytab class="mgr-only">
       <h3>SkyTab (Shift4)</h3>
@@ -411,8 +490,8 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
       </div>
     </div>
 
-    <h3>Items</h3>
-    <div class="card stack">
+    <h3 class="mgr-only">Items</h3>
+    <div class="card stack mgr-only">
       <div>
         <b>Add items from a spreadsheet</b>
         <p class="hint" style="margin:4px 0 10px">Works with the starter list, <span data-skytab>SkyTab's <i>Menu Item Detail</i> export, </span>or any spreadsheet with a Name column.</p>
@@ -647,7 +726,7 @@ const myAreas = () => ['bar', 'kitchen', 'shared'];
 const areaOf = it => it.area || 'bar';
 const isMine = it => myAreas().includes(areaOf(it));
 const visibleItems = () => S.items.filter(isMine);
-const defaultWorkItem = it => {const c=norm(it.category); if(isManager() || /paper|napkin|plate|cleaning|kitchen items|nonalcoholic|non-alcoholic|other items/.test(c))return true; if(currentPosition==='Volunteer')return !/beer|wine|liquor|bar food|spirits|cocktail/.test(c)&&areaOf(it)!=='bar'||/meal night/.test(c); return !/meal night/.test(c)&&areaOf(it)!=='kitchen'||/bar food|beer|wine|liquor/.test(c);};
+const defaultWorkItem = it => {const c=norm(it.category); if(isManager() || /paper|consumable|napkin|plate|cleaning|kitchen items|nonalcoholic|non-alcoholic|other items/.test(c))return true; if(currentPosition==='Volunteer')return !/beer|wine|liquor|bar food|spirits|cocktail/.test(c)&&areaOf(it)!=='bar'||/meal night/.test(c); return !/meal night/.test(c)&&areaOf(it)!=='kitchen'||/bar food|beer|wine|liquor/.test(c);};
 let purchasePending={}, purchaseIncoming={};
 const pendingQty = it => purchasePending[it.id]||0;
 function incomingMarkup(it){return (purchaseIncoming[it.id]||[]).map(o=>`<div class="incoming-line">▣ ${fmt(o.qty)} ${esc(it.unit||'units')} ${o.method==='pickup'?'awaiting pickup':'ordered'} · ${o.overdue?'Overdue: ': 'Expected '}${esc(o.date)} · ${esc(o.vendor)}</div>`).join('');}
@@ -932,6 +1011,7 @@ async function pullOnce(force, quiet) {
     const pending = pendingDeltaById();
     S.items = r.items.map(it => pending[it.id] ? withPending(it, pending[it.id]) : it);
     persistItems();
+    S.needs = new Set(r.needs || []);
     if (Array.isArray(r.spots)) { S.spots = r.spots; save(LS.spots, S.spots); }
     if (Array.isArray(r.categories)) { S.categories = r.categories; save(LS.categories, S.categories); }
     if (r.photos && typeof r.photos === 'object') { S.photos = r.photos; save(LS.photos, S.photos); }
@@ -1191,7 +1271,7 @@ function quickReceive(it,key){
   quickReceiving=true;Cam.pause();const epoch=loginEpoch;
   const sh=openSheet('Quick receive',`<form><h3>${esc(it.name)}</h3><label class="f">Package</label><select class="t" id="quickPack">${packList(it).map(p=>`<option value="${esc(p.key)}" ${p.key===key?'selected':''}>${esc(packLabel(p))}</option>`).join('')}</select><label class="f">Quantity received</label><input class="t" id="quickQty" type="number" inputmode="decimal" min="0.01" step="any" value="1" required><p id="quickTotal"></p><button class="btn good block" type="submit">Receive &amp; scan next</button></form>`,{onClose:()=>{quickReceiving=false;if(epoch===loginEpoch)Cam.resume();}});
   const pack=$('#quickPack',sh.body),qty=$('#quickQty',sh.body),form=$('form',sh.body);let submitted=false;
-  const draw=()=>{$('#quickTotal',sh.body).textContent=fmt(round2(Number(qty.value)*packByKey(it,pack.value).qty))+' '+unitWord(it)+' total';};pack.onchange=qty.oninput=draw;draw();qty.select();
+  const draw=()=>{{const t=round2(Number(qty.value)*packByKey(it,pack.value).qty);$('#quickTotal',sh.body).textContent=fmt(t)+' '+plural(t,unitWord(it))+' total';}};pack.onchange=qty.oninput=draw;draw();qty.select();
   form.onsubmit=e=>{e.preventDefault();if(submitted||epoch!==loginEpoch||!sessionToken)return;const n=Number(qty.value),live=itemById(it.id),p=live&&packList(live).find(x=>x.key===pack.value);if(!p||!Number.isFinite(n)||n<=0||!Number.isFinite(n*p.qty)||round2(n*p.qty)<=0)return toast('Enter a valid quantity',{bad:true});submitted=true;$('button',form).disabled=true;
     if(S.rcv.vendor||S.rcv.lines.length){rcvAdd(live,p.key,n);toast('Added to delivery list — save list when finished');}else{stockChange(live,'add',round2(n*p.qty),'Received '+fmt(n)+' '+packLabel(p,n));toast('Receipt queued for sync');}sh.close();};
 }
@@ -1199,7 +1279,7 @@ function onScanCode(code){
   if(quickReceiving||sheets.length||!sessionToken)return;
   const hit=findByCode(code);beep(!!hit&&isMine(hit.item));if(hit){quickReceive(hit.item,hit.pack.key);return;}
   Cam.pause();const epoch=loginEpoch;let next=false;
-  const sh=openSheet('Unrecognized barcode',`<p>${esc(code)}</p><button class="btn block" id="linkExisting">Link to existing item</button><button class="btn block" id="createNew">Create new item</button><button class="btn ghost block" id="skipCode">Skip</button>`,{onClose:()=>{if(!next&&epoch===loginEpoch)Cam.resume();}});
+  const sh=openSheet('New barcode',`<div class="banner info">${icon('barcode')} <b>${esc(code)}</b> isn't in the inventory yet.</div><div class="stack"><button class="btn primary block big-choice" id="createNew">${icon('plus')}<span>Add it as a new item</span></button><button class="btn block big-choice" id="linkExisting">${icon('link')}<span>It's a pack or size of an item we have</span></button><button class="btn ghost block" id="skipCode">Skip</button></div>`,{onClose:()=>{if(!next&&epoch===loginEpoch)Cam.resume();}});
   $('#skipCode',sh.body).onclick=()=>sh.close();
   const setup=mode=>{next=true;sh.close();unknownSheet(code,{initialTab:mode,receiving:true,onClose:()=>{if(epoch===loginEpoch)Cam.resume();},onLinked:(it,c)=>{const h=findByCode(c);if(h&&epoch===loginEpoch)quickReceive(h.item,h.pack.key);},onCreated:it=>{const h=findByCode(code);if(h&&epoch===loginEpoch)quickReceive(h.item,h.pack.key);}});};
   $('#linkExisting',sh.body).onclick=()=>setup('link');$('#createNew',sh.body).onclick=()=>setup('new');
@@ -1378,9 +1458,9 @@ function itemSheet(item, ctx = {}) {
 }
 
 function unknownSheet(code, ctx = {}) {
-  const sh = openSheet('New barcode', `
-    <div class="banner info">Barcode <b>${esc(code)}</b> isn't in the inventory yet.</div>
-    <div class="seg" role="tablist" style="margin-bottom:12px"><button type="button" class="on" data-tab="new">Create new item</button><button type="button" data-tab="link">Add to existing item</button></div>
+  const sh = openSheet(isManager() ? 'New barcode' : 'Quick add', `
+    <div class="banner info">${icon('barcode')} Barcode <b>${esc(code)}</b></div>
+    <div class="seg" role="tablist" style="margin-bottom:12px"><button type="button" class="on" data-tab="new">New item</button><button type="button" data-tab="link">Pack or size of an item we have</button></div>
     <div id="tabNew"><div id="lookupNote" class="small-note" style="margin-bottom:8px"><span class="spin"></span> Looking up product name…</div><div id="newForm"></div></div>
     <div id="tabLink" class="hidden"><p class="hint">Pick the item this barcode belongs to (for example a new bottle size, or a case barcode).</p><div id="linkPicker"></div></div>`, ctx);
   $$('[data-tab]', sh.body).forEach(b => b.onclick = () => {
@@ -1399,7 +1479,7 @@ function unknownSheet(code, ctx = {}) {
     if (p) {
       const nm = [p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? p.brand : '', p.name, p.size].filter(Boolean).join(' ').trim();
       const inp = $('[name=name]', formHost);
-      if (inp && !inp.value) inp.value = nm;
+      if (inp && !inp.value) { inp.value = nm; inp.dispatchEvent(new Event('input')); }
       note.innerHTML = `Found <b>${esc(nm)}</b> in ${esc(p.source)} — check it and fix the name if needed.`;
     } else note.textContent = 'No product name found online. Type the name below.';
   }).catch(() => { const n = $('#lookupNote', sh.body); if (n) n.textContent = 'Offline — type the name below.'; });
@@ -1455,181 +1535,345 @@ async function saveItemRemote(patch) {
   }
 }
 
+// Add / edit an item (v2.4.3). New items go step by step: what it is (picked from the SkyTab menu, or typed), its
+// category (which fills in sensible defaults), how it comes, its barcode and how many are here. Bartenders get only
+// those steps (Quick add) and a manager finishes the item later from "Needs details". Everything else sits under
+// "More details", folded, for managers.
 function renderItemForm(host, it, opts) {
-  const mgr = isManager() || opts.isNew;
+  const mgr = isManager() || opts.isNew;          // may set packs (bartenders only on a brand-new item)
+  const boss = isManager();
+  const quick = opts.isNew && !boss;               // Quick add
   const cats = categories();
   const pours = num(it.poursPerUnit) || 1;
+  const ro = boss || opts.isNew ? '' : 'readonly';
+  const skyOn = !!POST.skytab;
+  const catList = [...new Set([...cats, it.category].filter(Boolean))];
   host.innerHTML = `
-    <form autocomplete="off">
-      <div class="field"><label class="f">Name</label><input class="t" name="name" required value="${esc(it.name || '')}" placeholder="e.g. Crown Royal 750 mL" ${mgr ? '' : 'readonly'}></div>
-      <div class="grid2" style="margin-top:12px">
-        <div><label class="f">Category</label>${mgr
-          ? `<select class="t" name="catPick">${['', ...new Set([...cats, it.category].filter(Boolean))].map(c => `<option value="${esc(c)}" ${c === (it.category || '') ? 'selected' : ''}>${esc(c || 'None')}</option>`).join('')}${isManager() ? '<option value="+new">+ New category…</option>' : ''}</select>
-            <input class="t hidden" name="category" value="${esc(it.category || '')}" placeholder="New category" style="margin-top:6px">`
-          : `<input class="t" name="category" value="${esc(it.category || '')}" readonly>`}</div>
-        <div><label class="f">Counted as</label><input class="t" name="unit" list="unitList" value="${esc(it.unit || '')}" ${mgr ? '' : 'readonly'}><datalist id="unitList">${UNITS.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
-      </div>
-      <div class="field" style="margin-top:12px"><label class="f">Barcode on a single one</label><input class="t" name="upc" inputmode="numeric" value="${esc(it.upc || '')}" ${mgr ? '' : 'readonly'}></div>
-      <div class="field"><label class="f">Packs it comes in</label>
-        <div id="pkRows"></div>
-        ${mgr ? `<div class="chips" style="flex-wrap:wrap;margin-top:6px">${PACK_PRESETS.map(([l], i) => `<button type="button" class="chip" data-pk-preset="${i}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-pk-add>+ Other pack</button></div>` : ''}
-        <div class="row" style="margin-top:8px"><label class="f grow" style="margin:0">Usually bought by the</label><select class="t" name="buyPack" style="width:auto;max-width:55%" ${mgr ? '' : 'disabled'}></select></div>
-        <div class="small-note">Scanning a pack's barcode adds the whole pack. On hand and par are in single ones; counts and deliveries can be typed in any pack, and the app does the math.</div></div>
-      ${opts.isNew && opts.scannedCode ? `<div class="field"><label class="f">The barcode I scanned (${esc(opts.scannedCode)}) is on</label><select class="t" name="scanOn"></select></div>` : ''}
-      ${isManager() ? `
-      <div class="grid2" style="margin-top:12px">
-        <div><label class="f">Type</label><select class="t" name="type"><option value="sold" ${it.type === 'supply' ? '' : 'selected'}>Sold</option><option value="supply" ${it.type === 'supply' ? 'selected' : ''}>Supply (count only)</option></select></div>
-        <div><label class="f">Area</label><select class="t" name="area">${Object.entries(AREAS).map(([k, l]) => `<option value="${k}" ${areaOf(it) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      </div>
-      <div class="small-note">Supplies (cups, plates, spices) never come off with sales. Shared items are used by both the bar and the kitchen.</div>
-      <div class="field" style="margin-top:12px"><label class="f">Kept as</label><select class="t" name="kind">
-        <option value="" ${isContainer(it) ? '' : 'selected'}>Bottles, cans, cases or each</option>
-        <option value="keg" ${it.kind === 'keg' ? 'selected' : ''}>Keg (draft beer)</option>
-        <option value="box" ${it.kind === 'box' ? 'selected' : ''}>Syrup box (soda gun)</option></select></div>` : ''}
-      <div class="field" style="margin-top:12px"><label class="f">Kept where</label>
-        <div class="chips" id="spotPick" style="flex-wrap:wrap;padding-bottom:4px">${[...S.spots, ...spotsOf(it).filter(s => !S.spots.some(x => norm(x) === norm(s)))].map(s => `<button type="button" class="chip ${hasSpot(it, s) ? 'on' : ''}" data-spot-pick="${esc(s)}" aria-pressed="${hasSpot(it, s)}">${esc(s)}</button>`).join('')}</div>
-        <div class="small-note">Tap every spot it's kept in, like the bar and the storage room. On hand is the total of all of them, and a count asks for each spot.</div></div>
-      <div class="grid2" style="margin-top:12px" id="ohPlain">
-        <div><label class="f">${opts.isNew ? 'How many are here now?' : 'On hand (single ones)'}</label><input class="t" name="onHand" type="number" inputmode="decimal" step="any" value="${esc(it.onHand ?? '')}" ${true ? '' : 'readonly'}>
-          ${opts.isNew ? '<select class="t" name="ohPack" style="margin-top:6px" aria-label="Counted in"></select>' : ''}<div class="small-note" id="ohNote"></div></div>
-        <div><label class="f">Par (keep on hand)</label><input class="t" name="par" type="number" inputmode="decimal" step="any" value="${esc(it.par ?? '')}" ${mgr ? '' : 'readonly'}></div>
-      </div>
-      ${isManager() ? `
-      <div class="grid2 hidden" style="margin-top:12px" id="ohBox">
-        <div><label class="f">Full ones (unopened)</label><input class="t" name="full" type="number" inputmode="decimal" step="any" value="${esc(isContainer(it) ? unopened(it) : '')}"></div>
-        <div><label class="f">Open one, % left</label><input class="t" name="pct" type="number" inputmode="numeric" min="0" max="100" value="${isContainer(it) ? Math.round(Math.min(openLeft(it), 1) * 100) : 100}"></div>
-      </div>` : ''}
-      ${isManager() ? `
-      <details style="margin-top:12px" ${opts.isNew ? '' : 'open'}><summary>Where we buy it &amp; cost</summary>
-        <div class="field"><label class="f" id="vpHead">Vendors and their price (up to 200)</label>
+    <form autocomplete="off" class="iform">
+      <section class="step">
+        <div class="step-h">${icon('tag')}<span>${opts.isNew ? 'What is it?' : 'Name'}</span></div>
+        <input class="t" name="name" required value="${esc(it.name || '')}" placeholder="${opts.isNew && skyOn ? 'Type a name, or pick from SkyTab below' : 'e.g. Crown Royal 750 mL'}" ${ro} data-touch>
+        ${opts.isNew && skyOn ? `<div id="skyChosen"></div><div class="list skylist" id="skyList"><div class="small-note"><span class="spin"></span> Loading the SkyTab menu…</div></div>
+          <label class="check-row"><input type="checkbox" name="notSky"> Not sold in SkyTab (cups, plates, cleaning, kitchen stock)</label>` : ''}
+        <div id="lookupHost"></div>
+      </section>
+      <section class="step">
+        <div class="step-h">${icon('grid')}<span>Category</span></div>
+        <div class="tiles ${opts.isNew ? '' : 'collapsed'}" id="catTiles">${catList.map(c => `<button type="button" class="tile ${c === (it.category || '') ? 'on' : ''}" data-cat="${esc(c)}" ${ro ? 'disabled' : ''}>${icon(catIcon(c))}<span>${esc(c)}</span></button>`).join('')}${boss ? `<button type="button" class="tile" data-cat="+new">${icon('plus')}<span>New…</span></button><button type="button" class="tile tile-change" data-expand>${icon('edit')}<span>Change</span></button>` : ''}</div>
+        <input class="t hidden" name="category" value="${esc(it.category || '')}" placeholder="New category name" style="margin-top:8px">
+      </section>
+      <section class="step" id="packStep">
+        <div class="step-h">${icon('box')}<span>How does it come?</span></div>
+        <div class="tiles ${opts.isNew ? '' : 'collapsed'}" id="packTiles">
+          <button type="button" class="tile" data-pk-preset="none" ${mgr ? '' : 'disabled'}>${icon('bottle')}<span>One at a time</span></button>
+          ${PACK_PRESETS.map(([l], i) => `<button type="button" class="tile" data-pk-preset="${i}" ${mgr ? '' : 'disabled'}>${icon(/^6/.test(l) ? 'six' : /^4/.test(l) ? 'four' : /^12/.test(l) ? 'twelve' : 'box')}<span>${esc(l)}</span></button>`).join('')}
+          ${mgr ? '<button type="button" class="tile" data-pk-add>' + icon('plus') + '<span>Other pack</span></button><button type="button" class="tile tile-change" data-expand>' + icon('edit') + '<span>Change</span></button>' : ''}
+        </div>
+        <details id="pkMore" ${opts.isNew ? '' : 'open'}><summary>Packs and their barcodes</summary>
+          <div id="pkRows"></div>
+          <div class="row" style="margin-top:8px"><label class="f grow" style="margin:0">Usually bought by the</label><select class="t" name="buyPack" style="width:auto;max-width:58%" ${mgr ? '' : 'disabled'}></select></div>
+          <div class="small-note">Scanning a pack's barcode adds the whole pack. On hand and par are in single ones; counts and deliveries can be typed in any pack, and the app does the math.</div>
+        </details>
+      </section>
+      <section class="step">
+        <div class="step-h">${icon('barcode')}<span>Barcode</span></div>
+        ${opts.isNew && opts.scannedCode ? `<div class="small-note" style="margin-bottom:6px">You scanned <b>${esc(opts.scannedCode)}</b>. It's on:</div><div class="seg wrap" id="scanOnSeg"></div><input type="hidden" name="scanOn" value="">` : ''}
+        <div class="row"><input class="t grow" name="upc" inputmode="numeric" value="${esc(it.upc || '')}" placeholder="Barcode on a single one" aria-label="Barcode on a single one" ${ro} data-scan-target>
+          ${ro ? '' : `<button class="btn icon-btn" type="button" id="upcCam" aria-label="Scan with the camera">${icon('camera')}</button>`}</div>
+        <div id="upcCamHost"></div>
+      </section>
+      <section class="step">
+        <div class="step-h">${icon('hash')}<span>${opts.isNew ? 'How many are here now?' : 'On hand and par'}</span></div>
+        <div class="grid2" id="ohPlain">
+          <div><label class="f">${opts.isNew ? 'How many' : 'On hand (single ones)'}</label><input class="t" name="onHand" type="number" inputmode="decimal" step="any" value="${esc(it.onHand ?? '')}" ${!boss && !opts.isNew ? 'readonly' : ''}>
+            ${opts.isNew ? '<select class="t" name="ohPack" style="margin-top:6px" aria-label="Counted in"></select>' : ''}<div class="small-note" id="ohNote"></div></div>
+          ${quick ? '' : `<div><label class="f">Par (keep on hand)</label><input class="t" name="par" type="number" inputmode="decimal" step="any" value="${esc(it.par ?? '')}" ${boss ? '' : 'readonly'}></div>`}
+        </div>
+        ${boss ? `<div class="grid2 hidden" id="ohBox">
+          <div><label class="f">Full ones (unopened)</label><input class="t" name="full" type="number" inputmode="decimal" step="any" value="${esc(isContainer(it) ? unopened(it) : '')}"></div>
+          <div><label class="f">Open one, % left</label><input class="t" name="pct" type="number" inputmode="numeric" min="0" max="100" value="${isContainer(it) ? Math.round(Math.min(openLeft(it), 1) * 100) : 100}"></div>
+        </div>` : ''}
+        ${quick ? '<div class="small-note">A manager adds the par, vendors and the rest later. It shows on their "Needs details" list.</div>' : ''}
+      </section>
+      ${quick ? '' : `
+      <details class="more-box" id="moreBox" ${opts.isNew ? '' : (S.needs && S.needs.has(it.id) ? 'open' : '')}><summary>${icon('sliders')}<span>More details</span><small id="moreSum"></small></summary>
+        <div class="grid2">
+          <div><label class="f">Counted as</label><input class="t" name="unit" list="unitList" value="${esc(it.unit || '')}" ${boss ? '' : 'readonly'} data-touch><datalist id="unitList">${UNITS.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+          ${boss ? `<div><label class="f">Kept as</label><select class="t" name="kind" data-touch>
+            <option value="" ${isContainer(it) ? '' : 'selected'}>Bottles or cans</option>
+            <option value="keg" ${it.kind === 'keg' ? 'selected' : ''}>Keg (draft beer)</option>
+            <option value="box" ${it.kind === 'box' ? 'selected' : ''}>Syrup box (soda gun)</option></select></div>` : ''}
+        </div>
+        ${boss ? `<div class="grid2" style="margin-top:12px">
+          <div><label class="f">Type</label><select class="t" name="type" data-touch><option value="sold" ${it.type === 'supply' ? '' : 'selected'}>Sold</option><option value="supply" ${it.type === 'supply' ? 'selected' : ''}>Supply (count only)</option></select></div>
+          <div><label class="f">Area</label><select class="t" name="area" data-touch>${Object.entries(AREAS).map(([k, l]) => `<option value="${k}" ${areaOf(it) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        </div>
+        <div class="small-note">Supplies (cups, plates, spices) never come off with sales. Shared items are used by both the bar and the kitchen.</div>` : ''}
+        <div class="field" style="margin-top:12px"><label class="f">${icon('pin')} Kept where</label>
+          <div class="chips wrap" id="spotPick">${[...S.spots, ...spotsOf(it).filter(s => !S.spots.some(x => norm(x) === norm(s)))].map(s => `<button type="button" class="chip ${hasSpot(it, s) ? 'on' : ''}" data-spot-pick="${esc(s)}" aria-pressed="${hasSpot(it, s)}" ${boss || opts.isNew ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
+          <div class="small-note">Tap every spot it's kept in. On hand is the total of all of them, and a count asks for each spot.</div></div>
+        ${boss ? `
+        <div class="field"><label class="f" id="vpHead">${icon('dollar')} Vendors and their price</label>
           <div id="vpRows"></div>
           ${S.vendors.length ? '<button class="btn small" type="button" id="vpAdd" style="margin-top:6px">+ Vendor price</button>' : '<div class="small-note">Add vendors first under More → Vendors.</div>'}
-          <div class="small-note">Type the price on the invoice, for the pack it's bought in. The order list puts this item under the cheapest vendor, and Cost (per single one) follows the lowest price.</div></div>
+          <div class="small-note">Type the price on the invoice, for the pack it's bought in. The order list puts this item under the cheapest vendor, and Cost follows the lowest price.</div></div>
         <div class="field"><label class="f">Cost per ${esc(it.unit || 'unit')} ($)</label><input class="t" name="cost" type="number" inputmode="decimal" step="0.01" value="${esc(it.cost ?? '')}"></div>
-        ${POST.skytab ? `<div class="field"><label class="f">SkyTab item names that use this</label><textarea class="t" name="posNames" placeholder="Crown Royal, Crown & Coke">${esc(it.posNames || '')}</textarea>
-          <div class="small-note">Comma-separated, spelled exactly like the SkyTab sales report. Leave blank to match the item name.</div></div>
+        ${skyOn ? `<div class="field"><label class="f">${icon('receipt')} SkyTab items that use this</label>
+          <div class="chips wrap" id="posChips"></div>
+          <div class="row"><input class="t grow" id="posAdd" placeholder="Add a SkyTab name" list="skyNames" aria-label="Add a SkyTab name"><button class="btn small" type="button" id="posAddBtn">Add</button></div>
+          <datalist id="skyNames"></datalist>
+          <div id="posSuggest"></div>
+          <textarea class="hidden" name="posNames">${esc(it.posNames || '')}</textarea>
+          <div class="small-note">Sales of these SkyTab items come off this item. None: it matches its own name.</div></div>
         <div class="field"><label class="f">SkyTab sales per ${esc(it.unit || 'unit')}</label>
-          <select class="t" name="pourPreset">${POUR_PRESETS.map(([l, v]) => `<option value="${v}" ${v === pours ? 'selected' : ''}>${esc(l)} (${v})</option>`).join('')}<option value="custom" ${POUR_PRESETS.some(p => p[1] === pours) ? '' : 'selected'}>Custom…</option></select>
+          <select class="t" name="pourPreset" data-touch>${POUR_PRESETS.map(([l, v]) => `<option value="${v}" ${v === pours ? 'selected' : ''}>${esc(l)} (${v})</option>`).join('')}<option value="custom" ${POUR_PRESETS.some(p => p[1] === pours) ? '' : 'selected'}>Custom…</option></select>
           <input class="t ${POUR_PRESETS.some(p => p[1] === pours) ? 'hidden' : ''}" name="poursPerUnit" type="number" inputmode="decimal" step="any" value="${pours}" style="margin-top:8px">
-          <div class="small-note">How many SkyTab sales use up one ${esc(it.unit || 'unit')}. A 750 mL bottle pours about 16 shots. A keg: ½ bbl 124 pints, ¼ bbl 62, ⅙ bbl 41. A syrup box: how many drinks it makes (on the box label). Pitchers and mixed drinks: add a recipe in More → Drink recipes.</div></div>` : ''}
-      </details>` : ''}
-      ${true ? `<button class="btn primary block" type="submit" style="margin-top:14px">${opts.isNew ? 'Add item' : 'Save changes'}</button>` : '<p class="hint">Ask a manager to change item details.</p>'}
-      ${false ? '<button class="btn ghost block" type="button" data-del style="margin-top:8px;color:var(--accent)">Delete item</button>' : ''}
+          <div class="small-note">How many SkyTab sales use up one. A 750 mL bottle pours about 16 shots. A keg: ½ bbl 124 pints, ¼ bbl 62, ⅙ bbl 41. A syrup box: drinks per box (on its label). Pitchers and mixed drinks: use a drink recipe.</div></div>` : ''}` : ''}
+      </details>`}
+      <button class="btn primary block" type="submit" style="margin-top:16px">${icon('check')}<span>${opts.isNew ? (quick ? 'Add it' : 'Add item') : 'Save changes'}</span></button>
     </form>`;
   const f = $('form', host);
-  // Packs: a row each (name, how many singles, barcode), and which one it's bought in.
+  const touched = new Set();
+  $$('[data-touch]', f).forEach(x => x.addEventListener('input', () => touched.add(x.name)));
+  $$('[data-touch]', f).forEach(x => x.addEventListener('change', () => touched.add(x.name)));
+  const val = n => f[n] ? f[n].value : undefined;
+  const setIf = (n, v) => { if (f[n] && !touched.has(n) && v !== undefined) f[n].value = v; };
+
+  // ---- packs: a row each (name, how many singles, barcode), and which one it's bought in
   const pk = packsOf(it).map(p => ({ name: p.name, qty: p.qty, upc: p.upc || '' }));
   let buy = (buyPack(it) || {}).name || '';
-  if (opts.isNew && opts.scanPack) { pk.push({ name: opts.scanPack.name, qty: opts.scanPack.qty, upc: '' }); }
-  const unitNow = () => (f.unit.value || 'unit').trim();
+  if (opts.isNew && opts.scanPack) pk.push({ name: opts.scanPack.name, qty: opts.scanPack.qty, upc: '' });
+  let packsTouched = !opts.isNew || pk.length > 0;
+  const unitNow = () => ((f.unit ? f.unit.value : (catDefaults(val('category')) || {}).unit || it.unit) || 'unit').trim();
+  const presetOf = () => {
+    const sig = pk.filter(p => p.name && num(p.qty)).map(p => `${norm(p.name)}:${num(p.qty)}`).join('|');
+    if (!sig) return 'none';
+    const i = PACK_PRESETS.findIndex(([, set]) => set.map(([n, q]) => `${norm(n)}:${q}`).join('|') === sig);
+    return i < 0 ? '' : String(i);
+  };
   const drawPk = () => {
-    $('#pkRows', f).innerHTML = pk.length ? pk.map((p, i) => `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px">
-        <input class="t" data-pn="${i}" value="${esc(p.name)}" placeholder="6-pack" aria-label="Pack name" style="flex:1 1 90px;min-width:0" ${mgr ? '' : 'readonly'}>
+    $('#pkRows', f).innerHTML = pk.length ? pk.map((p, i) => `<div class="pkrow">
+        <input class="t" data-pn="${i}" value="${esc(p.name)}" placeholder="6-pack" aria-label="Pack name" ${mgr ? '' : 'readonly'}>
         <span class="small-note">of</span><input class="t" data-pq="${i}" type="number" inputmode="numeric" min="1" step="any" value="${esc(p.qty)}" aria-label="How many in it" style="width:70px" ${mgr ? '' : 'readonly'}>
         ${mgr ? `<button class="mini" type="button" data-px="${i}" aria-label="Remove pack">×</button>` : ''}
-        <input class="t" data-pu="${i}" inputmode="numeric" value="${esc(p.upc)}" placeholder="Barcode on the ${esc(p.name || 'pack')} (optional)" aria-label="Pack barcode" style="flex:1 1 100%" ${mgr ? '' : 'readonly'}></div>`).join('')
-      : '<div class="small-note">None: only single ones. Tap a pack below if it comes in 6-packs, cases and so on.</div>';
-    $$('[data-pn]', f).forEach(x => x.oninput = () => { const old = pk[x.dataset.pn].name; pk[x.dataset.pn].name = x.value; if (buy === old) buy = x.value; syncSel(); });
-    $$('[data-pq]', f).forEach(x => x.oninput = () => { pk[x.dataset.pq].qty = num(x.value) || ''; syncSel(); });
+        <input class="t" data-pu="${i}" inputmode="numeric" value="${esc(p.upc)}" placeholder="Barcode on the ${esc(p.name || 'pack')} (optional)" aria-label="Pack barcode" style="flex:1 1 100%" ${mgr || !p.upc ? '' : 'readonly'}></div>`).join('')
+      : '<div class="small-note">Only single ones.</div>';
+    $$('[data-pn]', f).forEach(x => x.oninput = () => { const old = pk[x.dataset.pn].name; pk[x.dataset.pn].name = x.value; if (buy === old) buy = x.value; packsTouched = true; syncSel(); });
+    $$('[data-pq]', f).forEach(x => x.oninput = () => { pk[x.dataset.pq].qty = num(x.value) || ''; packsTouched = true; syncSel(); });
     $$('[data-pu]', f).forEach(x => x.oninput = () => { pk[x.dataset.pu].upc = x.value; });
-    $$('[data-px]', f).forEach(b => b.onclick = () => { const [r] = pk.splice(Number(b.dataset.px), 1); if (r.name === buy) buy = ''; drawPk(); });
+    $$('[data-px]', f).forEach(b => b.onclick = () => { const [r] = pk.splice(Number(b.dataset.px), 1); if (r.name === buy) buy = ''; packsTouched = true; drawPk(); });
     syncSel();
   };
-  // The pack pickers (bought by, scanned barcode is on, how many here now) follow the rows.
+  // The pack pickers (bought by, scanned barcode is on, how many here now) and the preset tiles follow the rows.
   const syncSel = () => {
     const named = pk.filter(p => p.name.trim() && num(p.qty));
     const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
     if (f.buyPack) f.buyPack.innerHTML = opt('', `${unitNow()} (one at a time)`, !buy) + named.map(p => opt(p.name, `${p.name} of ${fmt(p.qty)}`, p.name === buy)).join('');
-    if (f.scanOn) { const was = f.scanOn.value || (opts.scanPack ? opts.scanPack.name : ''); f.scanOn.innerHTML = opt('', `A single ${unitNow()}`, !was) + named.map(p => opt(p.name, `The ${p.name} (${fmt(p.qty)})`, p.name === was)).join(''); }
-    if (f.ohPack) { const was = f.ohPack.value; f.ohPack.innerHTML = opt('1', `single ${plural(2, unitNow())}`, !was || was === '1') + named.map(p => opt(p.name, `${plural(2, p.name.toLowerCase())} of ${fmt(p.qty)}`, p.name === was)).join(''); }
-    if (typeof drawVp === 'function' && vp) drawVp();
+    if (f.scanOn) {
+      const was = f.scanOn.value || (opts.scanPack ? opts.scanPack.name : '');
+      const keep = !was || named.some(p => p.name === was) ? was : '';
+      f.scanOn.value = keep;
+      $('#scanOnSeg', f).innerHTML = [['', `A single ${unitNow()}`], ...named.map(p => [p.name, `The ${p.name} (${fmt(p.qty)})`])]
+        .map(([v, l]) => `<button type="button" class="${v === keep ? 'on' : ''}" data-scan-on="${esc(v)}">${esc(l)}</button>`).join('');
+      $$('[data-scan-on]', f).forEach(b => b.onclick = () => { f.scanOn.value = b.dataset.scanOn; syncSel(); });
+    }
+    if (f.ohPack) { const was = f.ohPack.value; f.ohPack.innerHTML = opt('1', `single ${plural(2, unitNow())}`, !was || was === '1') + named.map(p => opt(p.name, `${plural(2, p.name.toLowerCase())} of ${fmt(p.qty)}`, p.name === was)).join(''); ohSum(); }
+    const pre = presetOf();
+    $$('[data-pk-preset]', f).forEach(b => b.classList.toggle('on', b.dataset.pkPreset === pre && (packsTouched || pre !== 'none' || !!val('category'))));
+    if (vp) drawVp();
+    moreSum();
   };
-  $$('[data-pk-preset]', f).forEach(b => b.onclick = () => {
-    const set = PACK_PRESETS[b.dataset.pkPreset][1];
+  const applyPreset = key => {
     const keep = pk.slice();
     pk.length = 0;
-    set.forEach(([name, qty]) => { const had = keep.find(p => num(p.qty) === qty); pk.push({ name, qty, upc: had ? had.upc : '' }); });
-    buy = 'Case';
+    if (key !== 'none') PACK_PRESETS[key][1].forEach(([name, qty]) => { const had = keep.find(p => num(p.qty) === qty); pk.push({ name, qty, upc: had ? had.upc : '' }); });
+    buy = key === 'none' ? '' : 'Case';
+    packsTouched = true;
     drawPk();
-  });
+  };
+  $$('[data-pk-preset]', f).forEach(b => b.onclick = () => { if (!mgr) return; applyPreset(b.dataset.pkPreset); });
   const addBtn = $('[data-pk-add]', f);
-  if (addBtn) addBtn.onclick = () => { pk.push({ name: '', qty: '', upc: '' }); drawPk(); const n = $(`[data-pn="${pk.length - 1}"]`, f); if (n) n.focus(); };
-  if (f.buyPack) f.buyPack.onchange = () => { buy = f.buyPack.value; if (vp) drawVp(); };
-  f.unit.addEventListener('change', syncSel);
+  if (addBtn) addBtn.onclick = () => { pk.push({ name: '', qty: '', upc: '' }); packsTouched = true; $('#pkMore', f).open = true; drawPk(); const n = $(`[data-pn="${pk.length - 1}"]`, f); if (n) n.focus(); };
+  if (f.buyPack) f.buyPack.onchange = () => { buy = f.buyPack.value; if (vp) drawVp(); moreSum(); };
+  if (f.unit) f.unit.addEventListener('change', syncSel);
   // New item counted in packs: show what that comes to.
-  const ohSum = () => { if (!f.ohPack) return; const p = pk.find(x => x.name === f.ohPack.value); $('#ohNote', f).textContent = p && num(p.qty) ? `= ${fmt(round2((num(f.onHand.value) || 0) * num(p.qty)))} ${plural(2, unitNow())}` : ''; };
-  if (f.ohPack) { f.ohPack.addEventListener('change', ohSum); f.onHand.addEventListener('input', ohSum); }
+  function ohSum() { if (!f.ohPack) return; const p = pk.find(x => x.name === f.ohPack.value); $('#ohNote', f).textContent = p && num(p.qty) ? `= ${fmt(round2((num(f.onHand.value) || 0) * num(p.qty)))} ${plural(2, unitNow())}` : ''; }
+  if (f.ohPack) f.onHand.addEventListener('input', ohSum), f.ohPack.addEventListener('change', ohSum);
   // Kegs and syrup boxes: on hand is typed as full ones plus how much is left in the open one.
   const kindChanged = () => {
     const box = !!(f.kind && f.kind.value);
-    $('#ohPlain [name=onHand]', f).closest('div').classList.toggle('hidden', box);
+    $('#ohPlain [name=onHand]', f).closest('div').classList.toggle('hidden', box && !!$('#ohBox', f));
     if ($('#ohBox', f)) $('#ohBox', f).classList.toggle('hidden', !box);
-    // Turning a plain item into a keg: its count most likely included the one on tap.
-    if (box && f.full.value === '') f.full.value = String(Math.max((num(f.onHand.value) || 0) - 1, 0));
-    if (box && ['bottle', 'each', ''].includes(f.unit.value)) f.unit.value = f.kind.value;
+    if (box && f.full && f.full.value === '') f.full.value = String(Math.max((num(f.onHand.value) || 0) - 1, 0));
+    if (box && f.unit && ['bottle', 'each', ''].includes(f.unit.value)) f.unit.value = f.kind.value;
+    moreSum();
   };
-  if (f.kind) { f.kind.onchange = kindChanged; kindChanged(); }
-  if (f.catPick) f.catPick.onchange = () => {
-    const nw = f.catPick.value === '+new';
+  if (f.kind) { f.kind.addEventListener('change', kindChanged); kindChanged(); }
+
+  // ---- category tiles; picking one on a new item fills in sensible defaults for what hasn't been touched yet
+  const pickCat = c => {
+    $$('[data-cat]', f).forEach(b => b.classList.toggle('on', b.dataset.cat === c));
+    const nw = c === '+new';
     f.category.classList.toggle('hidden', !nw);
-    f.category.value = nw ? '' : f.catPick.value;
-    if (nw) f.category.focus();
+    f.category.value = nw ? '' : c;
+    if (nw) { f.category.focus(); return; }
+    if (opts.isNew) applyDefaults(c);
   };
-  // Vendor prices: a vendor and its price on each row, typed per buy pack (what the invoice says) and kept per single.
-  var vp = $('#vpRows', f) ? pricesOf(it).map(p => ({ vendor: p.vendor, price: p.price, code: p.code || "" })) : null;
+  $$('[data-cat]', f).forEach(b => b.onclick = () => pickCat(b.dataset.cat));
+  $$('[data-expand]', f).forEach(b => b.onclick = () => b.closest('.tiles').classList.remove('collapsed'));
+  const applyDefaults = c => {
+    const d = catDefaults(c);
+    if (!d) return;
+    setIf('unit', d.unit);
+    if (f.kind) { setIf('kind', d.kind || ''); kindChanged(); }
+    if (d.supply) { setIf('type', 'supply'); if (f.notSky && !f.notSky.checked) f.notSky.checked = true; }
+    else setIf('type', 'sold');
+    if (d.area) setIf('area', d.area);
+    if (d.pours && f.pourPreset && !touched.has('pourPreset')) { const hit = POUR_PRESETS.some(p => p[1] === d.pours); f.pourPreset.value = hit ? String(d.pours) : 'custom'; f.poursPerUnit.value = d.pours; f.poursPerUnit.classList.toggle('hidden', hit); }
+    if (!packsTouched || (pk.length === 0 && presetOf() === 'none')) {
+      if (d.preset !== undefined) { applyPreset(d.preset); packsTouched = false; syncSel(); }
+    }
+    if (d.spots && !$$('[data-spot-pick].on', f).length) d.spots.forEach(re => { const b = $$('[data-spot-pick]', f).find(x => re.test(x.dataset.spotPick)); if (b) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } });
+    syncSel();
+  };
+
+  // ---- vendor prices: typed per buy pack (what the invoice says) and kept per single
+  var vp = $('#vpRows', f) ? pricesOf(it).map(p => ({ vendor: p.vendor, price: p.price, code: p.code || '' })) : null;
   const buyQty = () => { const p = pk.find(x => x.name === buy); return p && num(p.qty) ? num(p.qty) : 1; };
   function drawVp() {
+    if (!vp) return;
     const names = S.vendors.map(v => v.name), q = buyQty();
     const p0 = pk.find(x => x.name === buy);
-    $('#vpHead', f).textContent = `Vendors and their price per ${p0 && num(p0.qty) ? `${p0.name.toLowerCase()} of ${fmt(p0.qty)}` : unitNow()} (up to 200)`;
+    $('#vpHead', f).innerHTML = `${icon('dollar')} Vendors and their price per ${esc(p0 && num(p0.qty) ? `${p0.name.toLowerCase()} of ${fmt(p0.qty)}` : unitNow())}`;
     $('#vpRows', f).innerHTML = vp.map((p, i) => `<div class="row" style="margin-top:6px;flex-wrap:wrap">
       <select class="t grow" data-vv="${i}" aria-label="Vendor">${[...new Set([...names, p.vendor].filter(Boolean))].map(n => `<option ${n === p.vendor ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <input class="t" data-vp="${i}" type="number" inputmode="decimal" step="0.01" min="0" value="${p.price === '' ? '' : round2(p.price * q)}" placeholder="$" aria-label="Price at ${esc(p.vendor)}" style="width:96px">
       <button class="mini" type="button" data-vx="${i}" aria-label="Remove">×</button><input class="t" data-vcode="${i}" value="${esc(p.code || '')}" placeholder="Vendor product code (optional)" aria-label="Vendor product code" style="flex:1 1 100%"></div>`).join('');
-    $$('[data-vv]', f).forEach(s => s.onchange = () => { vp[s.dataset.vv].vendor = s.value; vp[s.dataset.vv].code = ""; drawVp(); });
+    $$('[data-vv]', f).forEach(s => s.onchange = () => { vp[s.dataset.vv].vendor = s.value; vp[s.dataset.vv].code = ''; drawVp(); });
     $$('[data-vcode]', f).forEach(s => s.oninput = () => { vp[s.dataset.vcode].code = s.value; });
     $$('[data-vp]', f).forEach(s => s.oninput = () => { vp[s.dataset.vp].price = s.value === '' ? '' : Number(s.value) / buyQty(); });
     $$('[data-vx]', f).forEach(b => b.onclick = () => { vp.splice(Number(b.dataset.vx), 1); drawVp(); });
     const add = $('#vpAdd', f);
     if (add) add.disabled = vp.length >= S.vendors.length;
   }
-  drawPk();
-  if (!mgr) { f.unit.readOnly=true; f.par.readOnly=true; f.onHand.readOnly=true; if(f.buyPack)f.buyPack.disabled=true; $$('[data-pk-preset],[data-pk-add]',f).forEach(b=>b.disabled=true); }
   if (vp) {
-    drawVp();
     const add = $('#vpAdd', f);
-    if (add) add.onclick = () => {
-      const free = S.vendors.map(v => v.name).find(n => !vp.some(p => p.vendor === n));
-      if(!free)return; vp.push({ vendor: free, price: '' }); drawVp();
-    };
+    if (add) add.onclick = () => { const free = S.vendors.map(v => v.name).find(n => !vp.some(p => p.vendor === n)); if (!free) return; vp.push({ vendor: free, price: '' }); drawVp(); };
   }
   if (f.pourPreset) f.pourPreset.onchange = () => {
     const c = f.pourPreset.value === 'custom';
     f.poursPerUnit.classList.toggle('hidden', !c);
     if (!c) f.poursPerUnit.value = f.pourPreset.value;
   };
-  $$('[data-spot-pick]', f).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); });
-  const del = $('[data-del]', f);
-  if (del) del.onclick = async () => {
-    if (!confirm(`Delete "${it.name}" from inventory? Its history stays in the Log sheet.`)) return;
-    try {
-      const r = await api('deleteItem', { id: it.id });
-      if (!r.ok) return toast(r.error, { bad: true });
-      S.items = S.items.filter(x => x.id !== it.id); persistItems(); renderAll();
-      toast('Deleted ' + it.name);
-      if (opts.onDeleted) opts.onDeleted();
-    } catch (e) { toast(e.message, { bad: true }); }
+  $$('[data-spot-pick]', f).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); moreSum(); });
+
+  // ---- one line under "More details" saying what's set, so it can stay folded
+  function moreSum() {
+    const el = $('#moreSum', f); if (!el) return;
+    const bits = [];
+    const sp = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick);
+    if (sp.length) bits.push(sp.join(', '));
+    if (f.kind && f.kind.value) bits.push(f.kind.value === 'keg' ? 'keg' : 'syrup box');
+    if (f.type && f.type.value === 'supply') bits.push('supply');
+    if (vp && vp.length) bits.push(`${vp.length} vendor${vp.length > 1 ? 's' : ''}`);
+    if (f.posNames && f.posNames.value.trim()) bits.push('SkyTab ✓');
+    el.textContent = bits.join(' · ');
+  }
+
+  // ---- SkyTab names on the item (managers): chips, add box, and best guesses from the menu
+  let skyPicked = '';
+  const posList = () => splitPosNames(f.posNames ? f.posNames.value : '');
+  const drawPos = () => {
+    if (!$('#posChips', f)) return;
+    const list = posList();
+    $('#posChips', f).innerHTML = list.length ? list.map((n, i) => `<span class="chip on">${esc(n)} <button type="button" class="chip-x" data-pos-x="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')
+      : '<span class="small-note">None yet.</span>';
+    $$('[data-pos-x]', f).forEach(b => b.onclick = () => { const l = posList(); l.splice(Number(b.dataset.posX), 1); f.posNames.value = l.join(', '); drawPos(); });
+    skyMenu().then(menu => {
+      if (!$('#posSuggest', f)) return;
+      $('#skyNames', f).innerHTML = menu.slice(0, 400).map(m => `<option value="${esc(m.name)}">`).join('');
+      const nm = val('name') || it.name || '';
+      const have = new Set(posList().map(norm));
+      const sug = menu.filter(m => !have.has(norm(m.name)) && (!m.item || m.item === it.id))
+        .map(m => ({ m, s: skyScore(m.name, nm, { unit: unitNow(), kind: f.kind && f.kind.value }) })).filter(x => x.s >= 0.45).sort((a, b) => b.s - a.s).slice(0, 4);
+      $('#posSuggest', f).innerHTML = sug.length ? `<div class="small-note" style="margin-top:6px">Looks like a match:</div><div class="chips wrap">${sug.map(x => `<button type="button" class="chip" data-pos-add="${esc(x.m.name)}">${icon('plus')} ${esc(x.m.name)}</button>`).join('')}</div>` : '';
+      $$('[data-pos-add]', f).forEach(b => b.onclick = () => addPos(b.dataset.posAdd));
+    });
+    moreSum();
   };
+  const addPos = n => { n = String(n || '').trim(); if (!n) return; const l = posList(); if (!l.some(x => norm(x) === norm(n))) l.push(n); f.posNames.value = l.join(', '); drawPos(); };
+  if ($('#posAddBtn', f)) { $('#posAddBtn', f).onclick = () => { addPos($('#posAdd', f).value); $('#posAdd', f).value = ''; }; $('#posAdd', f).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#posAddBtn', f).click(); } }); }
+
+  // ---- new item: pick it from the SkyTab menu (names not in inventory yet), best matches for what's typed first
+  const skyList = $('#skyList', f);
+  const drawSky = () => {
+    if (!skyList) return;
+    const chosen = $('#skyChosen', f);
+    if (skyPicked) {
+      chosen.innerHTML = `<div class="banner ok">${icon('link')} Linked to SkyTab: <b>${esc(skyPicked)}</b> <button type="button" class="btn small ghost" id="skyUnpick">Change</button></div>`;
+      $('#skyUnpick', f).onclick = () => { skyPicked = ''; if (f.posNames) f.posNames.value = ''; drawSky(); drawPos(); };
+      skyList.classList.add('hidden');
+      return;
+    }
+    chosen.innerHTML = '';
+    skyList.classList.toggle('hidden', !!(f.notSky && f.notSky.checked));
+    skyMenu().then(menu => {
+      if (skyPicked) return;
+      const q = val('name').trim();
+      // SkyTab names nobody uses yet. One that looks like an item we already have (just not linked) is probably
+      // that item: left off the starting list, and marked when it comes up in a search, so it isn't added twice.
+      const like = new Map(menu.map(m => [m.name, bestItemsFor(m.name, 1)[0]]));
+      let rows = menu.filter(m => !m.item && !m.recipe);
+      rows = q ? rows.map(m => ({ m, s: skyScore(m.name, q) })).filter(x => x.s >= 0.3 || norm(x.m.name).includes(norm(q))).sort((a, b) => b.s - a.s).map(x => x.m)
+        : rows.filter(m => !(like.get(m.name) && like.get(m.name).s >= 0.6));
+      rows = rows.slice(0, q ? 6 : 5);
+      const have = q.length > 2 ? bestItemsFor(q, 3) : [];
+      skyList.innerHTML = (have.length ? `<div class="banner warn" style="margin:8px">${icon('alert')}<span>Already in inventory: <b>${have.map(x => esc(x.it.name)).join(', ')}</b>. If it's one of those, close this and scan or search for it instead.</span></div>` : '') + (rows.length
+        ? `<div class="small-note">${q ? 'On the SkyTab menu — tap to use it:' : 'On the SkyTab menu, not in inventory yet (best sellers first):'}</div>` +
+          rows.map(m => { const l = like.get(m.name); return `<button type="button" class="li" data-sky="${esc(m.name)}">${icon(catIcon(m.dept || m.cls))}<div class="grow"><div class="nm">${esc(m.name)}</div><div class="sub">${esc(m.dept || m.cls || 'SkyTab')} · ${fmt(m.qty)} sold${l && l.s >= 0.6 ? ` · <b>may already be ${esc(l.it.name)}</b>` : ''}</div></div><span class="tag">Use</span></button>`; }).join('')
+        : (menu.length ? `<div class="small-note">${q ? 'Nothing on the SkyTab menu like that. That\'s fine: keep typing the name.' : ''}</div>` : ''));
+      $$('[data-sky]', skyList).forEach(b => b.onclick = () => useSky(menu.find(m => m.name === b.dataset.sky)));
+    });
+  };
+  const useSky = m => {
+    if (!m) return;
+    skyPicked = m.name;
+    f.name.value = m.name;   // what was typed was a search; the SkyTab name is the item's name (it can still be edited)
+    if (f.posNames) { f.posNames.value = m.name; drawPos(); }
+    if (f.notSky) f.notSky.checked = false;
+    const c = catForDept(m.dept || m.cls, catList);
+    if (c && !val('category')) pickCat(c);
+    drawSky();
+  };
+  if (skyList) {
+    f.name.addEventListener('input', () => { if (!skyPicked) drawSky(); });
+    f.notSky.onchange = () => { if (f.notSky.checked) { skyPicked = ''; if (f.posNames) f.posNames.value = ''; if (f.type) f.type.value = 'supply'; drawPos(); } else if (f.type) f.type.value = 'sold'; drawSky(); moreSum(); };
+    drawSky();
+  }
+
+  // ---- barcode by camera, right in the form
+  if ($('#upcCam', f)) $('#upcCam', f).onclick = () => scanInto(f.upc, $('#upcCamHost', f));
+
+  drawPk();
+  drawPos();
+  if (opts.isNew && it.category) pickCat(it.category);
+  if (vp) drawVp();
+  moreSum();
+  if (opts.isNew && opts.prefillSky) useSky(opts.prefillSky);
+
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = $('[type=submit]', f); btn.disabled = true;
     const v = n => f[n] ? f[n].value : undefined;
-    const patch = { name: v('name').trim(), category: v('category').trim(), unit: v('unit').trim(), par: v('par') };
+    const patch = { name: v('name').trim(), category: v('category').trim() };
+    if (f.unit) patch.unit = v('unit').trim();
+    else if (opts.isNew) patch.unit = (catDefaults(patch.category) || {}).unit || it.unit || 'each';
+    if (f.par && boss) patch.par = v('par');
     if (!patch.name) { btn.disabled = false; return toast('Give it a name', { bad: true }); }
     const packs = pk.filter(p => p.name.trim() && num(p.qty)).map(p => ({ name: p.name.trim(), qty: num(p.qty), upc: normCode(p.upc), buy: p.name === buy }));
     const names = packs.map(p => norm(p.name));
     if (names.some((n, i) => names.indexOf(n) !== i)) { btn.disabled = false; return toast('Two packs have the same name', { bad: true }); }
-    patch.upc = normCode(v('upc'));
+    if (boss || !it.upc) patch.upc = normCode(v('upc'));
     if (opts.isNew) {
       // The scanned barcode goes on the single or on the pack picked, and "how many here" can be in packs.
       if (opts.scannedCode && f.scanOn && f.scanOn.value) {
@@ -1639,13 +1883,20 @@ function renderItemForm(host, it, opts) {
       const n = num(v('onHand')) || 0;
       const inP = packs.find(x => f.ohPack && x.name === f.ohPack.value);
       patch.onHand = round2(n * (inP ? inP.qty : 1));
+      if (!boss) {
+        patch.type = f.notSky && f.notSky.checked ? 'supply' : 'sold';
+        if (skyPicked) patch.posNames = skyPicked;
+        const d = catDefaults(patch.category);
+        if (d) { if (d.pours) patch.poursPerUnit = d.pours; if (d.spots) patch.spot = S.spots.filter(s => d.spots.some(re => re.test(s))).join(SPOT_SEP); }
+      }
     } else {
       patch.id = it.id;
       if (!isContainer(it)) patch.onHand = v('onHand');
     }
-    if (mgr) patch.packs = packs;
-    patch.spot = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick).join(SPOT_SEP);
-    if (isManager()) {
+    if (mgr && (boss || opts.isNew)) patch.packs = packs;
+    else if (!boss && packs.some((p, i) => p.upc && !(packsOf(it)[i] || {}).upc)) patch.packs = packsOf(it).map((p, i) => Object.assign({}, p, { upc: p.upc || (packs[i] && packs[i].upc) || '' }));
+    if ($('#spotPick', f) && (boss || opts.isNew)) patch.spot = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick).join(SPOT_SEP);
+    if (boss) {
       patch.cost = v('cost');
       if (vp) {
         const seen = new Set();
@@ -1658,14 +1909,18 @@ function renderItemForm(host, it, opts) {
         patch.openLeft = left;
         patch.onHand = round2((num(v('full')) || 0) + left);
       }
+      if (!opts.isNew) patch.reviewed = true;
     }
     const saved = await saveItemRemote(patch);
     btn.disabled = false;
+    if (saved && patch.reviewed && S.needs) { S.needs.delete(saved.id); renderAll(); }
+    if (saved && !boss && opts.isNew && S.needs) S.needs.add(saved.id);
     if (saved && patch.prices) {
       S.prices[saved.id] = sortPrices(patch.prices);
       if (!patch.prices.length) delete S.prices[saved.id];
       localStorage.removeItem(LS.prices); renderAll();
     }
+    if (saved) skyMenuAt = 0;
     if (saved && opts.onSaved) opts.onSaved(saved);
   };
 }
@@ -1690,21 +1945,6 @@ function logTable(entries, showItem) {
   </tbody></table>`;
 }
 
-function itemPicker(host, onPick, opts = {}) {
-  host.innerHTML = `<input class="t" type="search" placeholder="Search items" aria-label="Search items" style="margin-bottom:10px"><div class="list"></div>`;
-  const inp = $('input', host), list = $('.list', host);
-  const draw = () => {
-    const q = norm(inp.value);
-    let rows = (opts.all ? S.items : visibleItems()).filter(i => !q || norm(i.name).includes(q) || norm(i.category).includes(q));
-    rows.sort((a, b) => (opts.preferNoUpc ? (!!a.upc - !!b.upc) : 0) || a.name.localeCompare(b.name));
-    rows = rows.slice(0, 60);
-    list.innerHTML = rows.length ? rows.map(i => `<button class="li" type="button" data-id="${esc(i.id)}"><div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(i.category || '')}${opts.preferNoUpc && !i.upc ? ' · no barcode yet' : ''}</div></div><div class="qty"><b>${fmt(i.onHand)}</b></div></button>`).join('')
-      : '<div class="empty">No matching items.</div>';
-    $$('[data-id]', list).forEach(b => b.onclick = () => onPick(itemById(b.dataset.id)));
-  };
-  inp.oninput = draw;
-  draw();
-}
 function pickItemSheet(title, opts) {
   return new Promise(res => {
     let picked = null;
@@ -1731,12 +1971,13 @@ function renderItems() {
   const mine = visibleItems();
   // Managers also get Bar / Kitchen / Shared / Supplies chips.
   const extra = isManager() ? ['@bar', '@kitchen', '@shared', '@supply'].filter(c => mine.some(i => c === '@supply' ? i.type === 'supply' : areaOf(i) === c.slice(1))) : [];
-  const cats = ['Work', 'All', 'Low', ...extra, ...[...new Set(mine.flatMap(spotsOf))].map(x=>'@spot:'+x), ...categories().filter(c => mine.some(i => i.category === c))];
+  const needsAny = isManager() && mine.some(i => S.needs.has(i.id));
+  const cats = ['Work', 'All', 'Low', ...(needsAny ? ['@needs'] : []), ...extra, ...[...new Set(mine.flatMap(spotsOf))].map(x=>'@spot:'+x), ...categories().filter(c => mine.some(i => i.category === c))];
   if (!cats.includes(S.cat)) S.cat = 'All';
-  const chipName = c => c.startsWith('@spot:') ? 'Location: '+c.slice(6) : c === 'Low' ? 'Below par' : c === '@supply' ? 'Supplies' : c[0] === '@' ? AREAS[c.slice(1)] : c;
+  const chipName = c => c.startsWith('@spot:') ? 'Location: '+c.slice(6) : c === 'Low' ? 'Below par' : c === '@needs' ? 'Needs details (new from Quick add)' : c === '@supply' ? 'Supplies' : c[0] === '@' ? AREAS[c.slice(1)] : c;
   $('#catChips').innerHTML = `<select class="t" id="categorySelect" aria-label="Inventory category">${cats.map(c=>`<option value="${esc(c)}" ${c===S.cat?'selected':''}>${esc(c==='Work'?'My work areas':c==='All'?'All inventory':chipName(c))}</option>`).join('')}</select>`;
   $('#categorySelect').onchange=e=>{S.cat=e.target.value;renderItems();};
-  const inCat = i => S.cat.startsWith('@spot:')?hasSpot(i,S.cat.slice(6)):S.cat==='Work'?defaultWorkItem(i):S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? i.type === 'supply' : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
+  const inCat = i => S.cat.startsWith('@spot:')?hasSpot(i,S.cat.slice(6)):S.cat==='@needs'?S.needs.has(i.id):S.cat==='Work'?defaultWorkItem(i):S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? i.type === 'supply' : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
   const q = norm($('#itemSearch').value);
   const rows = mine
     .filter(inCat)
@@ -1744,22 +1985,18 @@ function renderItems() {
     .sort(byCategory);
   const tags = i => [isManager() && areaOf(i) !== 'bar' ? AREAS[areaOf(i)] : '', i.type === 'supply' ? 'supply' : ''].filter(Boolean).map(t => ' · ' + esc(t)).join('');
   $('#itemList').innerHTML = rows.length ? rows.map(i => `
-    <button class="li" type="button" data-id="${esc(i.id)}">
-      <div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(i.category || 'Uncategorized')}${tags(i)} · ${i.lastCounted ? 'Counted '+esc(new Date(i.lastCounted).toLocaleDateString()) : 'Never counted'}${isContainer(i) ? ' · ' + esc(containerLine(i)) : i.upc || packsOf(i).some(p => p.upc) ? '' : ' · no barcode'}</div>${incomingMarkup(i)}</div>
+    <button class="li" type="button" data-id="${esc(i.id)}">${icon(catIcon(i.category), 'ic cat-ic')}
+      <div class="grow"><div class="nm">${esc(i.name)}${S.needs.has(i.id) ? ' <span class="tag needs">Needs details</span>' : ''}</div><div class="sub">${esc(i.category || 'Uncategorized')}${tags(i)} · ${i.lastCounted ? 'Counted '+esc(new Date(i.lastCounted).toLocaleDateString()) : 'Never counted'}${isContainer(i) ? ' · ' + esc(containerLine(i)) : i.upc || packsOf(i).some(p => p.upc) ? '' : ' · no barcode'}</div>${incomingMarkup(i)}</div>
       ${isLow(i) ? '<span class="tag low">LOW</span>' : ''}
       <div class="qty"><b>${fmt(i.onHand)}</b><span> / ${fmt(i.par)}</span></div>
     </button>`).join('')
     : `<div class="empty">${mine.length ? 'No matches.' : 'No items yet. Scan a barcode, tap + Add, or import a spreadsheet from More.'}</div>`;
-  $$('#itemList [data-id]').forEach(b => b.onclick = () => itemSheet(itemById(b.dataset.id)));
+  $$('#itemList [data-id]').forEach(b => b.onclick = () => { const it = itemById(b.dataset.id); if (isManager() && S.needs.has(it.id)) editSheet(it); else itemSheet(it); });
   const low = mine.filter(isLow).length;
   const value = mine.reduce((s, i) => s + (num(i.onHand) || 0) * (num(i.cost) || 0), 0);
   $('#itemsSummary').textContent = `${mine.length} items · ${low} below par${value ? ' · stock value $' + value.toFixed(2) : ''}`;
 }
 $('#itemSearch').oninput = renderItems;
-$('#addItemBtn').onclick = () => {
-  const sh = openSheet('Add item', '');
-  renderItemForm(sh.body, { onHand: 0, unit: 'bottle', poursPerUnit: 1 }, { isNew: true, scannedCode: '', onSaved: it => { sh.close(); toast('Added ' + it.name); } });
-};
 
 /* =========================================================== count view */
 const COUNT_AREAS = { work: ['bar','kitchen','shared'], bar: ['bar', 'shared'], kitchen: ['kitchen', 'shared'], all: ['bar', 'kitchen', 'shared'] };
@@ -3081,13 +3318,14 @@ function showView(v) {
 $$('nav.tabs [data-view]').forEach(b => b.onclick = () => showView(b.dataset.view));
 
 function renderAll() {
+  applyNav();
   if(S.view==='scan'){renderRecent();renderRcv();}
   if(S.view==='order')renderOrder();
   if(S.view==='count')renderDue();
   if(S.view!=='order'){const n=orderRows(true).length;$('#orderBadge').textContent=n;$('#orderBadge').classList.toggle('hidden',!n);}
   if (S.view === 'items') renderItems();
   if (S.view === 'count') renderCount();
-  if (S.view === 'more') { renderConn(); renderAutoSales(); renderDemoCopy(); }
+  if (S.view === 'more') { renderConn(); renderAutoSales(); renderDemoCopy(); drawScannerCard(); }
 }
 
 /* ---------------------------------------- shelf labels (Avery 18160 / 5160) */
@@ -3704,40 +3942,7 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-function drawAutoSales(st) {
-  const host = $('#autoSales');
-  if (!st) {
-    host.innerHTML = `<p class="hint" style="margin:4px 0 0">No sales email has come in yet. If you just set it up, the first one is read the next morning after 7. To set it up: in Lighthouse, schedule <i>Sales Summary by Item</i> to email this sheet's Google account every morning, then run <b>installSalesImport</b> in Apps Script.</p>`;
-    return;
-  }
-  const un = st.unlinked || [];
-  host.innerHTML = `
-    <p class="hint" style="margin:4px 0 8px">${st.error
-      ? `<span class="tag warn">Problem</span> The email for ${esc(st.day)} couldn't be read: ${esc(st.error)}`
-      : `Last report: <b>${esc(st.day)}</b> · ${st.matched} taken off${st.beforeCount ? ` · ${st.beforeCount} already counted, so left as is` : ''}`}. It runs every morning on its own.</p>
-    ${un.length ? `<p class="hint" style="margin:0 0 6px">Bar items not linked, so not taken off (${un.length}). Link one to an item, or give pitchers and mixed drinks a recipe, and that day's sales come off too:</p>
-      <div class="list">${un.map(u => `<div class="li"><div class="grow"><div class="nm">${esc(u.name)}</div><div class="sub">${fmt(u.qty)} sold${u.dept || u.cls ? ' · ' + esc(u.dept || u.cls) : ''}</div></div>
-        <button class="btn small" type="button" data-autolink="${esc(u.name)}">Link</button><button class="btn small ghost" type="button" data-autorecipe="${esc(u.name)}">Recipe</button></div>`).join('')}</div>` : ''}
-    ${(st.other || []).length ? `<p class="small-note">Departments the sheet doesn't know yet: ${esc(st.other.join(', '))}. Linked items in them still come off.</p>` : ''}`;
-  $$('[data-autolink]', host).forEach(b => b.onclick = async () => {
-    const pos = b.dataset.autolink;
-    const it = await pickItemSheet(`Which inventory item does "${pos}" use?`, { all: true });
-    if (!it) return;
-    b.disabled = true;
-    try {
-      const r = await api('linkSales', { pos, id: it.id });
-      if (!r.ok) throw new Error(r.error);
-      if (r.item) upsertLocal(r.item);
-      ((r.applied && r.applied.items) || []).forEach(upsertLocal);
-      renderAll();
-      toast(r.applied ? `Linked · ${r.applied.day} sales taken off` : 'Linked');
-      drawAutoSales(r.status);
-    } catch (e) { b.disabled = false; toast(e.message, { bad: true }); }
-  });
-  $$('[data-autorecipe]', host).forEach(b => b.onclick = () => recipeEditor(b.dataset.autorecipe, null, r => drawAutoSales(r.status)));
-}
-
-const FRONT_VERSION='2.4.2';let backendVersion='unknown';
+const FRONT_VERSION='2.4.3';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
@@ -3754,7 +3959,6 @@ $('#staySigned').onclick=()=>{lastActivity=Date.now();$('#idleWarning').classLis
 setInterval(()=>{if(sessionToken&&Date.now()-lastActivity<60000)api('ping').catch(()=>{});},45000);
 let catalog=[],catalogAt=0,catalogFlight=null,currentPosition='',catalogFilter='All';
 function resetCatalog(){catalog=[];catalogAt=0;catalogFlight=null;currentPosition='';$('#catalogList').replaceChildren();$('#catalogSearch').value='';catalogFilter='All';}
-function drawHome(){const a=[['Receive stock','scan'],['Inventory','items'],['Count stock','count'],['Purchase list','order'],[currentPosition==='Volunteer'?'Kitchen recipes':'Recipe book','catalog'],[isAdmin?'Administration':'More','more']];$('#homeActions').innerHTML=a.map(([n,v])=>`<button class="btn home-action" data-go="${v}">${esc(n)} <span>›</span></button>`).join('');$$('[data-go]',$('#homeActions')).forEach(b=>b.onclick=()=>showView(b.dataset.go));const p=document.createElement('button');p.className='btn home-action';p.textContent='Incoming deliveries & shopping';p.onclick=purchaseHome;$('#homeActions').prepend(p);}
 async function loadCatalog(force=false){if(!sessionToken)return;if(catalogFlight)return catalogFlight;if(!force&&catalogAt&&Date.now()-catalogAt<120000){drawCatalog();return;}const epoch=loginEpoch;$('#catalogStatus').textContent='Loading recipes…';const task=(async()=>{try{const r=await api('catalogList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);catalog=r.recipes;catalogAt=Date.now();$('#catalogStatus').textContent='';drawCatalog();}catch(e){if(epoch===loginEpoch)$('#catalogStatus').textContent=e.message;}finally{if(epoch===loginEpoch)catalogFlight=null;}})();catalogFlight=task;return task;}
 function drawCatalog(){const cats=isAdmin?['All','Drinks','Bar Food','Food Nights']:currentPosition==='Volunteer'?['All','Food Nights']:['All','Drinks','Bar Food'];$('#catalogTitle').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipe book';$('#catalogAdd').classList.toggle('hidden',!isAdmin);$('#catalogCats').innerHTML=cats.map(c=>`<button class="chip ${c===catalogFilter?'on':''}" data-cat="${c}">${c}</button>`).join('');$$('[data-cat]',$('#catalogCats')).forEach(b=>b.onclick=()=>{catalogFilter=b.dataset.cat;drawCatalog();});const q=$('#catalogSearch').value.toLowerCase();const rows=catalog.filter(r=>(catalogFilter==='All'||r.category===catalogFilter)&&(r.name+' '+r.parts.map(p=>p.name).join(' ')).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));$('#catalogList').innerHTML=rows.map(r=>`<button class="recipe-row" data-recipe="${esc(r.id)}">${r.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.photo)?`<img loading="lazy" src="${r.photo}" alt="">`:'<span class="recipe-icon">▤</span>'}<span><b>${esc(r.name)}</b><small>${esc(r.category)} · ${r.parts.length} ingredients${r.active?'':' · Inactive'}</small></span><span>›</span></button>`).join('')||'<p class="hint">No matching recipes.</p>';$$('[data-recipe]',$('#catalogList')).forEach(b=>b.onclick=()=>recipeDetail(catalog.find(r=>r.id===b.dataset.recipe)));}
 function recipeDetail(r){const sh=openSheet(r.name,`<p class="hint">${esc(r.category)} · Revision ${r.revision}</p>${r.category==='Food Nights'?'<label class="account-field">Meals to prepare<input class="t" id="mealQty" type="number" min="1" max="10000" value="1"></label>':''}<h3>Ingredients</h3><div id="recipeParts"></div><h3>Preparation</h3><p style="white-space:pre-wrap">${esc(r.instructions)}</p>${r.allergens?`<p><b>Allergens:</b> ${esc(r.allergens)}</p>`:''}${isAdmin?'<button class="btn block" id="recipeEdit">Edit recipe</button>':''}`);const draw=()=>{const n=Math.max(1,Math.min(10000,Number($('#mealQty',sh.body)?.value)||1));$('#recipeParts',sh.body).innerHTML=r.parts.map(p=>`<div class="recipe-part"><span>${esc(p.name)}</span><b>${Number((p.amount*n).toFixed(3))} ${esc(p.unit)}</b></div>`).join('');};draw();if($('#mealQty',sh.body))$('#mealQty',sh.body).oninput=draw;if(isAdmin)$('#recipeEdit',sh.body).onclick=()=>{sh.close();catalogEditor(r);};}
@@ -3789,6 +3993,388 @@ async function reviewVendorOrder(vendor,items){
  $('form',sh.body).onsubmit=async ev=>{ev.preventDefault();const b=$('button[type=submit]',sh.body);b.disabled=true;try{if(epoch!==loginEpoch||!isAdmin)throw Error('Session changed');const a=valid();const r=await api('purchaseCreate',{order:{id,vendor,method:e('reviewMethod').value,date:e('reviewDate').value,notes:e('reviewNotes').value,confirmed:e('reviewConfirm').checked,lines:a.map(r=>({id:r.i.id,qty:round2(r.n*r.p.qty),packQty:r.p.qty,packName:r.p.name,packCount:r.n,code:vendorProductCode(r.i,vendor)}))}});if(!r.ok)throw Error(r.error);sh.close();toast('Purchase recorded');await refreshPurchasePending();const receipt=openSheet('Order recorded',`<div class="card"><b>${esc(r.order.vendor)}</b><p>${esc(r.order.date)} · ${r.order.lines.length} products</p><button class="btn primary block" id="copyRecorded">Copy original order</button><button class="btn block" id="openPurchases">View purchases</button></div>`);$('#copyRecorded',receipt.body).onclick=()=>copyRecordedOrder(r.order);$('#openPurchases',receipt.body).onclick=()=>{receipt.close();purchaseHome();};}catch(err){e('reviewError').textContent=err.message;}finally{b.disabled=false;}};
  }catch(err){sh.body.textContent=err.message;}
 }
+
+
+/* =========================================================== v2.4.3: icons, simpler screens, SkyTab matching, Bluetooth scanners */
+// Line icons (24×24, drawn with the text color) for tabs, home tiles, categories and the item form.
+const dotGrid = (cols, rows) => { let s = '<rect x="2.5" y="4" width="19" height="16" rx="3"/>'; const dx = 19 / cols, dy = 16 / rows; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<circle cx="${(2.5 + dx * (c + .5)).toFixed(1)}" cy="${(4 + dy * (r + .5)).toFixed(1)}" r="${Math.min(dx, dy) * .28}"/>`; return s; };
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  truck: '<path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
+  count: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  cart: '<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  recipe: '<path d="M4 4.5h6a2.5 2.5 0 0 1 2.5 2.5v13a2 2 0 0 0-2-2H4z"/><path d="M20 4.5h-6A2.5 2.5 0 0 0 11.5 7v13a2 2 0 0 1 2-2H20z"/>',
+  barcode: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/>',
+  bluetooth: '<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
+  camera: '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4l-1.4 1.4"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4"/>',
+  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  tag: '<path d="M3 12.5V4a1 1 0 0 1 1-1h8.5l8.5 8.5-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  box: '<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>',
+  bottle: '<path d="M10 2.5h4v4l1.5 3V20a1.5 1.5 0 0 1-1.5 1.5h-4A1.5 1.5 0 0 1 8.5 20V9.5L10 6.5z"/><path d="M8.5 13h7"/>',
+  four: dotGrid(2, 2), six: dotGrid(3, 2), twelve: dotGrid(4, 3),
+  hash: '<path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  pin: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  dollar: '<path d="M12 3v18M16.5 7.5c0-1.9-2-3-4.5-3s-4.5 1.2-4.5 3.2c0 4.6 9 2.4 9 7 0 2-2 3.3-4.5 3.3S7.5 17.8 7.5 16"/>',
+  can: '<rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M7 7.5h10M7 16.5h10"/>',
+  mug: '<path d="M5 6h10v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 9h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M5 10h10"/>',
+  liquor: '<path d="M5 5h14l-1.6 13.5a2 2 0 0 1-2 1.5H8.6a2 2 0 0 1-2-1.5z"/><path d="M6 11h12"/>',
+  wine: '<path d="M7.5 3h9l-.5 5.5a4 4 0 0 1-8 0z"/><path d="M12 12.5V20M8.5 20.5h7"/>',
+  soda: '<path d="M6 8h12l-1.5 13h-9z"/><path d="M12 8l2-5.5h3M6.7 13h10.6"/>',
+  citrus: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  burger: '<path d="M4 10.5a8 5.5 0 0 1 16 0z"/><path d="M3 14h18"/><path d="M5 17h14v.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 17.5z"/>',
+  pot: '<path d="M4 10h16v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20M9 3v3M12 2.5V6M15 3v3"/>',
+  keg: '<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M5 8.5h14M5 15.5h14"/>',
+  history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 7.5V12l3 2"/>',
+  minus: '<path d="M5 12h14"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+function icon(n, cls = 'ic') { return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`; }
+// A category's (or SkyTab department's) icon, from the words in its name.
+function catIcon(c) {
+  const n = norm(c);
+  if (/draft|keg|tap/.test(n)) return 'mug';
+  if (/(^|\s)cans?(\s|$)|can beer|seltzer|claw/.test(n)) return 'can';
+  if (/beer/.test(n)) return 'bottle';
+  if (/liquor|spirit|whisk|vodka|rum|tequila|gin|shot|cocktail/.test(n)) return 'liquor';
+  if (/wine|champ/.test(n)) return 'wine';
+  if (/(^|\s)n\/?a(\s|$)|soda|pop|water|juice|non.?alc|bev/.test(n)) return 'soda';
+  if (/mixer|garnish|fruit|citrus/.test(n)) return 'citrus';
+  if (/paper|consum|suppl|clean|napkin|plate|cup/.test(n)) return 'box';
+  if (/kitchen|meal|night/.test(n)) return 'pot';
+  if (/food|snack|chip|burger|dog/.test(n)) return 'burger';
+  return 'tag';
+}
+// What a new item in a category most likely is. Applied only to fields not touched yet; all can be changed.
+// preset: index into PACK_PRESETS, or 'none' (bought one at a time). spots: tried against this Post's spot names.
+function catDefaults(c) {
+  const n = norm(c), k = catIcon(c);
+  if (!n) return null;
+  if (k === 'mug') return { unit: 'keg', kind: 'keg', pours: 124, preset: 'none', spots: [/walk|keg/i] };
+  if (k === 'can') return { unit: 'can', pours: 1, preset: 3, spots: [/can.*cool|beer cool/i, /storage/i] };
+  if (k === 'bottle') return { unit: 'bottle', pours: 1, preset: 0, spots: [/bottle.*cool|^beer cool/i, /storage/i] };
+  if (k === 'liquor') return { unit: 'bottle', pours: 16, preset: 'none', spots: [/back bar|liquor|shelf/i] };
+  if (k === 'wine') return { unit: 'bottle', pours: 1, preset: 1, spots: [/wine/i, /storage/i] };
+  if (k === 'soda') return { unit: 'can', pours: 1, preset: 2, spots: [/soda/i, /storage/i] };
+  if (k === 'citrus') return { unit: 'bottle', pours: 1, preset: 'none' };
+  if (k === 'box') return { unit: 'each', supply: true, area: 'shared', preset: 'none', spots: [/storage/i] };
+  if (k === 'pot') return { unit: 'each', area: 'kitchen', preset: 'none', spots: [/kitchen/i] };
+  if (k === 'burger') return { unit: 'each', pours: 1, preset: 'none' };
+  return null;
+}
+// The inventory category for a SkyTab department: the same name, else the first category with the same icon.
+function catForDept(dept, cats) {
+  if (!dept) return '';
+  const hit = cats.find(c => norm(c) === norm(dept));
+  if (hit) return hit;
+  const k = catIcon(dept);
+  return k === 'tag' ? '' : (cats.find(c => catIcon(c) === k) || '');
+}
+const splitPosNames = s => String(s || '').split(/[,\n;]/).map(x => x.trim()).filter(Boolean);
+
+// The SkyTab menu as the Sales tab knows it: [{name, dept, cls, qty, last, item, recipe}], best sellers first.
+let skyMenuCache = [], skyMenuAt = 0, skyMenuFlight = null;
+function skyMenu(force) {
+  if (!POST.skytab || !sessionToken) return Promise.resolve([]);
+  if (!force && skyMenuAt && Date.now() - skyMenuAt < 120000) return Promise.resolve(skyMenuCache);
+  if (skyMenuFlight) return skyMenuFlight;
+  skyMenuFlight = api('skytabMenu').then(r => { if (r && r.ok) { skyMenuCache = r.menu || []; skyMenuAt = Date.now(); } return skyMenuCache; })
+    .catch(() => skyMenuCache).finally(() => { skyMenuFlight = null; });
+  return skyMenuFlight;
+}
+
+// How alike a SkyTab name and an item are, 0–1. SkyTab names are short and abbreviated ("Bud Lt Btl", "Capt Morgan"),
+// so words are expanded first, a word matches the start of another ("mich" ~ "michelob"), and bottle/can/draft must agree.
+const SKY_ABBR = { lt: 'light', lite: 'light', btl: 'bottle', btls: 'bottle', bot: 'bottle', bt: 'bottle', cn: 'can', dft: 'draft', drft: 'draft', draught: 'draft', drt: 'draft', tap: 'draft',
+  capt: 'captain', cpt: 'captain', mich: 'michelob', ult: 'ultra', jd: 'jack', titos: 'tito', crwn: 'crown', vod: 'vodka', vdk: 'vodka', whsky: 'whiskey', whisky: 'whiskey', teq: 'tequila',
+  chard: 'chardonnay', cab: 'cabernet', sauv: 'sauvignon', wht: 'white', blk: 'black', org: 'original', orig: 'original', reg: 'regular', choc: 'chocolate', chkn: 'chicken', bbq: 'barbecue', pbr: 'pabst', half: 'keg' };
+const SKY_STOP = new Set(['and', 'the', 'of', 'a', 'w', 'with', 'oz', 'ml', 'l', 'bbl']);
+const SKY_COMMON = new Set(['light', 'ultra', 'dark', 'red', 'white', 'black', 'gold', 'silver', 'blue', 'green', 'original', 'regular', 'diet', 'zero', 'ice', 'extra', 'premium',
+  'classic', 'house', 'special', 'large', 'small', 'double', 'beer', 'wine', 'vodka', 'rum', 'whiskey', 'tequila', 'gin', 'seltzer', 'lager', 'ale', 'ipa', 'hard', 'spiced', 'coffee', 'cream']);
+const SKY_PACK = new Set(['bottle', 'can', 'draft', 'keg', 'pint', 'pitcher', 'glass', 'shot', 'case', 'pack', 'single', 'mini']);
+function skyTokens(s) {
+  return String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/&/g, ' and ').replace(/½|⅙|¼|1\/2|1\/4|1\/6/g, ' half ')
+    .split(/[^a-z0-9]+/).filter(Boolean).map(t => SKY_ABBR[t] || t)
+    .map(t => t.length > 4 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t)
+    .filter(t => !SKY_STOP.has(t) && !/^\d+(ml|l|oz|pk)?$/.test(t));
+}
+function skyScore(a, b, hint = {}) {
+  const A = skyTokens(a), B = skyTokens(b);
+  if (hint.kind === 'keg') B.push('draft'); else if (/bottle|can/.test(hint.unit || '')) B.push(String(hint.unit).match(/bottle|can/)[0]);
+  const ca = A.filter(x => !SKY_PACK.has(x)), cb = B.filter(x => !SKY_PACK.has(x));
+  if (!ca.length || !cb.length) return 0;
+  const same = (x, y) => x === y || (x.length >= 3 && y.length >= 3 && (x.startsWith(y) || y.startsWith(x)));
+  // Common words ("light", "ultra", "red") count a quarter: the brand has to match, not just "light".
+  const w = x => SKY_COMMON.has(x) ? 0.25 : 1;
+  let hit = 0, hw = 0;
+  ca.forEach(x => { if (cb.some(y => same(x, y))) { hit++; hw += w(x); } });
+  cb.forEach(y => { if (ca.some(x => same(x, y))) hw += w(y); });
+  const word = hw / (ca.reduce((t, x) => t + w(x), 0) + cb.reduce((t, x) => t + w(x), 0));
+  const tri = s => { const g = new Set(), t = '  ' + s + ' '; for (let i = 0; i < t.length - 2; i++) g.add(t.slice(i, i + 3)); return g; };
+  const ga = tri(ca.join(' ')), gb = tri(cb.join(' '));
+  let gi = 0; ga.forEach(x => { if (gb.has(x)) gi++; });
+  const chars = 2 * gi / (ga.size + gb.size);
+  let s = hit ? Math.max(word, 0.6 * word + 0.4 * chars) : 0.5 * chars;
+  const pa = A.filter(x => SKY_PACK.has(x)), pb = B.filter(x => SKY_PACK.has(x));
+  if (pa.length && pb.length) s += pa.some(x => pb.includes(x)) ? 0.1 : -0.25;
+  return Math.max(0, Math.min(1, s));
+}
+// The inventory items that best match a SkyTab name, best first (score 0.5 and up).
+function bestItemsFor(name, n = 3) {
+  return S.items.filter(it => it.type !== 'supply')
+    .map(it => ({ it, s: Math.max(skyScore(name, it.name, { unit: it.unit, kind: it.kind }), ...splitPosNames(it.posNames).map(p => skyScore(name, p))) }))
+    .filter(x => x.s >= 0.5).sort((a, b) => b.s - a.s).slice(0, n);
+}
+
+// Item picker (link a barcode or a SkyTab name to an item): with suggestFor, the closest matches come first.
+function itemPicker(host, onPick, opts = {}) {
+  host.innerHTML = `<input class="t" type="search" placeholder="Search items" aria-label="Search items" style="margin-bottom:10px"><div class="list"></div>`;
+  const inp = $('input', host), list = $('.list', host);
+  const score = opts.suggestFor ? new Map(S.items.map(i => [i.id, skyScore(opts.suggestFor, i.name, { unit: i.unit, kind: i.kind })])) : null;
+  const draw = () => {
+    const q = norm(inp.value);
+    let rows = (opts.all ? S.items : visibleItems()).filter(i => !q || norm(i.name).includes(q) || norm(i.category).includes(q) || String(i.upc || '').includes(q));
+    rows.sort((a, b) => (score && !q ? score.get(b.id) - score.get(a.id) : 0) || (opts.preferNoUpc ? (!!a.upc - !!b.upc) : 0) || a.name.localeCompare(b.name));
+    rows = rows.slice(0, 60);
+    list.innerHTML = rows.length ? rows.map(i => `<button class="li" type="button" data-id="${esc(i.id)}">${icon(catIcon(i.category))}<div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(i.category || '')}${opts.preferNoUpc && !i.upc ? ' · no barcode yet' : ''}</div></div>${score && !q && score.get(i.id) >= 0.5 ? '<span class="tag ok">Best match</span>' : ''}<div class="qty"><b>${fmt(i.onHand)}</b></div></button>`).join('')
+      : '<div class="empty">No matching items.</div>';
+    $$('[data-id]', list).forEach(b => b.onclick = () => onPick(itemById(b.dataset.id)));
+  };
+  inp.oninput = draw;
+  draw();
+}
+
+// Add item. Managers get the full form; everyone else gets Quick add. `sky` pre-picks a SkyTab name.
+function openAddItem(sky, extra = {}) {
+  const sh = openSheet(isManager() ? 'Add item' : 'Quick add', '');
+  renderItemForm(sh.body, { onHand: 0, unit: 'bottle', poursPerUnit: 1 }, Object.assign({ isNew: true, scannedCode: '', prefillSky: sky || null,
+    onSaved: it => { sh.close(); toast('Added ' + it.name); if (extra.onSaved) extra.onSaved(it); } }, extra.opts || {}));
+}
+$('#addItemBtn').onclick = () => openAddItem();
+
+/* ---------------------------------------------------------------- camera scan into a form field */
+async function scanInto(input) {
+  await Cam.stop();
+  let inst = null, done = false;
+  const stop = async () => { const i = inst; inst = null; if (i) { try { await i.stop(); } catch (e) { /* stopped */ } try { i.clear(); } catch (e) { /* ignore */ } } };
+  const sh = openSheet('Scan the barcode', '<div id="reader-mini" class="mini-reader"></div><p class="small-note">Hold the barcode inside the box. A Bluetooth scanner works too: just scan.</p>', { onClose: () => { stop(); } });
+  try {
+    await loadScript(LIB_SCANNER);
+    const F = window.Html5QrcodeSupportedFormats;
+    inst = new window.Html5Qrcode('reader-mini', { verbose: false, formatsToSupport: [F.UPC_A, F.UPC_E, F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.ITF], experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+    await inst.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => ({ width: Math.max(120, Math.floor(w * 0.82)), height: Math.max(80, Math.floor(Math.min(h * 0.55, w * 0.42))) }) },
+      (text, res) => {
+        if (done) return;
+        const code = normCode(text, res && res.result && res.result.format && res.result.format.formatName);
+        if (!code || code.length < 6) return;
+        done = true; beep(true);
+        input.value = code; input.dispatchEvent(new Event('input', { bubbles: true }));
+        sh.close();
+      }, () => {});
+  } catch (e) { const r = $('#reader-mini', sh.body); if (r) r.innerHTML = `<div class="empty" style="color:#fff">${esc(camError(e))}</div>`; }
+}
+
+/* ---------------------------------------------------------------- Bluetooth (keyboard) barcode scanners */
+// A Bluetooth scanner paired with the phone types the barcode very fast and presses Enter. When no text box has the
+// cursor, that burst is caught here and handled like a camera scan on whatever screen is open: Receive adds to the
+// delivery, Count counts it, anywhere else it opens the item (or offers Quick add). A text box with the cursor (a
+// search box, a barcode field) just gets the digits typed into it, like a keyboard.
+const LS_SCANNER = STORAGE_PREFIX + 'btScanner';
+const Wedge = { buf: '', t: 0, first: 0 };
+document.addEventListener('keydown', e => {
+  if (!sessionToken) return;
+  const el = document.activeElement;
+  const editable = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  const grab = el && el.matches && el.matches('#itemSearch, #catalogSearch, [data-wedge]');   // search boxes: a scan there opens the item
+  const now = performance.now();
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    const code = Wedge.buf, n = code.length;
+    const fast = n >= 6 && now - Wedge.t < 90 && (Wedge.t - Wedge.first) / Math.max(n - 1, 1) < 45;
+    Wedge.buf = '';
+    if (fast && (!editable || grab)) {
+      e.preventDefault(); e.stopPropagation();
+      if (grab && el.value.endsWith(code)) { el.value = el.value.slice(0, -n); el.dispatchEvent(new Event('input', { bubbles: true })); }
+      wedgeScan(code);
+    }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (now - Wedge.t > 90) { Wedge.buf = ''; Wedge.first = now; }
+  Wedge.buf += e.key; Wedge.t = now;
+}, true);
+function wedgeScan(raw) {
+  const code = normCode(raw);
+  if (!code || code.length < 6) return;
+  try { localStorage.setItem(LS_SCANNER, String(Date.now())); } catch (e) { /* storage full or blocked */ }
+  if (S.view === 'more' && $('#btTest')) $('#btTest').innerHTML = `${icon('check')} Read <b>${esc(code)}</b>${findByCode(code) ? ' · ' + esc(findByCode(code).item.name) : ' · not in inventory'}`;
+  if (sheets.length) {
+    // A form is open: put the barcode in its empty barcode box, if it has one.
+    const top = sheets[sheets.length - 1];
+    const boxes = $$('[data-scan-target]', top.el).filter(x => !x.readOnly && !x.disabled);
+    const t = boxes.find(x => !x.value) || boxes[0];
+    if (t) { t.value = code; t.dispatchEvent(new Event('input', { bubbles: true })); beep(true); toast('Barcode ' + code); return; }
+    beep(false); toast('Close this window first, then scan', { bad: true }); return;
+  }
+  if (S.view === 'scan') return onScanCode(code);
+  if (S.view === 'count' && S.count) return onCountCode(code);
+  lookupScan(code);
+}
+function lookupScan(code) {
+  const hit = findByCode(code);
+  beep(!!hit);
+  if (hit) return itemSheet(hit.item);
+  unknownChoice(code);
+}
+// A barcode the app doesn't know: add it as a new item, or put it on an item we have (another size or pack).
+function unknownChoice(code, ctx = {}) {
+  let next = false;
+  const sh = openSheet('New barcode', `
+    <div class="banner info">${icon('barcode')} <b>${esc(code)}</b> isn't in the inventory yet.</div>
+    <div class="stack">
+      <button class="btn primary block big-choice" type="button" id="ucNew">${icon('plus')}<span>Add it as a new item</span></button>
+      <button class="btn block big-choice" type="button" id="ucLink">${icon('link')}<span>It's a pack or size of an item we have</span></button>
+      <button class="btn ghost block" type="button" id="ucSkip">Skip</button>
+    </div>`, { onClose: () => { if (!next && ctx.onSkip) ctx.onSkip(); } });
+  const go = mode => { next = true; sh.close(); unknownSheet(code, Object.assign({}, ctx, { initialTab: mode })); };
+  $('#ucNew', sh.body).onclick = () => go('new');
+  $('#ucLink', sh.body).onclick = () => go('link');
+  $('#ucSkip', sh.body).onclick = () => sh.close();
+}
+function scannerSeen() { try { return Number(localStorage.getItem(LS_SCANNER)) || 0; } catch (e) { return 0; } }
+function drawScannerCard() {
+  const host = $('#btCard'); if (!host) return;
+  const seen = scannerSeen();
+  host.innerHTML = `
+    <div class="row" style="gap:10px;align-items:flex-start">${icon('bluetooth', 'ic big')}<div class="grow"><b>Bluetooth barcode scanner</b>
+      <p class="hint" style="margin:4px 0 0">${seen ? `Working on this phone (last scan ${esc(timeAgo(new Date(seen).toISOString()))}).` : 'Faster than the camera. Any scanner that works as a Bluetooth keyboard does.'}</p></div></div>
+    <details class="bt-how" ${seen || isManager() ? '' : 'open'}><summary>How to connect one</summary><ol class="steps">
+      <li>Turn the scanner on. Most come set up as a <b>Bluetooth keyboard</b> (also called HID). If yours has a setup booklet, scan its "HID" or "keyboard" code and its "add Enter after scan" code.</li>
+      <li>Pair it in the phone's <b>Settings → Bluetooth</b>, not in this app.</li>
+      <li>Come back here and scan. No need to tap a box first: on <b>Receive</b> it adds to the delivery, on <b>Count</b> it counts, anywhere else it opens the item.</li>
+    </ol></details>
+    <div class="bt-test" id="btTest">${icon('barcode')} Scan anything now to test it.</div>
+    <p class="small-note" style="margin:0">iPhone: while a scanner is connected the on-screen keyboard stays hidden. To type, tap a box and tap the keyboard button at the bottom corner, or turn the scanner off. The camera still works any time.</p>`;
+}
+
+/* ---------------------------------------------------------------- tabs and home, by role */
+// Bartenders: Home, Receive, Count, Items, More. Volunteers: Home, Kitchen, Count, Items, More.
+// Managers: Home, Receive, Count, Items, Order, More (recipes from Home).
+const NAV = [['home', 'home', 'Home', 'all'], ['catalog', 'recipe', 'Kitchen', 'vol'], ['scan', 'truck', 'Receive', 'novol'], ['count', 'count', 'Count', 'all'],
+  ['items', 'search', 'Items', 'all'], ['order', 'cart', 'Order', 'boss'], ['more', 'gear', 'More', 'all']];
+$('nav.tabs').innerHTML = NAV.map(([v, ic, label, who]) => `<button type="button" data-view="${v}" data-who="${who}">${icon(ic, '')}${v === 'order' ? '<span class="badge hidden" id="orderBadge"></span>' : ''}<span ${v === 'catalog' ? 'id="catalogNav"' : ''}>${label}</span></button>`).join('');
+$$('nav.tabs [data-view]').forEach(b => b.onclick = () => showView(b.dataset.view));
+function applyNav() {
+  const vol = currentPosition === 'Volunteer', boss = isManager();
+  let n = 0;
+  $$('nav.tabs [data-who]').forEach(b => {
+    const w = b.dataset.who, on = w === 'all' || (w === 'boss' && boss) || (w === 'vol' && vol && !boss) || (w === 'novol' && (!vol || boss));
+    b.classList.toggle('hidden', !on); if (on) n++;
+  });
+  $('nav.tabs').style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  $$('nav.tabs [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
+}
+let homeSky = { at: 0, n: 0 };
+function drawHome() {
+  applyNav();
+  const vol = currentPosition === 'Volunteer', boss = isManager();
+  const first = String(S.me || '').split(' ')[0];
+  $('#v-home h2').textContent = first ? `Hi, ${first}` : 'Welcome back';
+  $('#v-home .hint').textContent = boss ? 'What do you need to do?' : 'Tap what you\'re doing.';
+  const low = boss ? orderRows(true).length : 0;
+  const tiles = [];
+  if (vol && !boss) tiles.push(['catalog', 'recipe', 'Kitchen', 'Food night recipes']);
+  tiles.push(['scan', 'truck', 'Receive', 'Scan what came in']);
+  tiles.push(['count', 'count', 'Count', 'The bar, or one spot']);
+  tiles.push(['items', 'search', 'Look up / add', 'Find an item, or add one']);
+  if (boss) tiles.push(['order', 'cart', 'Order list', low ? `${low} below par` : 'Nothing below par']);
+  const needs = S.items.filter(i => S.needs && S.needs.has(i.id)).length;
+  const todo = [];
+  if (boss && needs) todo.push(['needs', 'alert', `${needs} new item${needs > 1 ? 's need' : ' needs'} details`, 'Added with Quick add: set packs, par and vendors']);
+  if (boss && POST.skytab && homeSky.n) todo.push(['sky', 'link', `${homeSky.n} SkyTab item${homeSky.n > 1 ? 's' : ''} not linked`, 'Their sales aren\'t coming off inventory']);
+  const more = [];
+  if (!vol || boss) more.push(['catalog', 'recipe', 'Recipe book']);
+  more.push(['purchase', 'truck', 'Incoming deliveries & shopping']);
+  more.push(['more', boss ? 'gear' : 'user', isAdmin ? 'Administration & settings' : 'Settings & scanner']);
+  const seen = scannerSeen();
+  $('#homeActions').className = '';
+  $('#homeActions').innerHTML = `
+    <div class="home-tiles">${tiles.map(([v, ic, t, s], i) => `<button type="button" class="htile${tiles.length % 2 && i === tiles.length - 1 ? ' wide' : ''}" data-go="${v}">${icon(ic)}<b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>
+    ${todo.length ? `<h3>To do</h3><div class="list card-list">${todo.map(([k, ic, t, s]) => `<button type="button" class="li todo" data-todo="${k}">${icon(ic)}<div class="grow"><div class="nm">${esc(t)}</div><div class="sub">${esc(s)}</div></div><span>›</span></button>`).join('')}</div>` : ''}
+    <div class="list card-list home-more">${more.map(([k, ic, t]) => `<button type="button" class="li" data-go="${k}">${icon(ic)}<div class="grow"><div class="nm">${esc(t)}</div></div><span>›</span></button>`).join('')}</div>
+    <p class="btscan">${icon('bluetooth')}<span>${seen ? 'Bluetooth scanner ready: scan anytime to look something up.' : 'Got a Bluetooth scanner? Pair it once and scan on any screen. <button type="button" class="linkish" data-go="more">How</button>'}</span></p>`;
+  $$('[data-go]', $('#homeActions')).forEach(b => b.onclick = () => b.dataset.go === 'purchase' ? purchaseHome() : showView(b.dataset.go));
+  $$('[data-todo]', $('#homeActions')).forEach(b => b.onclick = () => {
+    if (b.dataset.todo === 'needs') { S.cat = '@needs'; showView('items'); }
+    else { showView('more'); setTimeout(() => { const a = $('#autoSales'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }
+  });
+  if (boss && POST.skytab && Date.now() - homeSky.at > 60000) {
+    homeSky.at = Date.now();
+    api('salesStatus').then(r => { const n = r && r.ok && r.status ? (r.status.unlinked || []).length : 0; if (n !== homeSky.n) { homeSky.n = n; if (S.view === 'home') drawHome(); } }).catch(() => { homeSky.at = 0; });
+  }
+}
+
+/* ---------------------------------------------------------------- SkyTab: not-linked list with best guesses */
+function drawAutoSales(st) {
+  const host = $('#autoSales');
+  if (!host) return;
+  if (!st) {
+    host.innerHTML = `<p class="hint" style="margin:4px 0 0">No sales email has come in yet. If you just set it up, the first one is read the next morning after 7. To set it up: in Lighthouse, schedule <i>Sales Summary by Item</i> to email this sheet's Google account every morning, then run <b>installSalesImport</b> in Apps Script.</p>`;
+    return;
+  }
+  const un = st.unlinked || [];
+  homeSky = { at: Date.now(), n: un.length };
+  host.innerHTML = `
+    <p class="hint" style="margin:4px 0 8px">${st.error
+      ? `<span class="tag warn">Problem</span> The email for ${esc(st.day)} couldn't be read: ${esc(st.error)}`
+      : `Last report: <b>${esc(st.day)}</b> · ${st.matched} taken off${st.beforeCount ? ` · ${st.beforeCount} already counted, so left as is` : ''}`}. It runs every morning on its own.</p>
+    ${un.length ? `<p class="hint" style="margin:0 0 6px"><b>Not linked, so not taken off (${un.length}).</b> Tap the match, or pick another item. Mixed drinks and pitchers get a recipe. That day's sales come off as soon as it's linked.</p>
+      <div class="list">${un.map(u => {
+        const g = bestItemsFor(u.name, 1)[0];
+        return `<div class="li unl">${icon(catIcon(u.dept || u.cls))}<div class="grow"><div class="nm">${esc(u.name)}</div><div class="sub">${fmt(u.qty)} sold${u.dept || u.cls ? ' · ' + esc(u.dept || u.cls) : ''}</div>
+          ${g ? `<button class="btn small good guess" type="button" data-autolink="${esc(u.name)}" data-guess="${esc(g.it.id)}">${icon('link')}<span>${esc(g.it.name)}</span></button>` : ''}
+          <div class="row tight"><button class="btn small ghost" type="button" data-autolink="${esc(u.name)}">${g ? 'Other item' : 'Pick item'}</button><button class="btn small ghost" type="button" data-autonew="${esc(u.name)}" data-dept="${esc(u.dept || u.cls || '')}">New item</button><button class="btn small ghost" type="button" data-autorecipe="${esc(u.name)}">Recipe</button></div></div></div>`;
+      }).join('')}</div>` : '<p class="hint" style="margin:0">Every bar item sold in that report is linked. ✓</p>'}
+    ${(st.other || []).length ? `<p class="small-note">Departments the sheet doesn't know yet: ${esc(st.other.join(', '))}. Linked items in them still come off.</p>` : ''}`;
+  $$('[data-autolink]', host).forEach(b => b.onclick = async () => {
+    const pos = b.dataset.autolink;
+    const it = b.dataset.guess ? itemById(b.dataset.guess) : await pickItemSheet(`Which item does "${pos}" use?`, { all: true, suggestFor: pos });
+    if (!it) return;
+    $$(`[data-autolink="${CSS.escape(pos)}"]`, host).forEach(x => x.disabled = true);
+    try {
+      const r = await api('linkSales', { pos, id: it.id });
+      if (!r.ok) throw new Error(r.error);
+      if (r.item) upsertLocal(r.item);
+      ((r.applied && r.applied.items) || []).forEach(upsertLocal);
+      renderAll();
+      skyMenuAt = 0;
+      toast(r.applied ? `Linked to ${it.name} · ${r.applied.day} sales taken off` : `Linked to ${it.name}`);
+      drawAutoSales(r.status);
+    } catch (e) { $$(`[data-autolink="${CSS.escape(pos)}"]`, host).forEach(x => x.disabled = false); toast(e.message, { bad: true }); }
+  });
+  // A new item made from a not-linked name is linked the same way, so that day's sales come off it too.
+  $$('[data-autonew]', host).forEach(b => b.onclick = () => openAddItem({ name: b.dataset.autonew, dept: b.dataset.dept, qty: 0 }, { onSaved: async it => {
+    try {
+      const r = await api('linkSales', { pos: b.dataset.autonew, id: it.id });
+      if (!r.ok) throw new Error(r.error);
+      if (r.item) upsertLocal(r.item);
+      ((r.applied && r.applied.items) || []).forEach(upsertLocal);
+      renderAll(); drawAutoSales(r.status);
+      if (r.applied) toast(`Added ${it.name} · ${r.applied.day} sales taken off`);
+    } catch (e) { renderAutoSales(true); }
+  } }));
+  $$('[data-autorecipe]', host).forEach(b => b.onclick = () => recipeEditor(b.dataset.autorecipe, null, r => drawAutoSales(r.status)));
+}
+
+S.needs = S.needs || new Set();
+drawScannerCard();
 
 </script>
 </body>
