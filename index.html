@@ -255,7 +255,8 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .count-n { min-width: 64px; text-align: center; font-weight: 700; font-size: 18px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; background: var(--surface); }
 .mini { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 20px; font-weight: 700; flex: none; }
 .mini[disabled] { opacity: .35; }
-header.top { background: #a84400; }
+header.top { background: #14283f; }
+html[data-environment="development"] header.top { background: #a84400; }
 
 /* Account UI refresh: scoped to avoid changing existing workflows. */
 #loginGate .card {padding:24px; border-radius:20px; overflow:hidden;}
@@ -299,16 +300,17 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
             Start scanning
           </button>
-          <small>Each scan adds one to the list: a case barcode adds a case</small>
+          <small>Scan once, choose the quantity, then receive.</small>
         </div>
       </div>
       <div class="flash" id="rcvFlash"></div>
       <button class="btn small reader-stop hidden" type="button" data-cam-stop>Stop</button>
     </div>
     <form class="row" id="manualForm" autocomplete="off">
-      <input class="t grow" id="manualCode" inputmode="numeric" placeholder="Type a UPC or use a Bluetooth scanner" aria-label="UPC">
-      <button class="btn primary" type="submit">Go</button>
+      <input class="t grow" id="manualCode" inputmode="search" placeholder="UPC or product name" aria-label="UPC or product name">
+      <button class="btn primary" type="submit">Search</button>
     </form>
+    <div id="receiptMatches" class="list" aria-live="polite"></div>
     <div class="row" style="margin-top:10px">
       <label class="btn small ghost grow" style="justify-content:flex-start">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>
@@ -502,6 +504,7 @@ header.top{border-bottom:3px solid #b39559} .card{padding:16px} .btn.primary{box
   environment: 'production'
 };/*END CONFIG*/
 const ENV=POST.environment;
+document.documentElement.dataset.environment=ENV;
 if(!['development','production'].includes(ENV))throw Error('Invalid environment');
 const STORAGE_PREFIX=ENV==='development'?'vfwinvdev.':'vfwinvprod.'+POST.number+'.';
 const DEFAULT_API = POST.api;
@@ -1102,7 +1105,7 @@ const Cam = {
       const cover = $('#cover-' + target);
       cover.classList.remove('hidden');
       cover.innerHTML = target === 'scan'
-        ? `<div><button class="btn" type="button" data-cam-start="scan">Start scanning</button><small>Each scan adds one to the list: a case barcode adds a case</small></div>`
+        ? `<div><button class="btn" type="button" data-cam-start="scan">Start scanning</button><small>Scan once, choose the quantity, then receive.</small></div>`
         : `<div><button class="btn" type="button" data-cam-start="count">Start camera</button><small>Each scan counts +1</small></div>`;
       $('#wrap-' + target + ' [data-cam-stop]').classList.add('hidden');
     }
@@ -1137,11 +1140,33 @@ $('#photoScan').onchange = async e => {
     toast('No barcode found in that photo — get closer and keep it flat', { bad: true });
   }
 };
-$('#manualForm').onsubmit = e => {
-  e.preventDefault();
-  const code = normCode($('#manualCode').value);
-  $('#manualCode').value = '';
-  if (code) onScanCode(code);
+function receiptMatches(items, raw) {
+  const q=norm(raw); if(!q)return [];
+  const numeric=/^[0-9\s-]+$/.test(q), code=numeric?normCode(q):'';
+  const exact=[]; for(const it of items)for(const p of packList(it))if(code&&p.upc&&normCode(p.upc)===code)exact.push({item:it,key:p.key});
+  if(exact.length)return exact;
+  return items.filter(it=>q.split(' ').every(w=>norm(it.name).includes(w))).sort((a,b)=>Number(norm(b.name)===q)-Number(norm(a.name)===q)||a.name.localeCompare(b.name)).map(it=>({item:it,key:(buyPack(it)||{}).name||'1'}));
+}
+const receiptInput=$('#manualCode'), receiptResults=$('#receiptMatches');
+function clearReceiptSearch(){receiptInput.value='';receiptResults.replaceChildren();}
+function chooseReceiptMatch(m){const live=itemById(m.item.id);clearReceiptSearch();if(sessionToken&&live&&isMine(live))quickReceive(live,m.key);}
+function drawReceiptMatches(){
+  const raw=receiptInput.value.trim();receiptResults.replaceChildren();if(!raw)return;
+  const matches=receiptMatches(S.items.filter(isMine),raw);
+  if(!matches.length){receiptResults.textContent='No matching product. Search another name or submit an unrecognized UPC to link it.';return;}
+  for(const m of matches.slice(0,30)){
+    const b=document.createElement('button');b.type='button';b.className='li';b.textContent=m.item.name+' · '+packLabel(packByKey(m.item,m.key))+(m.item.category?' · '+m.item.category:'');b.onclick=()=>chooseReceiptMatch(m);receiptResults.appendChild(b);
+  }
+  if(matches.length>30){const hint=document.createElement('div');hint.textContent='Refine your search to see more matches.';receiptResults.appendChild(hint);}
+}
+receiptInput.oninput=drawReceiptMatches;
+$('#manualForm').onsubmit=e=>{
+  e.preventDefault();if(!sessionToken||quickReceiving||sheets.length)return;
+  const raw=receiptInput.value.trim();if(!raw)return;
+  const matches=receiptMatches(S.items.filter(isMine),raw);
+  if(matches.length===1){chooseReceiptMatch(matches[0]);return;}
+  if(!matches.length&&/^[0-9\s-]+$/.test(raw)){clearReceiptSearch();onScanCode(normCode(raw));return;}
+  drawReceiptMatches();
 };
 
 /* =========================================================== receive an order */
@@ -1160,17 +1185,24 @@ function rcvFlash(text) {
   const fl = $('#rcvFlash'); if (!fl) return;
   fl.textContent = text; fl.classList.add('on'); clearTimeout(fl._t); fl._t = setTimeout(() => fl.classList.remove('on'), 1400);
 }
-function onScanCode(code) {
-  const hit = findByCode(code);
-  beep(!!hit && isMine(hit.item));
-  if (hit) {
-    const l = rcvAdd(hit.item, hit.pack.key);
-    if (l) rcvFlash(`+1 ${packLabel(hit.pack, 1)} · ${hit.item.name} → ${fmt(l.n)}`);
-    return;
-  }
-  Cam.pause();
-  unknownSheet(code, { onClose: () => Cam.resume(), receiving: true,
-    onLinked: (it, c) => { const h = findByCode(c); if (h) rcvAdd(h.item, h.pack.key); } });
+let quickReceiving=false;
+function quickReceive(it,key){
+  if(quickReceiving||!sessionToken||!isMine(it))return;
+  quickReceiving=true;Cam.pause();const epoch=loginEpoch;
+  const sh=openSheet('Quick receive',`<form><h3>${esc(it.name)}</h3><label class="f">Package</label><select class="t" id="quickPack">${packList(it).map(p=>`<option value="${esc(p.key)}" ${p.key===key?'selected':''}>${esc(packLabel(p))}</option>`).join('')}</select><label class="f">Quantity received</label><input class="t" id="quickQty" type="number" inputmode="decimal" min="0.01" step="any" value="1" required><p id="quickTotal"></p><button class="btn good block" type="submit">Receive &amp; scan next</button></form>`,{onClose:()=>{quickReceiving=false;if(epoch===loginEpoch)Cam.resume();}});
+  const pack=$('#quickPack',sh.body),qty=$('#quickQty',sh.body),form=$('form',sh.body);let submitted=false;
+  const draw=()=>{$('#quickTotal',sh.body).textContent=fmt(round2(Number(qty.value)*packByKey(it,pack.value).qty))+' '+unitWord(it)+' total';};pack.onchange=qty.oninput=draw;draw();qty.select();
+  form.onsubmit=e=>{e.preventDefault();if(submitted||epoch!==loginEpoch||!sessionToken)return;const n=Number(qty.value),live=itemById(it.id),p=live&&packList(live).find(x=>x.key===pack.value);if(!p||!Number.isFinite(n)||n<=0||!Number.isFinite(n*p.qty)||round2(n*p.qty)<=0)return toast('Enter a valid quantity',{bad:true});submitted=true;$('button',form).disabled=true;
+    if(S.rcv.vendor||S.rcv.lines.length){rcvAdd(live,p.key,n);toast('Added to delivery list — save list when finished');}else{stockChange(live,'add',round2(n*p.qty),'Received '+fmt(n)+' '+packLabel(p,n));toast('Receipt queued for sync');}sh.close();};
+}
+function onScanCode(code){
+  if(quickReceiving||sheets.length||!sessionToken)return;
+  const hit=findByCode(code);beep(!!hit&&isMine(hit.item));if(hit){quickReceive(hit.item,hit.pack.key);return;}
+  Cam.pause();const epoch=loginEpoch;let next=false;
+  const sh=openSheet('Unrecognized barcode',`<p>${esc(code)}</p><button class="btn block" id="linkExisting">Link to existing item</button><button class="btn block" id="createNew">Create new item</button><button class="btn ghost block" id="skipCode">Skip</button>`,{onClose:()=>{if(!next&&epoch===loginEpoch)Cam.resume();}});
+  $('#skipCode',sh.body).onclick=()=>sh.close();
+  const setup=mode=>{next=true;sh.close();unknownSheet(code,{initialTab:mode,receiving:true,onClose:()=>{if(epoch===loginEpoch)Cam.resume();},onLinked:(it,c)=>{const h=findByCode(c);if(h&&epoch===loginEpoch)quickReceive(h.item,h.pack.key);},onCreated:it=>{const h=findByCode(code);if(h&&epoch===loginEpoch)quickReceive(h.item,h.pack.key);}});};
+  $('#linkExisting',sh.body).onclick=()=>setup('link');$('#createNew',sh.body).onclick=()=>setup('new');
 }
 const rcvUnits = l => { const it = itemById(l.id); return it ? round2(l.n * packByKey(it, l.pack).qty) : 0; };
 function renderRcv() {
@@ -1230,7 +1262,7 @@ $('#rcvPick').onclick = async () => {
   const it = await pickItemSheet('What came in?');
   if (!it) return;
   const b = buyPack(it);
-  rcvAdd(it, b ? b.name : '1');
+  quickReceive(it, b ? b.name : '1');
 };
 $('#rcvNew').onclick = () => $('#addItemBtn').click();
 
@@ -1357,7 +1389,7 @@ function unknownSheet(code, ctx = {}) {
     $('#tabLink', sh.body).classList.toggle('hidden', b.dataset.tab !== 'link');
   });
   const formHost = $('#newForm', sh.body);
-  renderItemForm(formHost, { upc: code, onHand: 1, unit: 'bottle', poursPerUnit: 1 }, {
+  renderItemForm(formHost, { upc: code, onHand: ctx.receiving ? 0 : 1, unit: 'bottle', poursPerUnit: 1 }, {
     isNew: true, scannedCode: code,
     onSaved: it => { sh.close(); toast(`Added ${it.name} · ${fmt(it.onHand)} on hand`); if (ctx.onCreated) ctx.onCreated(it); }
   });
@@ -1380,7 +1412,7 @@ function unknownSheet(code, ctx = {}) {
       <div class="stack">
         <button class="btn block" type="button" data-k="1" ${it.upc ? 'disabled' : ''}>A single ${esc(unitWord(it))}${it.upc ? ' (already has one)' : ''}</button>
         ${packs.map((p, i) => `<button class="btn block" type="button" data-k="p${i}" ${p.upc ? 'disabled' : ''}>The ${esc(p.name)} of ${fmt(p.qty)}${p.upc ? ' (already has one)' : ''}</button>`).join('')}
-        ${packs.length < 6 ? `<div class="card stack" style="margin:0"><b>A pack it doesn't have yet</b>
+        ${isManager() && packs.length < 6 ? `<div class="card stack" style="margin:0"><b>A pack it doesn't have yet</b>
           <div class="chips" style="flex-wrap:wrap">${[['6-pack', 6], ['4-pack', 4], ['12-pack', 12], ['Case', 24]].filter(([n]) => !packs.some(p => norm(p.name) === norm(n))).map(([n, q]) => `<button type="button" class="chip" data-np="${esc(n)}" data-nq="${q}">${esc(n)}${n === 'Case' ? ' of 24' : ''}</button>`).join('')}</div>
           <div class="row"><input class="t grow" id="npn" placeholder="Name, like Case" aria-label="Pack name"><span class="small-note">of</span><input class="t" id="npq" type="number" inputmode="numeric" style="width:80px" placeholder="24" aria-label="How many in it"></div>
           <button class="btn block" type="button" data-k="new">Use it for this pack</button></div>` : ''}
@@ -1402,11 +1434,13 @@ function unknownSheet(code, ctx = {}) {
       b.disabled = true;
       const r = await saveItemRemote(patch);
       if (!r) { b.disabled = false; return; }
+      if(!findByCode(code)){b.disabled=false;return toast('Barcode was not saved',{bad:true});}
       s2.close(); sh.close();
       toast('Barcode added to ' + r.name);
       if (ctx.onLinked) ctx.onLinked(r, code);
     });
   }, { preferNoUpc: true });
+  if(ctx.initialTab==='link') $('[data-tab=link]',sh.body).click();
 }
 
 async function saveItemRemote(patch) {
@@ -3703,7 +3737,7 @@ function drawAutoSales(st) {
   $$('[data-autorecipe]', host).forEach(b => b.onclick = () => recipeEditor(b.dataset.autorecipe, null, r => drawAutoSales(r.status)));
 }
 
-const FRONT_VERSION='2.4.0';let backendVersion='unknown';
+const FRONT_VERSION='2.4.2';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}

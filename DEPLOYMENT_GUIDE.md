@@ -13,3 +13,11 @@ If failure occurs before new transactions: pause activity; restore prior Apps Sc
 
 ## Validation limits
 Local syntax checks, seven schedule/date assertions and ten simulated migration assertions passed. Core Items, Sales, legacy Recipes and Log column definitions match the uploaded production backend. Production Google services, actual staff rows, trigger execution, live migration and browser behavior have not been tested here. Archive deletion and automated maintenance remain disabled pending validation. No production changes were made by the assistant.
+
+# v2.4.2 release changes
+- Includes v2.4.1 quick receive and environment-specific header.
+- Manual receiving input searches exact normalized single and package UPCs first, then case-insensitive product-name words. Multiple matches require selection.
+- Name matches default to the preferred purchase package, which can be changed before confirmation. No stock changes on search. Unknown numeric codes use existing barcode setup. Unknown names remain search text.
+- Existing delivery drafts still require batch Save; standalone receipts use existing sync queue.
+- No account initialization or schema migration required for existing v2.4 installations.
+- Test development first; production remains unchanged until deployment. Replace Code.gs and index.html; production also replace sw.js. Redeploy existing Apps Script URL. Verify matching versions, no pending transactions before updating, and retain backups.

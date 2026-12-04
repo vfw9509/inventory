@@ -1,5 +1,7 @@
-VFW Post 9509 production v2.4.0
-Based on user-tested v2.3.6-dev corrected.
-Production endpoint, environment guard, isolated browser storage, account migration, permanent Post administrator, production service worker.
-Deployment description: v2.4.0 — Production inventory, individual accounts, recipes, purchasing and vendor management.
-Local checks: frontend/backend/service worker syntax; 7 schedule/date assertions; 10 migration assertions. Live smoke test required.
+# v2.4.2 release changes
+- Includes v2.4.1 quick receive and environment-specific header.
+- Manual receiving input searches exact normalized single and package UPCs first, then case-insensitive product-name words. Multiple matches require selection.
+- Name matches default to the preferred purchase package, which can be changed before confirmation. No stock changes on search. Unknown numeric codes use existing barcode setup. Unknown names remain search text.
+- Existing delivery drafts still require batch Save; standalone receipts use existing sync queue.
+- No account initialization or schema migration required for existing v2.4 installations.
+- Test development first; production remains unchanged until deployment. Replace Code.gs and index.html; production also replace sw.js. Redeploy existing Apps Script URL. Verify matching versions, no pending transactions before updating, and retain backups.
