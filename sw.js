@@ -1,6 +1,6 @@
 // Keeps the app shell and scanner libraries on the phone so it opens with no signal.
 // Data calls to Google (script.google.com) are never cached.
-const CACHE = 'vfwinv-v2.4.5';
+const CACHE = 'vfwinv-v2.4.6';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

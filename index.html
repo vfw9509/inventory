@@ -171,12 +171,34 @@ table.prev td.n, table.prev th.n { text-align: right; font-variant-numeric: tabu
 /* Sales trends: one bar per row, value at the tip side, a 4px rounded end on the data side only. */
 .tbar { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 10px; width: 100%; padding: 7px 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; }
 .tbar[disabled] { opacity: .5; }
+.tbar.wide { grid-template-columns: 112px 1fr 78px; }
 .tbar .track { height: 16px; }
 .tbar .fill { display: block; height: 16px; max-width: 100%; border-radius: 0 4px 4px 0; background: var(--chart); }
 .tbar.on .lbl { font-weight: 700; }
 .tbar.on .fill { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--chart); }
 .tbar .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; }
 .tbar .val small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+/* v2.4.6 trends chart (one series: no legend, the title names it) and printed report pages */
+.tchart { position: relative; margin: 4px 0 12px; }
+.tchart svg { display: block; width: 100%; height: 190px; overflow: visible; }
+.tchart .grid { stroke: var(--line); stroke-width: 1; }
+.tchart .axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tchart .mk { fill: var(--chart); }
+.tchart .ln { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tchart .dot { fill: var(--chart); stroke: var(--surface); stroke-width: 2; }
+.tchart .hit { fill: transparent; cursor: pointer; }
+.tchart .hit:hover + .hl, .tchart .hl.on { opacity: 1; }
+.tchart .hl { fill: var(--text); opacity: 0; pointer-events: none; }
+.ttip { position: absolute; top: 0; transform: translateX(-50%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.ttip b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.rep-h { font-size: 17pt; font-weight: 700; margin: 0 0 2px; }
+.rep-sub { font-size: 9pt; color: #333; margin-bottom: 10px; }
+.rep-sec { font-size: 11pt; font-weight: 700; margin: 12px 0 4px; }
+.rep-t { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+.rep-t th, .rep-t td { border-bottom: 1px solid #bbb; padding: 3px 5px; text-align: left; }
+.rep-t th { border-bottom: 1.5px solid #000; }
+.rep-t .n { text-align: right; font-variant-numeric: tabular-nums; }
+.rep-chart svg { width: 100%; height: 2.4in; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--chart); flex: none; }
 .key.b { background: var(--chart-b); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
@@ -207,7 +229,7 @@ button.plain { background: none; border: 0; padding: 0; text-align: left; color:
 .lbl-sheet { width: 8.5in; height: 11in; overflow: hidden; break-after: page; page-break-after: always; }
 .lbl-sheet:last-child { break-after: auto; page-break-after: auto; }
 .lbl-sheet .lbl-page { break-after: auto; page-break-after: auto; transform-origin: 4.25in 5.5in; }
-.lbl-outline .lbl { outline: 0.5pt solid #777; outline-offset: -0.5pt; }
+.lbl-outline .slbl { outline: 0.5pt solid #777; outline-offset: -0.5pt; }
 /* Door sheets: one letter page per storage spot, taped to the front of a cooler or freezer. */
 .door-page { width: 8.5in; height: 11in; box-sizing: border-box; padding: 0.5in 0.55in; display: flex; flex-direction: column; overflow: hidden;
   background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; break-after: page; page-break-after: always; }
@@ -228,7 +250,7 @@ button.plain { background: none; border: 0; padding: 0; text-align: left; color:
 .door-table .lbl-code { font-size: 8pt; }
 .door-count { border-left: 1px solid #999; }
 .door-foot { margin-top: auto; padding-top: 0.08in; font-size: 8.5pt; color: #333; display: flex; justify-content: space-between; }
-.lbl { width: 2.625in; height: 1in; box-sizing: border-box; padding: 0.08in 0.1in 0.06in 0.14in; display: flex; gap: 0.06in; overflow: hidden;
+.slbl { width: 2.625in; height: 1in; box-sizing: border-box; padding: 0.08in 0.1in 0.06in 0.14in; display: flex; gap: 0.06in; overflow: hidden;
   font-family: Arial, Helvetica, sans-serif; color: #000; }
 .lbl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lbl-name { font-size: 10pt; font-weight: 700; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -241,13 +263,24 @@ button.plain { background: none; border: 0; padding: 0; text-align: left; color:
 .lbl-par i { font-style: normal; font-size: 6pt; max-width: 0.48in; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Avery 5909 / 5161 / 5261 / 8161: 2 x 10 labels of 4" x 1" (top 0.5", side 5/32", 3/16" between the columns). */
 .lbl-page.s5161 { padding: 0.5in 0 0 0.15625in; grid-template-columns: repeat(2, 4in); column-gap: 0.1875in; }
-.lbl.s5161 { width: 4in; padding-left: 0.16in; }
-.lbl.s5161 .lbl-name { font-size: 12.5pt; }
-.lbl.s5161 .lbl-bc { width: 1.8in; }
-.lbl.s5161 .lbl-par { width: 0.65in; }
+.slbl.s5161 { width: 4in; padding-left: 0.16in; }
+.slbl.s5161 .lbl-name { font-size: 12.5pt; }
+.slbl.s5161 .lbl-bc { width: 1.8in; }
+.slbl.s5161 .lbl-par { width: 0.65in; }
+/* v2.4.6 location labels: the code big, the full name under it, and a Code 128 barcode of the code. */
+.slbl.loclbl { flex-direction: column; gap: 0.02in; padding: 0.06in 0.12in 0.05in 0.14in; }
+.slbl.loclbl.s5161 { flex-direction: row; align-items: center; gap: 0.1in; }
+.ll-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.ll-code { font-size: 15pt; font-weight: 800; line-height: 1; letter-spacing: 0.03em; white-space: nowrap; }
+.slbl.s5161 .ll-code { font-size: 22pt; }
+.ll-name { font-size: 6.5pt; line-height: 1.15; margin-top: 0.02in; }
+.ll-items { font-size: 6pt; color: #333; line-height: 1.15; margin-top: 0.02in; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.loclbl .lbl-bc { width: 100%; height: 0.36in; margin-top: auto; }
+.loclbl.s5161 .lbl-bc { width: 1.9in; height: 0.7in; flex: none; margin: 0; }
+.lbl-extra { font-size: 6.5pt; line-height: 1.15; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbl-preview { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .lbl-preview .lbl-page { transform-origin: 0 0; }
-.lbl-preview .lbl { outline: 1px dashed #c8c8c8; outline-offset: -1px; }
+.lbl-preview .slbl { outline: 1px dashed #c8c8c8; outline-offset: -1px; }
 .spot-mini { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; background: var(--surface-2); }
 details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .spin { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sp .8s linear infinite; display: inline-block; vertical-align: middle; }
@@ -425,6 +458,7 @@ ol.steps li { margin: 6px 0; }
     <p class="btscan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span>Bluetooth scanner? Just scan, no need to tap anything.</span></p>
     <div id="scanDue"></div>
     <div id="rcvLines"></div>
+    <div id="rcvSession"></div>
     <h3>This shift</h3>
     <div class="list" id="recentList"><div class="empty">Scan something to get started.</div></div>
   </section>
@@ -499,6 +533,11 @@ ol.steps li { margin: 6px 0; }
           <div id="autoSales"><p class="hint" style="margin:4px 0 0">Loading…</p></div>
         </div>
         <div>
+          <b>Linked SkyTab names</b>
+          <p class="hint" style="margin:4px 0 10px">Which SkyTab name comes off which item. Unlink one that went to the wrong item.</p>
+          <button class="btn block" type="button" id="showLinked">Linked names</button>
+        </div>
+        <div>
           <b>Drink recipes</b>
           <p class="hint" style="margin:4px 0 10px">For pitchers, mixed drinks and plates that use more than one item, or more than one pour: a pitcher is 4 pints of its keg, a rum and Coke is a shot of rum plus a drink from the Coke box.</p>
           <button class="btn block" type="button" id="showRecipes">Drink recipes</button>
@@ -532,6 +571,7 @@ ol.steps li { margin: 6px 0; }
         <b>Storage spots</b>
         <p class="hint" style="margin:4px 0 10px">Where things are kept, in the order you walk them, with a photo of each. The count checklist groups items by spot, and a count can cover one spot.</p>
         <button class="btn block" type="button" id="showSpots">Storage spots</button>
+        <button class="btn block" type="button" id="showLocs" style="margin-top:8px">Locations and codes (shelves)</button>
       </div>
       <div class="mgr-only">
         <b>Vendors</b>
@@ -773,7 +813,14 @@ const containerLine = it => `${fmt(unopened(it))} full + open one ${Math.round(M
 // with how many singles it holds and its own barcode: a 6-pack, a 4-pack, a case of 24. One may be the pack it's
 // usually bought in (none = bought one at a time, like liquor). On hand and par are always in singles; counts and
 // deliveries can be typed or scanned in any pack, and the app does the math.
-const packsOf = it => (it.packs && it.packs.length ? it.packs : num(it.caseQty) > 1 ? [{ name: 'Case', qty: num(it.caseQty), upc: it.caseUpc || '', buy: true }] : []);
+const packsRaw = it => (it.packs && it.packs.length ? it.packs : num(it.caseQty) > 1 ? [{ name: 'Case', qty: num(it.caseQty), upc: it.caseUpc || '', buy: true }] : []);
+// v2.4.6: liquor is always single bottles, everywhere (count, receive, order list, item page, labels). Case packs that
+// came onto liquor items from imports are kept on the sheet but ignored. Made here items have no packs at all.
+const LIQUOR_RX = /\b(liquor|spirits?|whiske?y|bourbon|scotch|vodka|rum|tequila|gin|mezcal|brandy|cordials?|liqueurs?)\b/i;
+const isLiquor = it => LIQUOR_RX.test(String((it && it.category) || ''));
+const isPkg = it => !!it && it.kind === 'package';   // only comes as a whole package: the package is the unit
+const isMade = it => !!it && it.kind === 'made';     // made here (food night leftovers): no barcode, vendor or cost
+const packsOf = it => (isLiquor(it) || isMade(it) ? [] : packsRaw(it));
 const unitWord = it => it.unit || 'unit';
 // The single unit first, then the packs, smallest to biggest. key: '1' for the single, else the pack's name.
 const packList = it => [{ key: '1', name: unitWord(it), qty: 1, upc: it.upc || '', single: true },
@@ -799,8 +846,9 @@ function findByCode(code) {
   if (!code) return null;
   for (const it of S.items) {
     if (it.upc && String(it.upc) === code) return { item: it, isCase: false, mult: 1, pack: packList(it)[0] };
-    const p = packList(it).find(x => !x.single && x.upc && String(x.upc) === code);
-    if (p) return { item: it, isCase: true, mult: p.qty, pack: p };
+    // A pack barcode is still known on liquor (a case scanned at receiving): it just reads as one bottle there.
+    const r = packsRaw(it).find(x => x.upc && String(x.upc) === code);
+    if (r) { const p = packList(it).find(x => !x.single && x.key === r.name); return { item: it, isCase: !!p, mult: p ? p.qty : 1, pack: p || packList(it)[0] }; }
   }
   return null;
 }
@@ -816,7 +864,7 @@ function upsertLocal(it) {
   persistItems();
 }
 const isLow = it => num(it.par) !== null && (num(it.onHand) || 0) < num(it.par);
-const toOrder = it => isLow(it) ? Math.max(0,round2(num(it.par) - (num(it.onHand) || 0) - pendingQty(it))) : 0;
+const toOrder = it => isLow(it) && !isMade(it) ? Math.max(0,round2(num(it.par) - (num(it.onHand) || 0) - pendingQty(it))) : 0;
 // The manager's category list, in their order, then any other category typed on an item.
 function categories() {
   const set = new Set(S.categories.length ? S.categories : DEFAULT_CATEGORIES);
@@ -1039,6 +1087,8 @@ async function pullOnce(force, quiet) {
     S.items = r.items.map(it => pending[it.id] ? withPending(it, pending[it.id]) : it);
     persistItems();
     S.needs = new Set(r.needs || []);
+    S.useBy = r.useBy && typeof r.useBy === 'object' ? r.useBy : {};
+    applyLocInfo(r);
     if (Array.isArray(r.spots)) { S.spots = r.spots; save(LS.spots, S.spots); }
     if (Array.isArray(r.categories)) { S.categories = r.categories; save(LS.categories, S.categories); }
     if (r.photos && typeof r.photos === 'object') { S.photos = r.photos; save(LS.photos, S.photos); }
@@ -1144,6 +1194,7 @@ function undoRecent(opId) {
   else stockChange(it, 'set', isContainer(it) ? round2(r.before - openLeft(it)) : r.before, 'Undo count');
   S.recent.shift(); // don't list the undo itself
   save(LS.recent, S.recent); renderRecent();
+  if (S.delivery && S.delivery.lines.some(l => l.opId === opId)) { S.delivery.lines = S.delivery.lines.filter(l => l.opId !== opId); save(LS_DELIVERY, S.delivery); renderDelivery(); }
   toast('Undone');
 }
 
@@ -1167,6 +1218,43 @@ $('#syncPill').onclick = () => {
 $('#refreshBtn').onclick = () => pull(true);
 
 /* =========================================================== camera scanner */
+/* The camera reader: the box covers most of the picture, so a barcode turned sideways fits at a normal distance.
+   Android Chrome's built-in barcode reader reads any angle. The backup reader (iPhone Safari has no built-in one, and
+   Android uses it every other frame) only reads barcodes running left to right, so each picture it misses is tried
+   again turned 90°. */
+const SCAN_FORMATS = () => { const F = window.Html5QrcodeSupportedFormats; return [F.UPC_A, F.UPC_E, F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.ITF]; };
+const SCAN_BOX = (w, h) => ({ width: Math.max(120, Math.floor(w * 0.82)), height: Math.max(100, Math.floor(h * 0.8)) });
+function newReader(id) {
+  const inst = new window.Html5Qrcode(id, { verbose: false, formatsToSupport: SCAN_FORMATS(), experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+  readSideways(inst);
+  return inst;
+}
+function readSideways(inst) {
+  try {
+    const q = inst && inst.qrcode;
+    [q && q.primaryDecoder, q && q.secondaryDecoder].forEach(d => {
+      if (!d || !d.hints || typeof d.decodeAsync !== 'function' || d.__sideways) return; // only the backup (left-to-right) reader
+      const read = d.decodeAsync.bind(d);
+      let turned = null;
+      d.__sideways = true;
+      d.decodeAsync = async canvas => {
+        try { return await read(canvas); } catch (e) {
+          turned = turned || document.createElement('canvas');
+          if (turned.width !== canvas.height) turned.width = canvas.height;
+          if (turned.height !== canvas.width) turned.height = canvas.width;
+          const g = turned.getContext('2d', { willReadFrequently: true });
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, turned.width, turned.height); // never read the last picture again
+          g.setTransform(0, 1, -1, 0, turned.width, 0); // a quarter turn clockwise
+          g.drawImage(canvas, 0, 0);
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          return read(turned);
+        }
+      };
+    });
+  } catch (e) { /* a different reader version: keep reading left to right only */ }
+}
+
 const Cam = {
   inst: null, target: null, handler: null, lastCode: '', lastAt: 0, cooldown: 1500,
   async start(target, handler) {
@@ -1176,16 +1264,9 @@ const Cam = {
     cover.innerHTML = '<div><span class="spin"></span><small>Opening camera…</small></div>';
     try {
       await loadScript(LIB_SCANNER);
-      const F = window.Html5QrcodeSupportedFormats;
-      this.inst = new window.Html5Qrcode('reader-' + target, {
-        verbose: false,
-        formatsToSupport: [F.UPC_A, F.UPC_E, F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.ITF],
-        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-      });
-      await this.inst.start({ facingMode: 'environment' }, {
-        fps: 12,
-        qrbox: (w, h) => ({ width: Math.max(120, Math.floor(w * 0.82)), height: Math.max(80, Math.floor(Math.min(h * 0.55, w * 0.42))) })
-      }, (text, result) => this.onScan(text, result), () => {});
+      this.inst = newReader('reader-' + target);
+      await this.inst.start({ facingMode: 'environment' }, { fps: 12, qrbox: SCAN_BOX },
+        (text, result) => this.onScan(text, result), () => {});
       cover.classList.add('hidden');
       $('#wrap-' + target + ' [data-cam-stop]').classList.remove('hidden');
     } catch (e) {
@@ -1195,6 +1276,8 @@ const Cam = {
     }
   },
   onScan(text, result) {
+    const loc = locOf(text);
+    if (loc) { const now = Date.now(); if (loc.code === this.lastCode && now - this.lastAt < this.cooldown) return; this.lastCode = loc.code; this.lastAt = now; onLocScan(loc); return; }
     const fmtName = result && result.result && result.result.format && result.result.format.formatName;
     const code = normCode(text, fmtName);
     if (!code || code.length < 6) return;
@@ -1240,6 +1323,7 @@ $('#photoScan').onchange = async e => {
     await loadScript(LIB_SCANNER);
     const holder = document.createElement('div'); holder.id = 'reader-file'; holder.className = 'hidden'; document.body.appendChild(holder);
     const inst = new window.Html5Qrcode('reader-file', { verbose: false });
+    readSideways(inst);
     const r = await inst.scanFileV2(f, false);
     holder.remove();
     onScanCode(normCode(r.decodedText, r.result && r.result.format && r.result.format.formatName));
@@ -1281,6 +1365,55 @@ $('#manualForm').onsubmit=e=>{
 // Each line is an item, a pack (key: '1' for single ones, else the pack's name) and how many of that pack came in.
 // The list stays on the phone until Save, which logs every line as RECEIVED (offline too, through the queue).
 const saveRcv = () => save(LS.rcv, S.rcv);
+// v2.4.6 delivery session: everything received in one delivery (quick receives and saved lists), each line marked
+// "waiting to sync" until the sheet has it, then "saved"; short lines from a checked order are listed as still to
+// come. A new session starts after 3 quiet hours or with "Done".
+const LS_DELIVERY = STORAGE_PREFIX + 'delivery';
+S.delivery = load(LS_DELIVERY, null);
+function deliveryAdd(op, it, what, extra = {}) {
+  const now = Date.now();
+  if (!S.delivery || S.delivery.owner !== S.me || now - S.delivery.last > 3 * 3600000) S.delivery = { owner: S.me, start: now, last: now, lines: [], short: [] };
+  S.delivery.last = now;
+  S.delivery.lines.push(Object.assign({ opId: op.opId, id: it.id, name: it.name, qty: op.qty, unit: unitWord(it), what, at: now, put: putAwayText(it, op.qty) }, extra));
+  save(LS_DELIVERY, S.delivery);
+}
+function deliveryStatus(l) {
+  if (S.queue.some(o => o.opId === l.opId)) return 'wait';
+  const failed = JSON.parse(localStorage.getItem(STORAGE_PREFIX + 'failed') || '[]');
+  return failed.some(f => f.operation && f.operation.opId === l.opId) ? 'bad' : 'ok';
+}
+function renderDelivery() {
+  const host = $('#rcvSession'); if (!host) return;
+  const d = S.delivery;
+  if (!d || d.owner !== S.me || !d.lines.length || Date.now() - d.last > 3 * 3600000) { host.innerHTML = ''; return; }
+  const st = d.lines.map(deliveryStatus), wait = st.filter(x => x === 'wait').length, bad = st.filter(x => x === 'bad').length;
+  host.innerHTML = `<div class="card" style="margin-top:12px"><div class="row"><b class="grow">This delivery · ${d.lines.length} line${d.lines.length === 1 ? '' : 's'}</b><span class="tag ${bad ? 'warn' : wait ? '' : 'ok'}">${bad ? bad + ' not saved' : wait ? wait + ' waiting to sync' : 'All saved ✓'}</span></div>
+    <div class="grid2" style="margin-top:8px"><button class="btn small" type="button" id="dlvShow">Summary</button><button class="btn small ghost" type="button" id="dlvDone">Done</button></div></div>`;
+  $('#dlvShow', host).onclick = deliverySheet;
+  $('#dlvDone', host).onclick = () => { if (wait && !confirm(`${wait} line${wait > 1 ? 's are' : ' is'} still waiting to sync. They stay queued and sync on their own. Close the summary?`)) return; S.delivery = null; localStorage.removeItem(LS_DELIVERY); renderDelivery(); };
+}
+function deliverySheet() {
+  const sh = openSheet('Delivery summary', '');
+  const draw = () => {
+    const d = S.delivery; if (!d) { sh.close(); return; }
+    const W = { wait: ['Waiting to sync', ''], ok: ['Saved ✓', 'ok'], bad: ['Not saved', 'warn'] };
+    const tot = {}; d.lines.forEach(l => { tot[l.id] = round2((tot[l.id] || 0) + l.qty); });
+    sh.body.innerHTML = `<p class="hint">Started ${esc(new Date(d.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}. "Waiting to sync" is kept on this phone and goes to the sheet as soon as there's signal; "Saved" is on the sheet.</p>
+      <div class="list">${d.lines.map(l => { const s = deliveryStatus(l); return `<div class="li"><div class="grow"><div class="nm">${esc(l.name)}</div><div class="sub">${esc(l.what)}${l.put ? ' · ' + esc(l.put) : ''}</div></div><span class="tag ${W[s][1]}">${W[s][0]}</span></div>`; }).join('')}</div>
+      ${(d.short || []).length ? `<h3>Still to come (short)</h3><div class="list">${d.short.map(x => `<div class="li"><div class="grow"><div class="nm">${esc(x.name)}</div><div class="sub">Ordered ${fmt(x.ordered)}, got ${fmt(x.got)}${x.vendor ? ' · ' + esc(x.vendor) : ''}</div></div></div>`).join('')}</div>` : ''}
+      <div class="small-note">Totals: ${Object.keys(tot).map(id => `${esc((itemById(id) || {}).name || '')} +${fmt(tot[id])}`).join(' · ')}</div>
+      <button class="btn block" type="button" id="dlvSync" style="margin-top:10px" ${S.queue.length ? '' : 'disabled'}>Sync now</button>`;
+    $('#dlvSync', sh.body).onclick = async () => { await flush(); draw(); };
+  };
+  sh.redraw = draw;
+  draw();
+}
+// v2.4.6 duplicate protection: the same item and amount received on this phone in the last 10 minutes asks first
+// (a barcode scanned twice, or a list saved twice).
+function recentSame(it, qty) {
+  const d = S.delivery; if (!d || d.owner !== S.me) return null;
+  return d.lines.slice().reverse().find(l => l.id === it.id && round2(l.qty) === round2(qty) && Date.now() - l.at < 10 * 60000) || null;
+}
 function rcvAdd(it, key, n = 1) {
   if (!isMine(it)) { toast(`${it.name} is a ${AREAS[areaOf(it)].toLowerCase()} item`, { bad: true }); return null; }
   let l = S.rcv.lines.find(x => x.id === it.id && x.pack === key);
@@ -1299,9 +1432,12 @@ function quickReceive(it,key){
   quickReceiving=true;Cam.pause();const epoch=loginEpoch;
   const sh=openSheet('Quick receive',`<form><h3>${esc(it.name)}</h3><label class="f">Package</label><select class="t" id="quickPack">${packList(it).map(p=>`<option value="${esc(p.key)}" ${p.key===key?'selected':''}>${esc(packLabel(p))}</option>`).join('')}</select><label class="f">Quantity received</label><input class="t" id="quickQty" type="number" inputmode="decimal" min="0.01" step="any" value="1" required><p id="quickTotal"></p><button class="btn good block" type="submit">Receive &amp; scan next</button></form>`,{onClose:()=>{quickReceiving=false;if(epoch===loginEpoch)Cam.resume();}});
   const pack=$('#quickPack',sh.body),qty=$('#quickQty',sh.body),form=$('form',sh.body);let submitted=false;
-  const draw=()=>{{const t=round2(Number(qty.value)*packByKey(it,pack.value).qty);$('#quickTotal',sh.body).textContent=fmt(t)+' '+plural(t,unitWord(it))+' total';}};pack.onchange=qty.oninput=draw;draw();qty.select();
-  form.onsubmit=e=>{e.preventDefault();if(submitted||epoch!==loginEpoch||!sessionToken)return;const n=Number(qty.value),live=itemById(it.id),p=live&&packList(live).find(x=>x.key===pack.value);if(!p||!Number.isFinite(n)||n<=0||!Number.isFinite(n*p.qty)||round2(n*p.qty)<=0)return toast('Enter a valid quantity',{bad:true});submitted=true;$('button',form).disabled=true;
-    if(S.rcv.vendor||S.rcv.lines.length){rcvAdd(live,p.key,n);toast('Added to delivery list — save list when finished');}else{stockChange(live,'add',round2(n*p.qty),'Received '+fmt(n)+' '+packLabel(p,n));toast('Receipt queued for sync');}sh.close();};
+  const draw=()=>{{const t=round2(Number(qty.value)*packByKey(it,pack.value).qty),pa=putAwayText(itemById(it.id)||it,t);$('#quickTotal',sh.body).innerHTML=esc(fmt(t)+' '+plural(t,unitWord(it))+' total')+(pa?`<div class="banner info" style="margin-top:8px">${icon('pin')}<span>${esc(pa)}</span></div>`:'');}};pack.onchange=qty.oninput=draw;draw();qty.select();
+  form.onsubmit=e=>{e.preventDefault();if(submitted||epoch!==loginEpoch||!sessionToken)return;const n=Number(qty.value),live=itemById(it.id),p=live&&packList(live).find(x=>x.key===pack.value);if(!p||!Number.isFinite(n)||n<=0||!Number.isFinite(n*p.qty)||round2(n*p.qty)<=0)return toast('Enter a valid quantity',{bad:true});
+    const twin=!(S.rcv.vendor||S.rcv.lines.length)&&recentSame(live,round2(n*p.qty));if(twin&&!confirm(`${live.name}: ${twin.what} was received ${Math.max(1,Math.round((Date.now()-twin.at)/60000))} min ago. Receive it again?`))return;
+    submitted=true;$('button',form).disabled=true;
+    const units=round2(n*p.qty),over=overMax(live,units),codes=itemLocs(live);if(codes.length)S.lastPut={id:live.id,codes,at:Date.now()};
+    if(S.rcv.vendor||S.rcv.lines.length){rcvAdd(live,p.key,n);toast('Added to delivery list — save list when finished');}else{const what=fmt(n)+' '+packLabel(p,n),op=stockChange(live,'add',units,'Received '+what);deliveryAdd(op,live,what);renderDelivery();toast('Received · waiting to sync',{action:'Undo',onAction:()=>undoRecent(op.opId)});}sh.close();if(over)setTimeout(()=>maxPrompt(live,over),0);};
 }
 function onScanCode(code){
   if(quickReceiving||sheets.length||!sessionToken)return;
@@ -1314,6 +1450,8 @@ function onScanCode(code){
 }
 const rcvUnits = l => { const it = itemById(l.id); return it ? round2(l.n * packByKey(it, l.pack).qty) : 0; };
 function renderRcv() {
+  renderDelivery();
+  if (sheets.length && sheets[sheets.length - 1].redraw) sheets[sheets.length - 1].redraw();
   const host = $('#rcvLines'); if (!host) return;
   S.rcv.lines = S.rcv.lines.filter(l => itemById(l.id));
   const lines = S.rcv.lines;
@@ -1333,6 +1471,7 @@ function renderRcv() {
           <div class="stepper"><button type="button" data-rs="${i}" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="decimal" min="0" step="any" data-rn="${i}" value="${esc(l.n)}" aria-label="How many"><button type="button" data-rs="${i}" data-d="1" aria-label="One more">+</button></div>
           <select class="t" data-rp="${i}" aria-label="Counted in">${packList(it).map(x => `<option value="${esc(x.key)}" ${x.key === l.pack ? 'selected' : ''}>${esc(packLabel(x))}</option>`).join('')}</select>
         </div>
+        ${itemLocs(it).length ? `<div class="small-note" style="margin-top:4px">${icon('pin')} ${esc(putAwayText(it, lines.filter(x => x.id === it.id).reduce((s, x) => s + rcvUnits(x), 0)))}${overMax(it, lines.filter(x => x.id === it.id).reduce((s, x) => s + rcvUnits(x), 0)) ? ' · <b>over its max</b>' : ''}</div>` : ''}
         <div class="small-note" style="margin-top:4px">${p.single ? '' : `= ${fmt(u)} ${plural(u, unitWord(it))} · `}on hand after: ${fmt(after(it))}${ordered !== null ? ` · <b>ordered ${fmt(ordered)}</b>${off ? ' (doesn’t match)' : ' ✓'}` : checking ? ' · not on the order' : ''}</div>
       </div>`;
     }).join('') +
@@ -1349,21 +1488,34 @@ function renderRcv() {
     if (!confirm('Clear this list? Nothing on it has been saved.')) return;
     S.rcv = { lines: [], vendor: '' }; saveRcv(); renderRcv();
   };
-  $('#rcvSave', host).onclick = () => {
+  $('#rcvSave', host).onclick = e => {
+    const btn = e.currentTarget; if (btn.disabled) return;
     const todo = lines.filter(l => l.n > 0);
     if (!todo.length) return toast('Every line is 0', { bad: true });
     const missing = lines.filter(l => l.ordered && !l.n).map(l => itemById(l.id).name);
     if (missing.length && !confirm(`Nothing came in for: ${missing.join(', ')}. Save the rest?`)) return;
+    // The same list saved twice (a double tap, or saved again after a reload): ask.
+    const sig = JSON.stringify(todo.map(l => [l.id, l.pack, l.n]));
+    const last = load(STORAGE_PREFIX + 'lastRcvSave', null);
+    if (last && last.sig === sig && last.owner === S.me && Date.now() - last.at < 30 * 60000 && !confirm('This same list was saved a few minutes ago. Save it again (add it twice)?')) return;
+    btn.disabled = true;
+    save(STORAGE_PREFIX + 'lastRcvSave', { sig, at: Date.now(), owner: S.me });
     let total = 0;
+    const vendor = S.rcv.vendor;
     todo.forEach(l => {
       const it = itemById(l.id), p = packByKey(it, l.pack), u = rcvUnits(l);
       total += u;
       const what = p.single ? `${fmt(l.n)} ${plural(l.n, p.name)}` : `${fmt(l.n)} ${packLabel(p, l.n)}`;
       const vs = l.ordered !== undefined && round2(l.n) !== l.ordered ? ` (ordered ${fmt(l.ordered)})` : '';
-      stockChange(it, 'add', u, `Received ${what}${S.rcv.vendor ? ' from ' + S.rcv.vendor : ''}${vs}`);
+      const op = stockChange(it, 'add', u, `Received ${what}${vendor ? ' from ' + vendor : ''}${vs}`);
+      deliveryAdd(op, it, what + vs);
     });
+    // Partial delivery: what was ordered and didn't all come is listed as still to come.
+    const short = lines.filter(l => l.ordered !== undefined && round2(l.n) < l.ordered).map(l => ({ id: l.id, name: itemById(l.id).name, ordered: l.ordered, got: round2(l.n), vendor }));
+    if (short.length && S.delivery) { S.delivery.short = [...(S.delivery.short || []), ...short]; save(LS_DELIVERY, S.delivery); }
     S.rcv = { lines: [], vendor: '' }; saveRcv(); renderRcv();
-    toast(`Saved · ${todo.length === 1 ? '1 item' : todo.length + ' items'}, +${fmt(round2(total))} on hand`);
+    toast(`Saved · ${todo.length === 1 ? '1 item' : todo.length + ' items'}, +${fmt(round2(total))} on hand${short.length ? ` · ${short.length} short` : ''}`);
+    deliverySheet();
   };
 }
 $('#rcvPick').onclick = async () => {
@@ -1412,6 +1564,7 @@ function itemSheet(item, ctx = {}) {
       <div class="small-note" style="margin:-6px 0 10px">${esc([live.category, live.unit].filter(Boolean).join(' · '))}${live.upc ? ' · UPC ' + esc(live.upc) : ''}${live.spot ? ' · ' + esc(spotWords(live)) : ''}${live.type === 'supply' ? ' · <span class="tag warn">SUPPLY</span>' : ''}</div>
       <p class="small-note">Last counted: ${live.lastCounted ? esc(new Date(live.lastCounted).toLocaleDateString()) : "Never counted"}</p>
       ${live.spotPars && Object.keys(live.spotPars).length ? `<p class="small-note" style="margin-top:-6px">Par by spot: ${Object.entries(live.spotPars).map(([sp, n]) => esc(sp) + ' ' + fmt(n)).join(' · ')}</p>` : ''}
+      ${itemLocs(live).length ? `<p class="small-note" style="margin-top:-6px">${icon('pin')} Put away: ${itemLocs(live).map((c, i) => `<b>${esc(c)}</b>${i ? '' : ' (primary)'}${(S.ilocs[live.id].max || {})[c] ? ' max ' + fmt(S.ilocs[live.id].max[c]) : ''}${behindOf(live, c) ? ' ' + esc(behindOf(live, c)) : ''}`).join(', then ')}</p>` : ''}
       ${incomingMarkup(live)}
       ${packs.length > 1 ? `<div class="small-note" style="margin:-4px 0 10px">Comes in ${packs.slice(1).map(p => `${esc(p.name.toLowerCase())} of ${fmt(p.qty)}${p.buy ? ' (bought by)' : ''}`).join(' · ')}</div>` : ''}
       ${pricesOf(live).length ? `<div class="small-note" style="margin:-4px 0 10px">Buy from: ${pricesOf(live).map((p, i) => `${i ? '' : '<b>'}${esc(p.vendor)}${p.price !== '' ? ' $' + (Number(p.price) * (bp ? bp.qty : 1)).toFixed(2) + (bp ? '/' + esc(bp.name.toLowerCase()) : '') : ''}${i ? '' : '</b>'}`).join(' · ')}</div>` : ''}
@@ -1423,6 +1576,9 @@ function itemSheet(item, ctx = {}) {
         ${box ? '' : `<div><small>To order</small><b style="color:${isLow(live) ? 'var(--accent)' : 'inherit'}">${isLow(live) ? fmt(orderN(live)) : '0'}</b>${isLow(live) ? ` <span class="small-note">${esc(packLabel(orderPackOf(live), orderN(live)).replace(/ of \d.*$/, ''))}</span>` : ''}</div>`}
       </div>
       ${!box && inPacks(live, live.onHand).includes('(') ? `<div class="small-note" style="margin-top:6px">On hand: ${esc(inPacks(live, live.onHand))}</div>` : ''}
+      ${isMade(live) && S.useBy && S.useBy[live.id] && num(live.onHand) > 0 ? `<div class="banner ${S.useBy[live.id].date < today() ? 'bad' : 'warn'}" style="margin-top:10px">${icon('alert')}<span>Use by <b>${esc(niceDay(S.useBy[live.id].date))}</b>${S.useBy[live.id].night ? ' · from ' + esc(S.useBy[live.id].night) : ''}</span></div>` : ''}
+      ${mine && isMade(live) ? `<button class="btn primary block" type="button" data-act="leftovers" style="margin-top:12px">${icon('plus')}<span>Add leftovers</span></button>
+        <p class="small-note">Portions left from a food night. SkyTab sales take them off as they sell.</p>` : ''}
       ${mine && box ? `<button class="btn primary block" type="button" data-act="swap" style="margin-top:12px">${word === 'keg' ? 'Keg changed (tapped a full one)' : 'Box changed (hooked up a full one)'}</button>
         <p class="small-note">Tap this when the open ${word} runs out and you put on a new one.</p>` : ''}
       <p class="small-note" style="margin-top:10px">To change how many we have, use <b>Count</b> or <b>Receive</b>.</p>
@@ -1443,6 +1599,7 @@ function itemSheet(item, ctx = {}) {
       if (act === 'hist') return historySheet(live);
       if (act === 'edit') return editSheet(live, { onSaved: () => draw() });
       if (act === 'takeout') return takeOutSheet(live);
+      if (act === 'leftovers') return leftoversSheet(live, () => draw());
       if (act === 'swap') {
         if (!confirm(`Put on a full ${containerWord(live)} of ${live.name}? The open one is marked empty.`)) return;
         const op = stockChange(live, 'swap', 0, '');
@@ -1468,6 +1625,83 @@ function itemSheet(item, ctx = {}) {
   };
   draw();
   return sh;
+}
+
+// v2.4.6 Add leftovers (Made here items): how many portions, from which food night, and an optional use-by date.
+// It goes through the change queue like Receive, so it works offline.
+const today = () => localDay(new Date());
+const niceDay = ymd => { const d = dayOf(ymd); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+function leftoversSheet(it, done) {
+  const nights = load(STORAGE_PREFIX + 'nights', []);
+  const sh = openSheet('Add leftovers · ' + it.name, `
+    <form autocomplete="off">
+      <label class="f">How many ${esc(plural(2, unitWord(it)))}</label>
+      <div class="stepper big"><button type="button" data-d="-1" aria-label="Less">−</button><input class="t" name="q" type="number" inputmode="decimal" min="0" step="any" required><button type="button" data-d="1" aria-label="More">+</button></div>
+      <label class="f" style="margin-top:12px">From which food night</label>
+      <input class="t" name="night" list="nightList" placeholder="e.g. Wing night" value="${esc(nights[0] || '')}"><datalist id="nightList">${nights.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <label class="f" style="margin-top:12px">Use by <small>(optional)</small></label>
+      <input class="t" name="useBy" type="date" value="${addDays(today(), 3)}">
+      <div class="small-note">Managers see a reminder on Home when it's close.</div>
+      <button class="btn primary block" type="submit" style="margin-top:14px">${icon('check')}<span>Add them</span></button>
+    </form>`);
+  const f = $('form', sh.body);
+  $$('[data-d]', f).forEach(b => b.onclick = () => { f.q.value = Math.max(0, (num(f.q.value) || 0) + Number(b.dataset.d)); });
+  setTimeout(() => f.q.focus(), 50);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const q = num(f.q.value), night = f.night.value.trim(), useBy = f.useBy.value;
+    if (!(q > 0)) return toast('How many portions?', { bad: true });
+    if (night) save(STORAGE_PREFIX + 'nights', [night, ...nights.filter(n => norm(n) !== norm(night))].slice(0, 8));
+    const live = itemById(it.id) || it;
+    const op = stockChange(live, 'add', q, '', { leftovers: true, night, useBy });
+    if (useBy) { S.useBy = S.useBy || {}; const cur = S.useBy[live.id]; if (!cur || useBy < cur.date) S.useBy[live.id] = { date: useBy, night, qty: q }; }
+    sh.close();
+    toast(`${live.name}: +${fmt(q)} → ${fmt(live.onHand)} on hand`, { action: 'Undo', onAction: () => undoRecent(op.opId) });
+    if (done) done();
+  };
+}
+
+// v2.4.6 Switch to whole package (admins): preview from the server first, then convert.
+async function toPackageSheet(it, done) {
+  const packs = packsRaw(it).filter(p => num(p.qty) > 1);
+  if (!packs.length) return toast('Add the package it comes in first', { bad: true });
+  let pick = (packs.find(p => p.buy) || packs[packs.length - 1]).name;
+  const sh = openSheet('Switch to whole package', '<div class="empty"><span class="spin"></span></div>');
+  const money = v => v === '' || v === null || v === undefined ? '—' : '$' + Number(v).toFixed(2);
+  const draw = async () => {
+    sh.body.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+    let r; try { r = await api('convertPackage', { id: it.id, pack: pick }); } catch (e) { r = { ok: false, error: e.message }; }
+    if (!r.ok) { sh.body.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    const b = r.before, a = r.after, U = a.unit;
+    const line = (l, x, y) => `<div class="li"><div class="grow"><div class="nm">${l}</div><div class="sub">${x} → <b>${y}</b></div></div></div>`;
+    sh.body.innerHTML = `
+      <p class="hint">${esc(it.name)} becomes a package item: the ${esc(pick.toLowerCase())} of ${fmt(r.size)} is the unit. Nothing is lost: every number is divided or multiplied by ${fmt(r.size)}.</p>
+      ${packs.length > 1 ? `<div class="seg wrap" style="margin-bottom:10px">${packs.map(p => `<button type="button" class="${p.name === pick ? 'on' : ''}" data-pk="${esc(p.name)}">${esc(p.name)} (${fmt(p.qty)})</button>`).join('')}</div>` : ''}
+      <div class="list">
+        ${line('Counted as', esc(b.unit || 'unit'), esc(U))}
+        ${line('On hand', `${fmt(b.onHand)} ${esc(plural(2, b.unit || 'unit'))}`, `${fmt(a.onHand)} ${esc(plural(2, U))}`)}
+        ${line('Par', fmt(b.par), fmt(a.par))}
+        ${Object.keys(a.spotPars || {}).length ? line('Par by spot', Object.entries(b.spotPars).map(([k, v]) => esc(k) + ' ' + fmt(v)).join(', '), Object.entries(a.spotPars).map(([k, v]) => esc(k) + ' ' + fmt(v)).join(', ')) : ''}
+        ${line('Barcode', esc(b.upc || 'none'), esc(a.upc || 'none (scan it on the item later)'))}
+        ${line('SkyTab sales per unit', fmt(b.poursPerUnit), fmt(a.poursPerUnit))}
+        ${line('Cost', money(b.cost), money(a.cost))}
+        ${a.prices.length ? line('Vendor prices', b.prices.map(p => esc(p.vendor) + ' ' + money(p.price)).join(', '), a.prices.map(p => esc(p.vendor) + ' ' + money(p.price)).join(', ')) : ''}
+        ${line('Packs', esc((b.packs || []).map(p => p.name + ' ' + p.qty).join(', ') || 'none'), esc(a.packs.map(p => p.name + ' ' + p.qty).join(', ') || 'none'))}
+      </div>
+      <button class="btn primary block" type="button" id="pkGo" style="margin-top:14px">${icon('check')}<span>Switch it</span></button>`;
+    $$('[data-pk]', sh.body).forEach(x => x.onclick = () => { pick = x.dataset.pk; draw(); });
+    $('#pkGo', sh.body).onclick = async e => {
+      const btn = e.target.closest('button'); btn.disabled = true;
+      let res; try { res = await api('convertPackage', { id: it.id, pack: pick, apply: true }); } catch (er) { res = { ok: false, error: er.message }; }
+      if (!res.ok) { btn.disabled = false; return toast(res.error, { bad: true }); }
+      upsertLocal(res.item);
+      if (res.prices) { if (res.prices.length) S.prices[res.item.id] = res.prices; else delete S.prices[res.item.id]; }
+      sheets.slice().forEach(x => x.close());
+      toast(`${res.item.name} is now counted by the ${res.item.unit}`); renderAll();
+      if (done) done(res.item);
+    };
+  };
+  draw();
 }
 
 // Take out (broken, spilled, comped): managers, from the item page.
@@ -1602,15 +1836,18 @@ function renderItemForm(host, it, opts) {
         <div class="tiles ${opts.isNew ? '' : 'collapsed'}" id="packTiles">
           <button type="button" class="tile" data-pk-preset="none" ${mgr ? '' : 'disabled'}>${icon('bottle')}<span>One at a time</span></button>
           ${PACK_PRESETS.map(([l], i) => `<button type="button" class="tile" data-pk-preset="${i}" ${mgr ? '' : 'disabled'}>${icon(/^6/.test(l) ? 'six' : /^4/.test(l) ? 'four' : /^12/.test(l) ? 'twelve' : 'box')}<span>${esc(l)}</span></button>`).join('')}
-          ${mgr ? '<button type="button" class="tile" data-pk-add>' + icon('plus') + '<span>Other pack</span></button><button type="button" class="tile tile-change" data-expand>' + icon('edit') + '<span>Change</span></button>' : ''}
+          ${mgr ? '<button type="button" class="tile" data-pk-add>' + icon('plus') + '<span>Other pack</span></button>' : ''}
+          ${mgr && (opts.isNew || boss) ? `<button type="button" class="tile" data-kind-pick="package">${icon('box')}<span>Only as a package</span></button><button type="button" class="tile" data-kind-pick="made">${icon('recipe')}<span>Made here (leftovers)</span></button>` : ''}
+          ${mgr ? '<button type="button" class="tile tile-change" data-expand>' + icon('edit') + '<span>Change</span></button>' : ''}
         </div>
+        <div class="small-note hidden" id="kindNote"></div>
         <details id="pkMore" ${opts.isNew ? '' : 'open'}><summary>Packs and their barcodes</summary>
           <div id="pkRows"></div>
           <div class="row" style="margin-top:8px"><label class="f grow" style="margin:0">Usually bought by the</label><select class="t" name="buyPack" style="width:auto;max-width:58%" ${mgr ? '' : 'disabled'}></select></div>
           <div class="small-note">Scanning a pack's barcode adds the whole pack. On hand and par are in single ones; counts and deliveries can be typed in any pack, and the app does the math.</div>
         </details>
       </section>
-      <section class="step">
+      <section class="step" id="upcStep">
         <div class="step-h">${icon('barcode')}<span>Barcode</span></div>
         ${opts.isNew && opts.scannedCode ? `<div class="small-note" style="margin-bottom:6px">You scanned <b>${esc(opts.scannedCode)}</b>. It's on:</div><div class="seg wrap" id="scanOnSeg"></div><input type="hidden" name="scanOn" value="">` : ''}
         <div class="row"><input class="t grow" name="upc" inputmode="numeric" value="${esc(it.upc || '')}" placeholder="Barcode on a single one" aria-label="Barcode on a single one" ${ro} data-scan-target>
@@ -1635,9 +1872,11 @@ function renderItemForm(host, it, opts) {
         <div class="grid2">
           <div><label class="f">Counted as</label><input class="t" name="unit" list="unitList" value="${esc(it.unit || '')}" ${boss ? '' : 'readonly'} data-touch><datalist id="unitList">${UNITS.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
           ${boss ? `<div><label class="f">Kept as</label><select class="t" name="kind" data-touch>
-            <option value="" ${isContainer(it) ? '' : 'selected'}>Bottles or cans</option>
+            <option value="" ${it.kind ? '' : 'selected'}>Bottles or cans</option>
             <option value="keg" ${it.kind === 'keg' ? 'selected' : ''}>Keg (draft beer)</option>
-            <option value="box" ${it.kind === 'box' ? 'selected' : ''}>Syrup box (soda gun)</option></select></div>` : ''}
+            <option value="box" ${it.kind === 'box' ? 'selected' : ''}>Syrup box (soda gun)</option>
+            <option value="package" ${it.kind === 'package' ? 'selected' : ''}>Only as a package (no single)</option>
+            <option value="made" ${it.kind === 'made' ? 'selected' : ''}>Made here (leftovers)</option></select></div>` : ''}
         </div>
         ${boss ? `<div class="grid2" style="margin-top:12px">
           <div><label class="f">Type</label><select class="t" name="type" data-touch><option value="sold" ${it.type === 'supply' ? '' : 'selected'}>Sold</option><option value="supply" ${it.type === 'supply' ? 'selected' : ''}>Supply (count only)</option></select></div>
@@ -1649,11 +1888,11 @@ function renderItemForm(host, it, opts) {
           <div class="small-note">Tap every spot it's kept in. On hand is the total of all of them, and a count asks for each spot.</div>
           ${boss ? '<div id="spotParBox"></div>' : ''}</div>
         ${boss ? `
-        <div class="field"><label class="f" id="vpHead">${icon('dollar')} Vendors and their price</label>
+        <div class="field" id="vpField"><label class="f" id="vpHead">${icon('dollar')} Vendors and their price</label>
           <div id="vpRows"></div>
           ${S.vendors.length ? '<button class="btn small" type="button" id="vpAdd" style="margin-top:6px">+ Vendor price</button>' : '<div class="small-note">Add vendors first under More → Vendors.</div>'}
           <div class="small-note">Type the price on the invoice, for the pack it's bought in. The order list puts this item under the cheapest vendor, and Cost follows the lowest price.</div></div>
-        <div class="field"><label class="f">Cost per ${esc(it.unit || 'unit')} ($)</label><input class="t" name="cost" type="number" inputmode="decimal" step="0.01" value="${esc(it.cost ?? '')}"></div>
+        <div class="field" id="costField"><label class="f">Cost per ${esc(it.unit || 'unit')} ($)</label><input class="t" name="cost" type="number" inputmode="decimal" step="0.01" value="${esc(it.cost ?? '')}"></div>
         ${skyOn ? `<div class="field"><label class="f">${icon('receipt')} SkyTab items that use this</label>
           <div class="chips wrap" id="posChips"></div>
           <div class="row"><input class="t grow" id="posAdd" placeholder="Add a SkyTab name" list="skyNames" aria-label="Add a SkyTab name"><button class="btn small" type="button" id="posAddBtn">Add</button></div>
@@ -1665,6 +1904,11 @@ function renderItemForm(host, it, opts) {
           <select class="t" name="pourPreset" data-touch>${POUR_PRESETS.map(([l, v]) => `<option value="${v}" ${v === pours ? 'selected' : ''}>${esc(l)} (${v})</option>`).join('')}<option value="custom" ${POUR_PRESETS.some(p => p[1] === pours) ? '' : 'selected'}>Custom…</option></select>
           <input class="t ${POUR_PRESETS.some(p => p[1] === pours) ? 'hidden' : ''}" name="poursPerUnit" type="number" inputmode="decimal" step="any" value="${pours}" style="margin-top:8px">
           <div class="small-note">How many SkyTab sales use up one. A 750 mL bottle pours about 16 shots. A keg: ½ bbl 124 pints, ¼ bbl 62, ⅙ bbl 41. A syrup box: drinks per box (on its label). Pitchers and mixed drinks: use a drink recipe.</div></div>` : ''}` : ''}
+        ${boss && S.locations.length ? `<div class="field"><label class="f">${icon('pin')} Put away on (location codes)</label><div id="locRows"></div>
+          <div class="small-note">The first is where it goes; the rest are overflow, filled in this order. A max per location makes receiving ask when a shelf would be too full.</div></div>` : ''}
+        ${boss && !opts.isNew ? `<div class="field"><button class="btn ghost block" type="button" id="rmItem">${icon('trash')}<span>Remove item…</span></button></div>` : ''}
+        ${boss && !opts.isNew && !it.kind && !isLiquor(it) && packsRaw(it).length ? `<div class="field"><button class="btn ghost block" type="button" id="toPkg">${icon('box')}<span>Switch to whole package…</span></button>
+          <div class="small-note">For something that only ever comes as a package (gloves by the case): the package becomes the unit, with a preview first.</div></div>` : ''}
       </details>`}
       <button class="btn primary block" type="submit" style="margin-top:16px">${icon('check')}<span>${opts.isNew ? (quick ? 'Add it' : 'Add item') : 'Save changes'}</span></button>
     </form>`;
@@ -1676,8 +1920,8 @@ function renderItemForm(host, it, opts) {
   const setIf = (n, v) => { if (f[n] && !touched.has(n) && v !== undefined) f[n].value = v; };
 
   // ---- packs: a row each (name, how many singles, barcode), and which one it's bought in
-  const pk = packsOf(it).map(p => ({ name: p.name, qty: p.qty, upc: p.upc || '' }));
-  let buy = (buyPack(it) || {}).name || '';
+  const pk = packsRaw(it).map(p => ({ name: p.name, qty: p.qty, upc: p.upc || '' }));
+  let buy = (packsRaw(it).find(p => p.buy) || {}).name || '';
   if (opts.isNew && opts.scanPack) pk.push({ name: opts.scanPack.name, qty: opts.scanPack.qty, upc: '' });
   let packsTouched = !opts.isNew || pk.length > 0;
   const unitNow = () => ((f.unit ? f.unit.value : (catDefaults(val('category')) || {}).unit || it.unit) || 'unit').trim();
@@ -1715,7 +1959,8 @@ function renderItemForm(host, it, opts) {
     }
     if (f.ohPack) { const was = f.ohPack.value; f.ohPack.innerHTML = opt('1', `single ${plural(2, unitNow())}`, !was || was === '1') + named.map(p => opt(p.name, `${plural(2, p.name.toLowerCase())} of ${fmt(p.qty)}`, p.name === was)).join(''); ohSum(); }
     const pre = presetOf();
-    $$('[data-pk-preset]', f).forEach(b => b.classList.toggle('on', b.dataset.pkPreset === pre && (packsTouched || pre !== 'none' || !!val('category'))));
+    const kOnly = typeof kindNow === 'function' && ['package', 'made'].includes(kindNow());
+    $$('[data-pk-preset]', f).forEach(b => b.classList.toggle('on', !kOnly && b.dataset.pkPreset === pre && (packsTouched || pre !== 'none' || !!val('category'))));
     if (vp) drawVp();
     moreSum();
   };
@@ -1727,7 +1972,7 @@ function renderItemForm(host, it, opts) {
     packsTouched = true;
     drawPk();
   };
-  $$('[data-pk-preset]', f).forEach(b => b.onclick = () => { if (!mgr) return; applyPreset(b.dataset.pkPreset); });
+  $$('[data-pk-preset]', f).forEach(b => b.onclick = () => { if (!mgr) return; if (kindNow() === 'package' || kindNow() === 'made') setKind(''); applyPreset(b.dataset.pkPreset); });
   const addBtn = $('[data-pk-add]', f);
   if (addBtn) addBtn.onclick = () => { pk.push({ name: '', qty: '', upc: '' }); packsTouched = true; $('#pkMore', f).open = true; drawPk(); const n = $(`[data-pn="${pk.length - 1}"]`, f); if (n) n.focus(); };
   if (f.buyPack) f.buyPack.onchange = () => { buy = f.buyPack.value; if (vp) drawVp(); moreSum(); };
@@ -1735,13 +1980,37 @@ function renderItemForm(host, it, opts) {
   // New item counted in packs: show what that comes to.
   function ohSum() { if (!f.ohPack) return; const p = pk.find(x => x.name === f.ohPack.value); $('#ohNote', f).textContent = p && num(p.qty) ? `= ${fmt(round2((num(f.onHand.value) || 0) * num(p.qty)))} ${plural(2, unitNow())}` : ''; }
   if (f.ohPack) f.onHand.addEventListener('input', ohSum), f.ohPack.addEventListener('change', ohSum);
+  // v2.4.6: Kept as. "Only as a package" makes the package the unit (no single, no packs below it); "Made here" has
+  // no barcode, packs, vendor or cost, and its on hand is portions. Bartenders can pick these on a new item too.
+  let kindPick = it.kind === 'package' || it.kind === 'made' ? it.kind : '';
+  const kindNow = () => (f.kind ? f.kind.value : kindPick);
+  const setKind = k => {
+    if (f.kind) f.kind.value = k; kindPick = k;
+    if (k === 'package' || k === 'made') { pk.length = 0; buy = ''; packsTouched = true; drawPk(); }
+    const U = f.unit; const plain = !U || ['bottle', 'each', 'can', 'unit', ''].includes(U.value.trim().toLowerCase());
+    if (k === 'package' && U && plain) U.value = 'case';
+    if (k === 'made' && U && (plain || U.value === 'case')) U.value = 'portion';
+    kindChanged();
+  };
+  $$('[data-kind-pick]', f).forEach(b => b.onclick = () => setKind(kindNow() === b.dataset.kindPick ? '' : b.dataset.kindPick));
   // Kegs and syrup boxes: on hand is typed as full ones plus how much is left in the open one.
   const kindChanged = () => {
-    const box = !!(f.kind && f.kind.value);
+    const kn = kindNow(), box = kn === 'keg' || kn === 'box';
+    $$('[data-kind-pick]', f).forEach(b => b.classList.toggle('on', b.dataset.kindPick === kn));
+    const made = kn === 'made';
+    ['#upcStep', '#vpField', '#costField'].forEach(sel => { const el = $(sel, f); if (el) el.classList.toggle('hidden', made); });
+    const pm = $('#pkMore', f); if (pm) pm.classList.toggle('hidden', made || kn === 'package');
+    const kNote = $('#kindNote', f);
+    kNote.classList.toggle('hidden', !(made || kn === 'package'));
+    kNote.textContent = made ? 'Made here: no barcode, vendor or cost, and never on the order list. On hand is portions: add them with "Add leftovers" on the item page.'
+      : kn === 'package' ? 'Only as a package: the package is the unit. Count, receive and labels go by the package; an open one can be counted as ¼ ½ ¾.' : '';
+    if (f.upc) f.upc.placeholder = kn === 'package' ? 'Barcode on the package' : 'Barcode on a single one';
+    const ohl = $('#ohPlain label', f); if (ohl && opts.isNew) ohl.textContent = made ? 'How many portions' : 'How many';
+    if (f.ohPack) f.ohPack.classList.toggle('hidden', made || kn === 'package');
     $('#ohPlain [name=onHand]', f).closest('div').classList.toggle('hidden', box && !!$('#ohBox', f));
     if ($('#ohBox', f)) $('#ohBox', f).classList.toggle('hidden', !box);
     if (box && f.full && f.full.value === '') f.full.value = String(Math.max((num(f.onHand.value) || 0) - 1, 0));
-    if (box && f.unit && ['bottle', 'each', ''].includes(f.unit.value)) f.unit.value = f.kind.value;
+    if (box && f.unit && ['bottle', 'each', ''].includes(f.unit.value)) f.unit.value = kn;
     moreSum();
   };
   if (f.kind) { f.kind.addEventListener('change', kindChanged); kindChanged(); }
@@ -1761,7 +2030,7 @@ function renderItemForm(host, it, opts) {
     const d = catDefaults(c);
     if (!d) return;
     setIf('unit', d.unit);
-    if (f.kind) { setIf('kind', d.kind || ''); kindChanged(); }
+    if (f.kind && !['package', 'made'].includes(f.kind.value)) { setIf('kind', d.kind || ''); kindChanged(); }
     if (d.supply) { setIf('type', 'supply'); if (f.notSky && !f.notSky.checked) f.notSky.checked = true; }
     else setIf('type', 'sold');
     if (d.area) setIf('area', d.area);
@@ -1828,7 +2097,7 @@ function renderItemForm(host, it, opts) {
     const bits = [];
     const sp = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick);
     if (sp.length) bits.push(sp.join(', '));
-    if (f.kind && f.kind.value) bits.push(f.kind.value === 'keg' ? 'keg' : 'syrup box');
+    const kw = { keg: 'keg', box: 'syrup box', package: 'whole package', made: 'made here' }[kindNow()]; if (kw) bits.push(kw);
     if (f.type && f.type.value === 'supply') bits.push('supply');
     if (vp && vp.length) bits.push(`${vp.length} vendor${vp.length > 1 ? 's' : ''}`);
     if (f.posNames && f.posNames.value.trim()) bits.push('SkyTab ✓');
@@ -1908,9 +2177,31 @@ function renderItemForm(host, it, opts) {
 
   // ---- barcode by camera, right in the form
   if ($('#upcCam', f)) $('#upcCam', f).onclick = () => scanInto(f.upc, $('#upcCamHost', f));
+  if ($('#toPkg', f)) $('#toPkg', f).onclick = () => toPackageSheet(it, saved => { if (opts.onSaved) opts.onSaved(saved); });
+  if ($('#rmItem', f)) $('#rmItem', f).onclick = () => removeItemSheet(it);
+  // ---- locations (v2.4.6): primary first, overflow in order, an optional max on each
+  const locWas = it.id && S.ilocs[it.id] ? S.ilocs[it.id] : { primary: '', overflow: [], max: {} };
+  const locPick = [locWas.primary, ...(locWas.overflow || [])].filter(c => c && locByCode(c)), locMax = Object.assign({}, locWas.max || {});
+  const drawLocs = () => {
+    const host = $('#locRows', f); if (!host) return;
+    const mySpots = $$('[data-spot-pick].on', f).map(b => norm(b.dataset.spotPick));
+    const free = S.locations.filter(l => !locPick.includes(l.code)).sort((a, b) => (mySpots.includes(norm(a.spot)) ? 0 : 1) - (mySpots.includes(norm(b.spot)) ? 0 : 1) || a.code.localeCompare(b.code));
+    host.innerHTML = locPick.map((c, i) => `<div class="pkrow"><span style="flex:1 1 140px"><small>${i ? 'Then' : 'First'}</small> <b>${esc(c)}</b> <small>${esc((locByCode(c) || {}).name || '')}</small></span>
+        <input class="t" type="number" min="0" step="any" data-lmax="${esc(c)}" value="${esc(locMax[c] ?? '')}" placeholder="max" aria-label="Max on ${esc(c)}" style="flex:0 0 80px">
+        <button class="mini" type="button" data-lup="${i}" ${i ? '' : 'disabled'} aria-label="Earlier">↑</button><button class="mini" type="button" data-lx="${i}" aria-label="Remove">×</button></div>`).join('')
+      + (free.length ? `<select class="t" id="locAdd" style="margin-top:6px"><option value="">＋ Add a location</option>${free.map(l => `<option value="${esc(l.code)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('')}</select>` : '');
+    $$('[data-lmax]', host).forEach(x => x.oninput = () => { const v = num(x.value); if (x.value === '' || v === null) delete locMax[x.dataset.lmax]; else locMax[x.dataset.lmax] = v; });
+    $$('[data-lup]', host).forEach(b => b.onclick = () => { const i = Number(b.dataset.lup); [locPick[i - 1], locPick[i]] = [locPick[i], locPick[i - 1]]; drawLocs(); });
+    $$('[data-lx]', host).forEach(b => b.onclick = () => { locPick.splice(Number(b.dataset.lx), 1); drawLocs(); });
+    // A location is in a storage spot, so picking one also ticks that spot under "Kept where".
+    if ($('#locAdd', host)) $('#locAdd', host).onchange = e => { const c = e.target.value; if (!c) return; locPick.push(c); const l = locByCode(c), chip = l && $$('[data-spot-pick]', f).find(x => norm(x.dataset.spotPick) === norm(l.spot)); if (chip && !chip.classList.contains('on')) chip.click(); drawLocs(); };
+  };
+  drawLocs();
+  const locChanged = () => JSON.stringify([locPick, locPick.map(c => locMax[c] ?? null)]) !== JSON.stringify([[locWas.primary, ...(locWas.overflow || [])].filter(c => c && locByCode(c)), [locWas.primary, ...(locWas.overflow || [])].filter(c => c && locByCode(c)).map(c => (locWas.max || {})[c] ?? null)]);
 
   drawPk();
   drawPos();
+  kindChanged();
   if (opts.isNew && it.category) pickCat(it.category);
   if (vp) drawVp();
   moreSum();
@@ -1922,7 +2213,7 @@ function renderItemForm(host, it, opts) {
     const v = n => f[n] ? f[n].value : undefined;
     const patch = { name: v('name').trim(), category: v('category').trim() };
     if (f.unit) patch.unit = v('unit').trim();
-    else if (opts.isNew) patch.unit = (catDefaults(patch.category) || {}).unit || it.unit || 'each';
+    else if (opts.isNew) patch.unit = kindNow() === 'made' ? 'portion' : kindNow() === 'package' ? 'case' : (catDefaults(patch.category) || {}).unit || it.unit || 'each';
     if (f.par && boss) patch.par = v('par');
     if (!patch.name) { btn.disabled = false; return toast('Give it a name', { bad: true }); }
     const packs = pk.filter(p => p.name.trim() && num(p.qty)).map(p => ({ name: p.name.trim(), qty: num(p.qty), upc: normCode(p.upc), buy: p.name === buy }));
@@ -1939,6 +2230,7 @@ function renderItemForm(host, it, opts) {
       const inP = packs.find(x => f.ohPack && x.name === f.ohPack.value);
       patch.onHand = round2(n * (inP ? inP.qty : 1));
       if (!boss) {
+        if (kindPick) patch.kind = kindPick;
         patch.type = f.notSky && f.notSky.checked ? 'supply' : 'sold';
         if (skyPicked) patch.posNames = skyPicked;
         const d = catDefaults(patch.category);
@@ -1965,23 +2257,29 @@ function renderItemForm(host, it, opts) {
       }
       if (POST.skytab) { patch.posNames = v('posNames'); patch.poursPerUnit = v('poursPerUnit'); }
       Object.assign(patch, { type: v('type'), area: v('area'), kind: v('kind') });
-      if (patch.kind) {
+      if (patch.kind === 'keg' || patch.kind === 'box') {
         const left = Math.min(Math.max(num(v('pct')) ?? 100, 0), 100) / 100;
         patch.openLeft = left;
         patch.onHand = round2((num(v('full')) || 0) + left);
       }
       if (!opts.isNew) patch.reviewed = true;
     }
+    if (kindNow() === 'made') { patch.upc = ''; patch.packs = []; if (boss) { patch.cost = ''; patch.prices = []; } }
+    if (kindNow() === 'package' && (boss || opts.isNew)) patch.packs = [];
     const saved = await saveItemRemote(patch);
     btn.disabled = false;
     if (saved && patch.reviewed && S.needs) { S.needs.delete(saved.id); renderAll(); }
-    if (saved && !boss && opts.isNew && S.needs) S.needs.add(saved.id);
+    if (saved && !boss && opts.isNew && S.needs && saved.kind !== 'made') S.needs.add(saved.id);
     if (saved && patch.prices) {
       S.prices[saved.id] = sortPrices(patch.prices);
       if (!patch.prices.length) delete S.prices[saved.id];
       localStorage.removeItem(LS.prices); renderAll();
     }
     if (saved) skyMenuAt = 0;
+    if (saved && $('#locRows', f) && locChanged()) {
+      try { const r = await api('saveItemLoc', { id: saved.id, primary: locPick[0] || '', overflow: locPick.slice(1), max: locMax }); if (!r.ok) throw new Error(r.error); applyLocInfo(r); }
+      catch (e) { toast('Saved, but not its locations: ' + e.message, { bad: true }); }
+    }
     if (saved && opts.onSaved) opts.onSaved(saved);
   };
 }
@@ -2141,8 +2439,8 @@ function renderDue() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-go-count]')) showView('count'); });
 
-function enterArea(name) { S.cArea = name; S.cEntries.last = name; saveCEntries(); $('#countCode').value = ''; $('#countMatches').replaceChildren(); renderCount(); window.scrollTo(0, 0); }
-function leaveArea() { Cam.stop(); S.cArea = null; renderCount(); window.scrollTo(0, 0); }
+function enterArea(name) { S.cArea = name; S.cLoc = null; S.cEntries.last = name; saveCEntries(); $('#countCode').value = ''; $('#countMatches').replaceChildren(); renderCount(); window.scrollTo(0, 0); }
+function leaveArea() { Cam.stop(); S.cArea = null; S.cLoc = null; renderCount(); window.scrollTo(0, 0); }
 $('#areaBack').onclick = leaveArea;
 
 function renderCount() {
@@ -2164,13 +2462,19 @@ function renderCount() {
     $$('#areaList [data-area]').forEach(b => b.onclick = () => enterArea(b.dataset.area));
     return;
   }
-  const a = areas.find(x => norm(x.name) === norm(S.cArea)) || { name: S.cArea, items: [] };
-  const left = a.items.filter(it => !countedIn(it, a.name, parts)).sort(byItemName);
-  const done = a.items.filter(it => countedIn(it, a.name, parts)).sort(byItemName);
-  $('#areaName').textContent = areaLabel(a.name);
+  const a0 = areas.find(x => norm(x.name) === norm(S.cArea)) || { name: S.cArea, items: [] };
+  // v2.4.6: a shelf label scanned narrows the list to that shelf; items are in shelf order, front to back.
+  const a = S.cLoc ? Object.assign({}, a0, { items: visibleItems().filter(it => itemLocs(it).includes(S.cLoc)) }) : a0;
+  const locHere = it => S.cLoc && itemLocs(it).includes(S.cLoc) ? S.cLoc : itemLocs(it).find(c => { const l = locByCode(c); return l && norm(l.spot) === norm(a.name); }) || '';
+  const locSort = (x, y) => { const cx = locHere(x), cy = locHere(y); if (cx !== cy) return !cx ? 1 : !cy ? -1 : cx.localeCompare(cy); if (cx) { const o = S.lorders[cx] || [], d = o.indexOf(x.id) - o.indexOf(y.id); if (d) return d; } return byItemName(x, y); };
+  const left = a.items.filter(it => !countedIn(it, a.name, parts)).sort(locSort);
+  const done = a.items.filter(it => countedIn(it, a.name, parts)).sort(locSort);
+  $('#areaName').textContent = areaLabel(a.name) + (S.cLoc ? ' · ' + S.cLoc : '');
   $('#areaProg').textContent = `${done.length} of ${a.items.length}`;
   $('#areaBar').style.width = (a.items.length ? Math.round(done.length / a.items.length * 100) : 0) + '%';
   $('#areaPhoto').innerHTML = a.name && S.photos[a.name] ? `<button class="plain" type="button" data-photo-open="${esc(a.name)}" aria-label="Bigger photo of ${esc(a.name)}" style="display:block;width:100%;margin-bottom:10px"><img class="spot-thumb" data-photo="${esc(a.name)}" alt="Photo of ${esc(a.name)}"></button>` : '';
+  if (S.cLoc) $('#areaPhoto').insertAdjacentHTML('afterbegin', `<div class="banner info" style="margin-bottom:10px">${icon('pin')}<span>${esc((locByCode(S.cLoc) || {}).name || S.cLoc)} <button class="linkish" type="button" id="cLocAll">Show all of ${esc(areaLabel(a.name))}</button></span></div>`);
+  if ($('#cLocAll')) $('#cLocAll').onclick = () => { S.cLoc = null; renderCount(); };
   fillPhotos($('#areaPhoto'));
   $$('[data-photo-open]', $('#areaPhoto')).forEach(b => b.onclick = () => spotPhotoSheet(b.dataset.photoOpen));
   const sp = canon => canon ? canon : '';
@@ -2179,7 +2483,7 @@ function renderCount() {
     const wait = waitingFor(it, parts);
     const sub = isDone
       ? [ent ? ent.text : 'counted today', wait.length ? `waiting for ${wait.join(', ')}` : ''].filter(Boolean).join(' · ')
-      : [multiSpot(it) ? `also in ${spotsOf(it).filter(s => norm(s) !== norm(a.name)).join(', ')}` : '', it.upc || packsOf(it).some(p => p.upc) ? '' : 'no barcode: tap to count'].filter(Boolean).join(' · ');
+      : [locHere(it) ? locHere(it) + (behindOf(it, locHere(it)) ? ' · ' + behindOf(it, locHere(it)) : '') : '', multiSpot(it) ? `also in ${spotsOf(it).filter(s => norm(s) !== norm(a.name)).join(', ')}` : '', it.upc || packsOf(it).some(p => p.upc) ? '' : 'no barcode: tap to count'].filter(Boolean).join(' · ');
     return `<button class="li" type="button" data-cid="${esc(it.id)}">${icon(isDone ? 'check' : catIcon(it.category), 'ic cat-ic')}<div class="grow"><div class="nm">${esc(it.name)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><span>${isDone ? 'Fix' : '›'}</span></button>`;
   };
   $('#leftHead').textContent = left.length ? `Left to count here (${left.length})` : 'Everything here is counted ✓';
@@ -2227,7 +2531,7 @@ function onCountCode(code) {
 function countSheet(item, area, startKey, scanned) {
   if (!item) return;
   const it = itemById(item.id) || item;
-  const sp = spotsOf(it), box = isContainer(it), pour = isPour(it);
+  const sp = spotsOf(it), box = isContainer(it), pour = isPour(it) || isPkg(it);
   let spot = canonSpot(it, area || '') || (sp.length === 1 ? sp[0] : sp.length ? null : '');
   const epoch = loginEpoch;
   Cam.pause();
@@ -2269,7 +2573,38 @@ function countSheet(item, area, startKey, scanned) {
     const t = total(), multi = !box && (Object.keys(e.k).some(k => k !== '1' && num(e.k[k])) || (pour && e.open.length));
     $('#cTotal', sh.body).innerHTML = box ? `${fmt(t)} full ${t === 1 ? containerWord(it) : containerWords(it)}` : `= ${fmt(t)} ${plural(t, unitWord(it))}${multi ? ` <small>(${esc(text())})</small>` : ''}`;
   };
+  // v2.4.6 open bottle check: full bottles sit in storage, so the fraction left of on hand (after sales) is what the
+  // open one should hold: Patrón 1.6 → "about 0.6 left?". One tap keeps it, instead of rounding to ½ or ¾.
+  const expOpen = (() => { if (!pour) return null; const f = Math.round(((num(it.onHand) || 0) % 1) * 10) / 10; return f >= 0.1 && f <= 0.9 ? f : null; })();
+  // v2.4.6 found in the wrong place: counting is by location, so an item scanned in a spot it isn't kept in asks
+  // first: move it here, keep both, or it goes back (counted toward its usual spot, with a note to move it back).
+  let away = !!(area && sp.length && !canonSpot(it, area) && !AREAS[area]), backNote = '';
+  const drawAway = () => {
+    const here = area, one = sp.length === 1;
+    sh.body.innerHTML = `
+      <div class="banner warn">${icon('pin')}<span>${esc(it.name)} is kept in <b>${esc(sp.join(', '))}</b>. Found it in ${esc(here)}?</span></div>
+      <div class="stack" style="margin-top:10px">
+        ${one ? `<button class="btn primary block" type="button" data-away="move">Move it here <small>(${esc(here)} becomes its spot)</small></button>`
+          : sp.map(x => `<button class="btn primary block" type="button" data-away="move" data-from="${esc(x)}">Move here from ${esc(x)}</button>`).join('')}
+        <button class="btn block" type="button" data-away="both">Keep both <small>(add ${esc(here)}, count what's here)</small></button>
+        <button class="btn ghost block" type="button" data-away="back">It goes back <small>(count it toward ${esc(one ? sp[0] : 'its spot')})</small></button>
+      </div>`;
+    $$('[data-away]', sh.body).forEach(b => b.onclick = async () => {
+      const how = b.dataset.away;
+      if (how === 'back') { away = false; spot = one ? sp[0] : null; backNote = ` (found in ${here}: move it back)`; return draw(); }
+      const next = how === 'both' ? [...sp, here] : one ? [here] : sp.map(x => x === b.dataset.from ? here : x);
+      b.disabled = true;
+      const saved = await saveItemRemote({ id: it.id, spot: next.filter((x, i, a) => a.findIndex(y => norm(y) === norm(x)) === i).join(SPOT_SEP) });
+      if (!saved || epoch !== loginEpoch) { b.disabled = false; return; }
+      Object.assign(it, saved);
+      sp.splice(0, sp.length, ...spotsOf(saved));
+      away = false; spot = canonSpot(saved, here) || here;
+      toast(how === 'both' ? `${it.name}: also kept in ${here} now` : `${it.name} is kept in ${spotWords(saved)} now`);
+      draw();
+    });
+  };
   const draw = () => {
+    if (away) return drawAway();
     const ks = keys(), more = !box && packList(it).length > ks.length;
     sh.body.innerHTML = `
       ${spot === null ? `<label class="f">Where are you counting it?</label><div class="seg wrap" style="margin-bottom:10px">${sp.map(s => `<button type="button" data-where="${esc(s)}">${esc(s)}</button>`).join('')}</div>`
@@ -2277,9 +2612,10 @@ function countSheet(item, area, startKey, scanned) {
       <div class="${spot === null ? 'hidden' : ''}">
         ${ks.map(k => `<div class="crow2"><span>${label(k)}</span><div class="stepper"><button type="button" data-d="-1" data-k="${esc(k)}" aria-label="Less">−</button><input type="number" inputmode="decimal" min="0" step="any" data-in="${esc(k)}" value="${e.k[k] === undefined ? '' : esc(e.k[k])}" placeholder="0" aria-label="${esc(label(k).replace(/<[^>]+>/g, ''))}"><button type="button" data-d="1" data-k="${esc(k)}" aria-label="More">+</button></div></div>`).join('')}
         ${more ? `<button class="linkish" type="button" id="cMore" style="margin-top:10px">＋ Add other size packs</button>` : ''}
-        ${pour ? `<div class="f" style="margin-top:12px">Open bottles: tap how full each one is</div>
+        ${pour ? `<div class="f" style="margin-top:12px">Open ${isPkg(it) ? esc(plural(2, unitWord(it))) : 'bottles'}: tap how full each one is</div>
+          ${expOpen !== null && !e.open.length ? `<button class="btn good block" type="button" data-open="${expOpen}" style="margin:6px 0 8px">${icon('check')}<span>Open one about ${fmt(expOpen)} left? <b>Yes, about right</b></span></button><div class="small-note" style="margin:-4px 0 6px">That's what the sheet expects after sales. If it looks off, tap ¼ ½ ¾ instead.</div>` : ''}
           <div class="open-taps">${[0.25, 0.5, 0.75].map(f => `<button class="btn" type="button" data-open="${f}">${FRAC[f]}</button>`).join('')}</div>
-          <div class="chips wrap" style="margin-top:8px">${e.open.map((f, i) => `<span class="chip on">${FRAC[f]} open <button class="chip-x" type="button" data-rmopen="${i}" aria-label="Remove">×</button></span>`).join('')}</div>` : ''}
+          <div class="chips wrap" style="margin-top:8px">${e.open.map((f, i) => `<span class="chip on">${fracWord(f)} open <button class="chip-x" type="button" data-rmopen="${i}" aria-label="Remove">×</button></span>`).join('')}</div>` : ''}
         ${box ? `<p class="small-note">Count only full ones. The open one goes down with sales.</p>` : ''}
         <div class="ctotal" id="cTotal"></div>
         <button class="btn good block big-choice" type="button" id="cSave">${icon('check')}<span>Save${S.view === 'count' ? ' &amp; scan next' : ''}</span></button>
@@ -2304,7 +2640,7 @@ function countSheet(item, area, startKey, scanned) {
     // Packs typed in a spot are asked for there from now on (on this phone).
     Object.keys(e.k).filter(k => k !== '1' && num(e.k[k])).forEach(k => { const w = norm(spot || ''), nm = norm(packByKey(it, k).name), l = S.countPacks[w] = S.countPacks[w] || []; if (!l.includes(nm)) l.push(nm); });
     save(LS.countPacks, S.countPacks);
-    stockChange(live, 'count', qty, `Count${spot ? ' in ' + spot : ''}: ${words}`, { spot: spot || '' });
+    stockChange(live, 'count', qty, `Count${spot ? ' in ' + spot : ''}${backNote}: ${words}`, { spot: spot || '' });
     S.cEntries.e[ek()] = { k: e.k, open: e.open, text: words + (box || words === 'none' ? '' : ` = ${fmt(qty)}`) };
     saveCEntries();
     const wait = waitingFor(live, cPartsNow()), par = spot ? spotParOf(live, spot) : null;
@@ -2752,6 +3088,7 @@ function recipeEditor(name, recipe, onSaved) {
   draw();
 }
 
+$('#showLinked').onclick = () => linkedSheet();
 $('#showRecipes').onclick = async () => {
   if (isDemo()) return toast('Not available in demo mode', { bad: true });
   const sh = openSheet('Drink recipes', '<div class="empty"><span class="spin"></span></div>');
@@ -2857,11 +3194,182 @@ $('#showCats').onclick = () => listEditor({
   hint: 'In the order the items list and order list show them. Renaming one changes it on every item.',
   onSaved: r => { S.categories = r.categories; save(LS.categories, S.categories); }
 });
+$('#showLocs').onclick = () => locSheet();
 $('#showSpots').onclick = () => listEditor({
   title: 'Storage spots', key: 'spot', action: 'saveSpots', field: 'spots', max: 40, list: S.spots.slice(), photos: true,
   hint: 'In the order you walk them during a count. Renaming a spot moves its items and photo with it.',
   onSaved: r => { S.spots = r.spots; save(LS.spots, S.spots); if (r.photos) { S.photos = r.photos; save(LS.photos, S.photos); } }
 });
+
+/* ---------------------------------------- storage locations (v2.4.6) */
+// Shelves (or a whole cabinet, freezer, fridge) inside a storage spot, each with a code built from picks:
+// AREA-UNIT-SHELF like SR-B1-S1. Capitals and digits, no I or O. Each item has a primary location and overflow ones
+// in order, with an optional max on each; items sharing a shelf are kept front to back.
+S.locations = load(STORAGE_PREFIX + 'locations', []); S.locAreas = {}; S.allowExtra = 1; S.ilocs = {}; S.lorders = {}; S.cLoc = null; S.lastPut = null;
+function applyLocInfo(r) {
+  if (!r || !Array.isArray(r.locations)) return;
+  S.locations = r.locations; S.locAreas = r.locAreas || {}; S.allowExtra = num(r.allowExtra) ?? 1; S.ilocs = r.ilocs || {}; S.lorders = r.lorders || {};
+  save(STORAGE_PREFIX + 'locations', S.locations);
+}
+const LOC_RX = /^[A-HJ-NP-Z0-9]{1,4}(-[A-HJ-NP-Z0-9]{1,4}){0,3}$/;
+const locByCode = c => S.locations.find(l => l.code === String(c || '').toUpperCase()) || null;
+// A scanned location label: the code itself, or LOC-<code> as the labels print it.
+const locOf = text => { const t = String(text || '').trim().toUpperCase().replace(/^LOC[-:]/, ''); return LOC_RX.test(t) && /[A-Z]/.test(t) ? locByCode(t) : null; };
+const itemLocs = it => { const v = it && S.ilocs[it.id]; return v ? [v.primary, ...(v.overflow || [])].filter(c => c && locByCode(c)) : []; };
+const extraFor = c => { const l = locByCode(c); return l && l.extra !== '' && l.extra !== undefined && num(l.extra) !== null ? num(l.extra) : S.allowExtra; };
+// "behind Medium gloves": the item in front of this one on a shared shelf.
+function behindOf(it, code) { const o = S.lorders[code] || [], i = o.indexOf(it.id); if (i <= 0) return ''; const f = itemById(o[i - 1]); return f ? 'behind ' + f.name : ''; }
+// Where a delivery goes: the primary location fills to its max, then overflow in order; the last one takes the rest.
+// What is there now is estimated the same way from on hand (shelves are filled in that order).
+function putAwayPlan(it, add) {
+  const L = itemLocs(it); if (!L.length) return null;
+  const mx = (S.ilocs[it.id] || {}).max || {};
+  let rest = Math.max(0, num(it.onHand) || 0), left = Math.max(0, num(add) || 0);
+  return L.map((c, i) => {
+    const m = num(mx[c]), last = i === L.length - 1;
+    const here = round2(last || m === null ? rest : Math.min(rest, m)); rest = round2(rest - here);
+    const room = last ? Infinity : m === null ? Infinity : Math.max(0, m - here);
+    const put = round2(Math.min(room, left)); left = round2(left - put);
+    return { code: c, max: m, here, put, after: round2(here + put) };
+  });
+}
+function putAwayText(it, add) {
+  const p = putAwayPlan(it, add); if (!p) return '';
+  const b = c => { const w = behindOf(it, c); return w ? ` (${w})` : ''; };
+  if (p.some(x => x.max !== null) && p.filter(x => x.put > 0).length > 1) return 'Put away: ' + p.filter(x => x.put > 0).map(x => `${fmt(x.put)} on ${x.code}${b(x.code)}`).join(', ');
+  const go = p.find(x => x.put > 0) || p[0];
+  const i = p.indexOf(go), later = p.slice(i + 1).map(x => x.code);
+  return `Put away on ${go.code}${b(go.code)}${i ? ` (${p.slice(0, i).map(x => x.code).join(', ')} full)` : ''}${later.length ? ` · then ${later.join(', ')}` : ''}`;
+}
+const overMax = (it, add) => (putAwayPlan(it, add) || []).find(x => x.max !== null && x.put > 0 && x.after - x.max > extraFor(x.code)) || null;
+// Receive: a shelf would be over its max by more than the allowed extra. Maybe the count was off, or the extras go
+// somewhere else (an admin can add that spot as overflow).
+function maxPrompt(it, over) {
+  const sh = openSheet(it.name, `
+    <div class="banner warn">${icon('alert')}<span><b>${esc(over.code)}</b> would have ${fmt(over.after)} (max ${fmt(over.max)}). Is that right?</span></div>
+    <div class="stack" style="margin-top:10px">
+      <button class="btn primary block" type="button" id="mxYes">Yes, that's right</button>
+      <button class="btn block" type="button" id="mxNo">No, count what's there</button>
+    </div>`);
+  $('#mxNo', sh.body).onclick = () => { sh.close(); const l = locByCode(over.code); countSheet(itemById(it.id) || it, l ? l.spot : ''); };
+  $('#mxYes', sh.body).onclick = () => {
+    if (!isManager()) { sh.close(); return toast('OK. Ask a manager to add a spot for the extras.'); }
+    const mine = itemLocs(it), others = S.locations.filter(l => !mine.includes(l.code));
+    sh.body.innerHTML = `<p class="hint">Where are the extras going? <small>(optional)</small></p>
+      <div class="list">${others.map(l => `<button class="li" type="button" data-xloc="${esc(l.code)}"><div class="grow"><div class="nm">${esc(l.code)}</div><div class="sub">${esc(l.name)}</div></div><span>›</span></button>`).join('') || '<p class="hint">No other locations yet.</p>'}</div>
+      <button class="btn ghost block" type="button" id="mxSkip" style="margin-top:10px">Skip</button>`;
+    $('#mxSkip', sh.body).onclick = () => sh.close();
+    $$('[data-xloc]', sh.body).forEach(b => b.onclick = async () => {
+      const v = S.ilocs[it.id] || { primary: '', overflow: [], max: {} };
+      try {
+        const r = await api('saveItemLoc', { id: it.id, primary: v.primary, overflow: [...(v.overflow || []), b.dataset.xloc], max: v.max || {} });
+        if (!r.ok) throw new Error(r.error);
+        applyLocInfo(r); sh.close(); toast(`${b.dataset.xloc} added as overflow for ${it.name}`);
+      } catch (e) { toast(e.message, { bad: true }); }
+    });
+  };
+}
+// A shelf label scanned: during a count it opens that shelf; at receiving it checks the put-away spot.
+function onLocScan(loc) {
+  beep(true);
+  if (sheets.length) { const top = sheets[sheets.length - 1]; if (top.onLoc) return top.onLoc(loc); return toast(`${loc.code}: close this window first`, { bad: true }); }
+  if (S.view === 'count') { enterArea(loc.spot || ''); S.cLoc = loc.code; renderCount(); return toast(`Counting ${loc.code} · ${loc.name}`); }
+  if (S.view === 'scan') {
+    const lp = S.lastPut, it = lp && itemById(lp.id);
+    if (it && Date.now() - lp.at < 15 * 60000) { const ok = lp.codes.includes(loc.code); return toast(ok ? `✓ ${loc.code} is right for ${it.name}` : `${it.name} goes on ${lp.codes.join(' / ')}, not ${loc.code}`, { bad: !ok, ms: 5000 }); }
+    return toast(`${loc.code} · ${loc.name}`);
+  }
+  locDetailSheet(loc.code);
+}
+const LOC_UNITS = [['', 'No unit: the whole spot'], ['R', 'Rack'], ['B', 'Beer rack'], ['U', 'Shelf unit'], ['C', 'Closet'], ['N', 'Cabinet'], ['K', 'Cooler'], ['G', 'Fridge'], ['F', 'Freezer'], ['SP', 'Spice cabinet']];
+const areaGuess = spot => (S.locAreas[spot] || String(spot || '').split(/\s+/).map(w => w[0] || '').join('').toUpperCase().replace(/[IO]/g, '').padEnd(2, 'X').slice(0, 2));
+async function saveLocs(list, renames = {}) {
+  const r = await api('saveLocations', { list, areas: S.locAreas, allowExtra: S.allowExtra, renames });
+  if (!r.ok) throw new Error(r.error);
+  applyLocInfo(r); renderAll(); return r;
+}
+function locSheet() {
+  const sh = openSheet('Locations and codes', '');
+  const draw = () => {
+    const bySpot = [...new Set([...S.spots, ...S.locations.map(l => l.spot)])];
+    const used = c => S.items.filter(i => itemLocs(i).includes(c)).length;
+    sh.body.innerHTML = `
+      <p class="hint">A code for each shelf, or for a whole cabinet, freezer or fridge: area, unit, shelf, like <b>SR-B1-S1</b>. Add them as areas fill; no need to plan them all now. Then set each item's locations in Edit item.</p>
+      <div class="row"><label class="f grow" style="margin:0">Allowed extra over a max</label><input class="t" id="lxExtra" type="number" min="0" step="any" value="${esc(S.allowExtra)}" style="width:90px"></div>
+      <div class="small-note">Receiving asks when a shelf would be over its max by more than this (1: 2 or more over asks).</div>
+      ${bySpot.map(sp => { const L = S.locations.filter(l => l.spot === sp).sort((a, b) => a.code.localeCompare(b.code)); return L.length ? `<h3 style="margin-top:14px">${esc(sp || 'No spot')}</h3><div class="list">${L.map(l => `<button class="li" type="button" data-lx="${esc(l.code)}"><div class="grow"><div class="nm">${esc(l.code)}</div><div class="sub">${esc(l.name)} · ${used(l.code)} item${used(l.code) === 1 ? '' : 's'}${l.extra !== '' && l.extra !== undefined ? ' · extra ' + fmt(l.extra) : ''}</div></div><span>›</span></button>`).join('')}</div>` : ''; }).join('')}
+      <button class="btn primary block" type="button" id="lxAdd" style="margin-top:14px">${icon('plus')}<span>Add a location</span></button>`;
+    $('#lxExtra', sh.body).onchange = async e => { const v = num(e.target.value); if (v === null || v < 0) return; const was = S.allowExtra; S.allowExtra = v; try { await saveLocs(S.locations); toast('Allowed extra: ' + fmt(v)); } catch (er) { S.allowExtra = was; toast(er.message, { bad: true }); } };
+    $('#lxAdd', sh.body).onclick = () => locForm(null, draw);
+    $$('[data-lx]', sh.body).forEach(b => b.onclick = () => locDetailSheet(b.dataset.lx, draw));
+  };
+  draw();
+}
+// Add or change one location. The code is built from the picks, so nobody types it.
+function locForm(loc, done) {
+  const sh = openSheet(loc ? 'Change ' + loc.code : 'Add a location', '');
+  const parse = c => { const p = String(c || '').split('-'); const u = (p[1] || '').match(/^([A-Z]+)(\d*)$/) || []; const s = (p[2] || '').match(/^S(\d+)$/) || []; return { unit: u[1] || '', n: u[2] || '', shelf: s[1] || '', spare: p[3] || (p[2] && !s[1] ? p[2] : '') }; };
+  const st = loc ? Object.assign({ spot: loc.spot, area: loc.code.split('-')[0], extra: loc.extra ?? '' }, parse(loc.code)) : { spot: S.spots[0] || '', area: areaGuess(S.spots[0] || ''), unit: 'R', n: '1', shelf: '1', spare: '', extra: '' };
+  const unitName = u => (LOC_UNITS.find(x => x[0] === u) || ['', ''])[1];
+  const code = () => [st.area, st.unit ? st.unit + (st.unit === 'SP' ? '' : st.n) : '', st.unit && st.shelf ? 'S' + st.shelf : '', st.unit && st.spare ? st.spare : ''].filter(Boolean).join('-').toUpperCase();
+  const name = () => [st.spot, st.unit ? unitName(st.unit) + (st.unit === 'SP' || !st.n ? '' : ' ' + st.n) : '', st.unit && st.shelf ? 'Shelf ' + st.shelf : '', st.unit && st.spare ? 'Spot ' + st.spare : ''].filter(Boolean).join(' · ');
+  sh.body.innerHTML = `<form autocomplete="off">
+    <label class="f">Storage spot</label><select class="t" name="spot">${[...new Set([...S.spots, st.spot].filter(Boolean))].map(s => `<option ${s === st.spot ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Area code</label><input class="t" name="area" maxlength="4" value="${esc(st.area)}" style="text-transform:uppercase"></div>
+      <div><label class="f">Allowed extra <small>(optional)</small></label><input class="t" name="extra" type="number" min="0" step="any" value="${esc(st.extra)}" placeholder="${esc(S.allowExtra)}"></div>
+    </div>
+    <label class="f" style="margin-top:10px">Unit</label>
+    <div class="grid2"><select class="t" name="unit">${LOC_UNITS.map(([v, l]) => `<option value="${v}" ${v === st.unit ? 'selected' : ''}>${esc(l)}${v ? ' (' + v + ')' : ''}</option>`).join('')}</select><input class="t" name="n" type="number" min="1" max="99" value="${esc(st.n)}" placeholder="number" aria-label="Unit number"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Shelf <small>(from the top)</small></label><input class="t" name="shelf" type="number" min="1" max="20" value="${esc(st.shelf)}" placeholder="none"></div>
+      <div><label class="f">Spare spot <small>(A, B…)</small></label><input class="t" name="spare" maxlength="1" value="${esc(st.spare)}" placeholder="none" style="text-transform:uppercase"></div>
+    </div>
+    <div class="ctotal" id="lfCode"></div>
+    <button class="btn primary block" type="submit">${icon('check')}<span>${loc ? 'Save' : 'Add it'}</span></button>
+    ${loc ? '<button class="btn ghost block" type="button" id="lfDel" style="margin-top:8px">Remove this location</button>' : ''}
+  </form>`;
+  const f = $('form', sh.body);
+  const sync = () => {
+    st.spot = f.spot.value; st.area = f.area.value.trim().toUpperCase(); st.unit = f.unit.value; st.n = f.n.value.trim(); st.shelf = f.shelf.value.trim(); st.spare = f.spare.value.trim().toUpperCase(); st.extra = f.extra.value.trim();
+    f.n.disabled = !st.unit || st.unit === 'SP'; f.shelf.disabled = f.spare.disabled = !st.unit;
+    const c = code(), ok = LOC_RX.test(c) && /^[A-Z]/.test(c), dup = S.locations.some(l => l.code === c && (!loc || l.code !== loc.code));
+    $('#lfCode', sh.body).innerHTML = `<b style="font-size:1.6em;letter-spacing:.04em">${esc(c || '—')}</b><div class="small-note">${esc(name())}</div>${!ok ? '<div class="small-note" style="color:var(--accent)">Capitals and digits only, no I or O (they look like 1 and 0).</div>' : dup ? '<div class="small-note" style="color:var(--accent)">That code is already used.</div>' : ''}`;
+    return ok && !dup;
+  };
+  f.oninput = f.onchange = e => { if (e && e.target === f.spot && !loc) f.area.value = areaGuess(f.spot.value); sync(); };
+  sync();
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!sync()) return toast('Fix the code first', { bad: true });
+    const c = code(), entry = { code: c, spot: st.spot, unit: st.unit ? unitName(st.unit) + (st.unit === 'SP' || !st.n ? '' : ' ' + st.n) : '', shelf: st.shelf ? 'Shelf ' + st.shelf : '', name: name(), extra: st.extra === '' ? '' : num(st.extra) };
+    S.locAreas = Object.assign({}, S.locAreas, { [st.spot]: st.area });
+    const list = loc ? S.locations.map(l => l.code === loc.code ? entry : l) : [...S.locations, entry];
+    try { await saveLocs(list, loc && loc.code !== c ? { [loc.code]: c } : {}); sheets.slice(-1)[0].close(); toast((loc ? 'Saved ' : 'Added ') + c); if (done) done(); } catch (er) { toast(er.message, { bad: true }); }
+  };
+  if ($('#lfDel', sh.body)) $('#lfDel', sh.body).onclick = async () => {
+    const n = S.items.filter(i => itemLocs(i).includes(loc.code)).length;
+    if (!confirm(`Remove ${loc.code}?${n ? ` ${n} item${n > 1 ? 's' : ''} lose this location.` : ''}`)) return;
+    try { await saveLocs(S.locations.filter(l => l.code !== loc.code)); sheets.slice(-2).forEach(x => x.close()); toast('Removed ' + loc.code); if (done) done(); } catch (er) { toast(er.message, { bad: true }); }
+  };
+}
+// One location: what is on it, front to back (move items up or back), and its label.
+function locDetailSheet(code, done) {
+  const loc = locByCode(code); if (!loc) return;
+  const sh = openSheet(loc.code, '');
+  const order = () => { const o = (S.lorders[code] || []).filter(id => { const i = itemById(id); return i && itemLocs(i).includes(code); }); S.items.filter(i => itemLocs(i).includes(code) && !o.includes(i.id)).forEach(i => o.push(i.id)); return o; };
+  const draw = () => {
+    const o = order(), boss = isManager();
+    sh.body.innerHTML = `<p class="hint">${esc(loc.name)}</p>
+      <div class="list">${o.map((id, i) => { const it = itemById(id), v = S.ilocs[id] || {}; return `<div class="li"><div class="grow"><div class="nm">${esc(it.name)}</div><div class="sub">${i ? 'behind ' + esc(itemById(o[i - 1]).name) : 'front'} · ${v.primary === code ? 'primary' : 'overflow'}${v.max && v.max[code] ? ' · max ' + fmt(v.max[code]) : ''}</div></div>
+        ${boss && o.length > 1 ? `<button class="mini" type="button" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move to the front">↑</button><button class="mini" type="button" data-dn="${i}" ${i < o.length - 1 ? '' : 'disabled'} aria-label="Move back">↓</button>` : ''}</div>`; }).join('') || '<p class="hint">Nothing here yet. Set an item\'s locations in Edit item.</p>'}</div>
+      ${boss ? `<button class="btn ghost block" type="button" id="ldEdit" style="margin-top:12px">${icon('edit')}<span>Change or remove</span></button>` : ''}`;
+    const move = async (i, d) => { const o2 = order(); const [x] = o2.splice(i, 1); o2.splice(i + d, 0, x); try { const r = await api('saveLocOrder', { code, ids: o2 }); if (!r.ok) throw new Error(r.error); applyLocInfo(r); draw(); } catch (e) { toast(e.message, { bad: true }); } };
+    $$('[data-up]', sh.body).forEach(b => b.onclick = () => move(Number(b.dataset.up), -1));
+    $$('[data-dn]', sh.body).forEach(b => b.onclick = () => move(Number(b.dataset.dn), 1));
+    if ($('#ldEdit', sh.body)) $('#ldEdit', sh.body).onclick = () => locForm(loc, () => { if (done) done(); });
+  };
+  draw();
+}
 
 /* ---------------------------------------- storage spot photos */
 // Kept in the sheet owner's Google Drive; each phone keeps a copy (Cache Storage) so the count screen loads them
@@ -3163,6 +3671,10 @@ const dayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return new 
 const addDays = (ymd, n) => { const d = dayOf(ymd); d.setDate(d.getDate() + n); return localDay(d); };
 const money0 = n => (n < 0 ? '−$' : '$') + Math.round(Math.abs(n)).toLocaleString();
 const shortDay = ymd => { const d = dayOf(ymd); return `${d.getMonth() + 1}/${d.getDate()}`; };
+// Weeks run Sunday to Saturday: the Sunday a day's week starts on, and a week's name, "Nov 30 – Dec 6".
+const weekOf = ymd => { const d = dayOf(ymd); d.setDate(d.getDate() - d.getDay()); return localDay(d); };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const weekName = w => { const a = dayOf(w), b = dayOf(addDays(w, 6)); return `${MONTHS[a.getMonth()]} ${a.getDate()} – ${a.getMonth() === b.getMonth() ? '' : MONTHS[b.getMonth()] + ' '}${b.getDate()}`; };
 
 $('#showTrends').onclick = async () => {
   const sh = openSheet('Sales trends', '<div class="empty"><span class="spin"></span> Loading the sales history…</div>');
@@ -3175,7 +3687,7 @@ $('#showTrends').onclick = async () => {
     return;
   }
   const today = localDay(new Date());
-  const v = { show: 'bar', measure: '$', tab: 'weekday', wd: null, A: [], B: [], allItems: false, n: 3, cwd: 3 };
+  const v = { show: 'bar', measure: '$', tab: 'weekday', wd: null, A: [], B: [], allItems: false, n: 3, cwd: 3, span: 'weeks', chart: 'bars', uItem: '', uDept: '', uExpect: '' };
   const keep = e => v.show === 'all' ? true : v.show === 'bar' ? T.deptClass[e[1]] === 'bar'
     : v.show === 'food' ? T.deptClass[e[1]] === 'kitchen' : 'd' + e[1] === v.show;
   const val = t => (v.measure === '$' ? t.money : t.qty);
@@ -3212,7 +3724,7 @@ $('#showTrends').onclick = async () => {
     const p = Math.round((a - b) / b * 100);
     return p > 0 ? `<span class="up">▲ ${p}%</span>` : p < 0 ? `<span class="down">▼ ${-p}%</span>` : '<span class="small-note">same</span>';
   };
-  const bar = (label, value, max, sub, attrs, on) => `<button type="button" class="tbar ${on ? 'on' : ''}" ${attrs}>
+  const bar = (label, value, max, sub, attrs, on, wide) => `<button type="button" class="tbar ${on ? 'on' : ''} ${wide ? 'wide' : ''}" ${attrs}>
       <span class="lbl">${esc(label)}</span>
       <span class="track"><span class="fill" style="width:${max > 0 ? Math.max(value / max * 100, value > 0 ? 1 : 0) : 0}%"></span></span>
       <span class="val">${sub === null ? '–' : fmtVal(value)}<small>${esc(sub || '')}</small></span></button>`;
@@ -3295,17 +3807,150 @@ $('#showTrends').onclick = async () => {
     return html;
   };
 
-  // Weeks run Monday to Sunday, the last 16 that have sales.
-  const weeksView = () => {
-    const weekOf = ymd => { const d = dayOf(ymd); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d); };
+  // Weeks run Sunday to Saturday, the last 16 that have sales; or the last 28 days with a report.
+  const weekList = () => {
     const weeks = {};
     all.forEach(d => { const w = weekOf(d); (weeks[w] || (weeks[w] = [])).push(d); });
-    const list = Object.keys(weeks).sort().slice(-16).reverse()
+    return Object.keys(weeks).sort().slice(-16).reverse()
       .map(w => ({ w, days: weeks[w].filter(had), total: weeks[w].reduce((s, d) => s + val(dayTotal(d)), 0) }));
-    const max = Math.max(...list.map(x => x.total));
-    return `<p class="hint" style="margin-top:0">Total ${what()} each week (Monday to Sunday), newest first.</p>
-      ${list.map(x => bar(shortDay(x.w), x.total, max, nights(x.days.length), `data-week="${x.w}" title="Week of ${esc(showDay(x.w))}"`, false)).join('')}
+  };
+  const dayList = () => all.slice(-28).reverse().map(d => ({ d, total: val(dayTotal(d)) }));
+  // v2.4.6 chart of the same numbers, oldest on the left: bars or a line, one series in the chart color.
+  const chartSvg = (pts, printed) => {
+    if (!pts.length) return '';
+    const W = 640, H = 190, L = 46, R = 8, T = 10, B = 26, max = Math.max(...pts.map(p => p.y), 1);
+    const nice = (() => { const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw); })();
+    const top = Math.ceil(max / nice) * nice, sx = (W - L - R) / pts.length, y = n => T + (H - T - B) * (1 - n / top);
+    const col = printed ? 'fill="#2f6fe4"' : '', stroke = printed ? 'stroke="#2f6fe4"' : '';
+    let g = '';
+    for (let k = 0; k <= top + 1e-9; k += nice) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(k)}" y2="${y(k)}" ${printed ? 'stroke="#ccc"' : ''}/><text class="axis" x="${L - 6}" y="${y(k) + 4}" text-anchor="end" ${printed ? 'font-size="10"' : ''}>${esc(fmtVal(k))}</text>`;
+    const every = Math.ceil(pts.length / 8);
+    pts.forEach((p, i) => { if (i % every === 0 || i === pts.length - 1) g += `<text class="axis" x="${L + sx * (i + 0.5)}" y="${H - 8}" text-anchor="middle" ${printed ? 'font-size="10"' : ''}>${esc(p.short)}</text>`; });
+    if (v.chart === 'line') {
+      g += `<polyline class="ln" ${stroke} ${printed ? 'fill="none" stroke-width="2"' : ''} points="${pts.map((p, i) => `${L + sx * (i + 0.5)},${y(p.y)}`).join(' ')}"/>`;
+      pts.forEach((p, i) => { g += `<circle class="dot" ${col} cx="${L + sx * (i + 0.5)}" cy="${y(p.y)}" r="4.5"/>`; });
+    } else {
+      const bw = Math.max(2, sx - 2);
+      pts.forEach((p, i) => { const x = L + sx * i + 1, h = Math.max(0, y(0) - y(p.y)), r = Math.min(4, bw / 2, h); g += h ? `<path class="mk" ${col} d="M${x},${y(0)}V${y(p.y) + r}Q${x},${y(p.y)} ${x + r},${y(p.y)}H${x + bw - r}Q${x + bw},${y(p.y)} ${x + bw},${y(p.y) + r}V${y(0)}Z"/>` : ''; });
+    }
+    if (!printed) pts.forEach((p, i) => { g += `<rect class="hit" x="${L + sx * i}" y="${T}" width="${sx}" height="${H - T - B}" data-ti="${i}"/><rect class="hl" x="${L + sx * (i + 0.5) - 0.5}" y="${T}" width="1" height="${H - T - B}"/>`; });
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(what())} by ${v.span === 'days' ? 'day' : 'week'}" ${printed ? 'xmlns="http://www.w3.org/2000/svg" font-family="Arial"' : ''}>${g}</svg>`;
+  };
+  const chartPts = () => v.span === 'days'
+    ? dayList().slice().reverse().map(x => ({ y: x.total, short: shortDay(x.d), label: showDay(x.d), sub: '' }))
+    : weekList().slice().reverse().map(x => ({ y: x.total, short: shortDay(x.w), label: weekName(x.w), sub: nights(x.days.length) }));
+  const weeksView = () => {
+    const segs = `<div class="row" style="gap:8px;margin-bottom:6px"><div class="seg grow">${[['weeks', 'Weeks'], ['days', 'Days']].map(([k, l]) => `<button type="button" data-span="${k}" class="${v.span === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg grow">${[['bars', 'Bars'], ['line', 'Line']].map(([k, l]) => `<button type="button" data-chart="${k}" class="${v.chart === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="tchart" id="tChart">${chartSvg(chartPts())}</div>`;
+    if (v.span === 'days') {
+      const list = dayList(), max = Math.max(...list.map(x => x.total));
+      return `<p class="hint" style="margin-top:0">Total ${what()} each day with a report, the last ${list.length}.</p>${segs}
+        ${list.map(x => bar(showDay(x.d), x.total, max, '', `data-day="${x.d}"`, false, true)).join('')}`;
+    }
+    const list = weekList(), max = Math.max(...list.map(x => x.total));
+    return `<p class="hint" style="margin-top:0">Total ${what()} each week (Sunday to Saturday), newest first.</p>${segs}
+      ${list.map(x => bar(weekName(x.w), x.total, max, nights(x.days.length), `data-week="${x.w}" title="Week of ${esc(showDay(x.w))}"`, false, true)).join('')}
       <p class="small-note">A week with fewer nights may just be missing reports. Tap a week to compare it with the week before.</p>`;
+  };
+
+  // v2.4.6 food night usage: from the counts before and after each night and the meals sold that night, how much
+  // a night uses ("Wing night: about 1.5 gal ranch per 100 orders"), and what to buy for the next one.
+  const usageCache = {};
+  const foodDepts = () => T.depts.map((d, i) => ({ d: d || '(no department)', i })).filter(x => T.deptClass[x.i] === 'kitchen').sort((a, b) => a.d.localeCompare(b.d));
+  const mealsOn = d => (T.days[d] || []).reduce((t, e) => t + ((v.uDept === '' ? T.deptClass[e[1]] === 'kitchen' : String(e[1]) === v.uDept) ? e[2] : 0), 0);
+  const usageCalc = U => {
+    const counts = U.events.filter(e => e.action === 'COUNT' && e.onHand !== null).sort((a, b) => a.at.localeCompare(b.at));
+    const nightsOn = all.filter(d => mealsOn(d) > 0);
+    const at6pm = d => { const x = dayOf(d); x.setHours(18); return x.toISOString(); };
+    const out = [];
+    for (let i = 1; i < counts.length; i++) {
+      const a = counts[i - 1], b = counts[i];
+      const inside = nightsOn.filter(d => at6pm(d) > a.at && at6pm(d) < b.at);
+      const anyFood = all.filter(d => at6pm(d) > a.at && at6pm(d) < b.at && (T.days[d] || []).some(e => T.deptClass[e[1]] === 'kitchen' && e[2] > 0));
+      if (inside.length !== 1 || anyFood.length !== 1) continue;   // exactly one food night between the two counts
+      const mid = U.events.filter(e => e.at > a.at && e.at < b.at);
+      const added = mid.filter(e => e.change > 0 && /RECEIVED|LEFTOVERS|MOVED IN|PUT BACK/.test(e.action)).reduce((t, e) => t + e.change, 0);
+      const spilled = mid.filter(e => e.action === 'REMOVED').reduce((t, e) => t - e.change, 0);
+      const used = round2(a.onHand + added - b.onHand - spilled);
+      out.push({ d: inside[0], meals: mealsOn(inside[0]), before: a.onHand, added: round2(added), after: b.onHand, used });
+    }
+    const good = out.filter(x => x.used >= 0 && x.meals > 0);
+    const rate = good.length ? good.reduce((t, x) => t + x.used, 0) / good.reduce((t, x) => t + x.meals, 0) * 100 : null;
+    return { rows: out.reverse(), rate, n: good.length };
+  };
+  const usageView = () => {
+    const pool = S.items.filter(i => i.type === 'supply' || areaOf(i) !== 'bar').sort(byItemName);
+    const fd = foodDepts();
+    let html = `<p class="hint" style="margin-top:0">How much a food night uses of something like ranch or ketchup: the count before and after each night, against the meals sold that night. Count it before and after a few nights to learn it.</p>
+      <div class="grid2"><div><label class="f">Item</label><select class="t" id="uItem"><option value="">Pick one…</option>${pool.map(i => `<option value="${esc(i.id)}" ${i.id === v.uItem ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></div>
+      <div><label class="f">Meals from</label><select class="t" id="uDept"><option value="">All kitchen sales</option>${fd.map(x => `<option value="${x.i}" ${String(x.i) === v.uDept ? 'selected' : ''}>${esc(x.d)}</option>`).join('')}</select></div></div>`;
+    if (!v.uItem) return html;
+    const U = usageCache[v.uItem];
+    if (!U) { html += '<div class="empty"><span class="spin"></span></div>'; loadUsage(v.uItem); return html; }
+    if (U.error) return html + `<div class="empty">${esc(U.error)}</div>`;
+    const it = itemById(v.uItem) || U.item, unit = plural(2, unitWord(it)), r = usageCalc(U);
+    sh.usage = { it, r };
+    const night = v.uDept === '' ? 'A food night' : (T.depts[Number(v.uDept)] || 'A food night');
+    if (!r.rows.length) return html + `<div class="empty">No food night with a count of ${esc(it.name)} right before and right after it yet. Count it before the next night and again the morning after.</div>`;
+    const need = r.rate !== null && num(v.uExpect) ? round2(r.rate * num(v.uExpect) / 100) : null, have = num(it.onHand) || 0;
+    const bp = buyPack(it), buy = need !== null ? Math.max(0, need - have) : 0;
+    html += r.rate !== null ? `<div class="banner info">${esc(night)}: about <b>${fmt(Math.round(r.rate * 100) / 100)} ${esc(unit)}</b> of ${esc(it.name)} per 100 orders <small>(${nights(r.n)})</small></div>` : '';
+    html += r.rate !== null ? `<div class="row" style="gap:8px;margin:8px 0"><label class="f grow" style="margin:0">Orders expected next time</label><input class="t" id="uExpect" type="number" min="0" inputmode="numeric" value="${esc(v.uExpect)}" style="width:100px"></div>
+      ${need !== null ? `<div class="banner ${buy > 0 ? 'warn' : 'ok'}">${fmt(num(v.uExpect))} expected: need about <b>${fmt(need)}</b>, have ${fmt(have)}${buy > 0 ? `, buy <b>${bp ? `${Math.ceil(buy / bp.qty)} ${esc(plural(Math.ceil(buy / bp.qty), bp.name.toLowerCase()))}` : fmt(Math.ceil(buy * 100) / 100)}</b>` : ': enough'}</div>` : ''}` : '';
+    html += `<table class="prev"><thead><tr><th>Night</th><th class="n">Orders</th><th class="n">Used</th><th class="n">Per 100</th></tr></thead><tbody>
+      ${r.rows.map(x => `<tr><td>${esc(showDay(x.d))}</td><td class="n">${fmt(x.meals)}</td><td class="n">${x.used < 0 ? `<span class="small-note">${fmt(x.used)}?</span>` : fmt(x.used)}</td><td class="n">${x.meals && x.used >= 0 ? fmt(Math.round(x.used / x.meals * 10000) / 100) : '–'}</td></tr>`).join('')}</tbody></table>
+      <p class="small-note">Used = count before + what came in − count after − anything taken out. A negative one means a count was off; it's left out of the average.</p>`;
+    return html;
+  };
+  const loadUsage = async id => {
+    try { const r = await api('usage', { id }); usageCache[id] = r.ok ? r : { error: r.error }; }
+    catch (e) { usageCache[id] = { error: e instanceof NetError ? 'No connection' : e.message }; }
+    if (v.tab === 'usage' && v.uItem === id) draw();
+  };
+
+  // v2.4.6 download what is on screen: the same filter, $ or items, and tab, as Excel or as a printed (PDF) report.
+  const filterWords = () => `${v.show === 'bar' ? 'The bar' : v.show === 'food' ? 'Kitchen & food nights' : v.show === 'all' ? 'Everything' : (T.depts[Number(v.show.slice(1))] || 'One department')} · ${v.measure === '$' ? '$ sales' : 'items sold'}`;
+  const screenReport = () => {
+    const M = v.measure === '$' ? 'Sales' : 'Items sold', rnd = n => v.measure === '$' ? round2(n) : Math.round(n * 10) / 10;
+    if (v.tab === 'weekday') {
+      const rows = [0, 1, 2, 3, 4, 5, 6].map(w => { const days = all.filter(d => dayOf(d).getDay() === w && had(d)); return { Day: WEEKDAYS_LONG[w], Nights: days.length, ['Typical night: ' + M]: rnd(val(avgOf(days))) }; });
+      const secs = [{ title: 'A typical night for each day of the week', rows }];
+      if (v.wd !== null) {
+        const days = all.filter(d => dayOf(d).getDay() === v.wd && had(d)), a = avgOf(days);
+        secs.push({ title: WEEKDAYS_LONG[v.wd] + 's, each night', rows: days.slice().reverse().map(d => ({ Night: showDay(d), [M]: rnd(val(dayTotal(d))) })) });
+        secs.push({ title: 'Best sellers on a typical ' + WEEKDAYS_LONG[v.wd], rows: Object.keys(a.items).map(k => ({ Item: T.names[k], 'Sold a night': Math.round(a.items[k].qty * 10) / 10, '$ a night': round2(a.items[k].money) })).sort((x, y) => (v.measure === '$' ? y['$ a night'] - x['$ a night'] : y['Sold a night'] - x['Sold a night'])).slice(0, 25) });
+      }
+      return { name: 'By_weekday', title: 'By weekday', secs };
+    }
+    if (v.tab === 'compare') {
+      const ok = d => !!T.days[d] && had(d), a = avgOf(v.A.filter(ok)), b = avgOf(v.B.filter(ok));
+      return { name: 'Compare', title: 'Compare', note: `A: ${v.A.map(showDay).join(', ')} · B: ${v.B.map(showDay).join(', ')}`, secs: [
+        { title: 'A typical night', rows: [{ Side: 'A: these nights', Nights: a.n, [M + ' a night']: rnd(val(a)) }, { Side: 'B: compared with', Nights: b.n, [M + ' a night']: rnd(val(b)) }] },
+        { title: 'Each item, per night', rows: (sh.cmpRows || []).map(r => ({ Item: r.name, 'A: sold': round2(r.a.qty), 'A: $': round2(r.a.money), 'B: sold': round2(r.b.qty), 'B: $': round2(r.b.money) })) }] };
+    }
+    if (v.tab === 'usage') {
+      const u = sh.usage; if (!u) return null;
+      return { name: 'Food_night_usage', title: 'Food night usage · ' + u.it.name, note: u.r.rate !== null ? `About ${fmt(Math.round(u.r.rate * 100) / 100)} ${plural(2, unitWord(u.it))} per 100 orders (${nights(u.r.n)})` : '', secs: [
+        { title: 'Each food night', rows: u.r.rows.map(x => ({ Night: showDay(x.d), Orders: x.meals, 'Count before': x.before, 'Came in': x.added, 'Count after': x.after, Used: x.used, 'Per 100 orders': x.meals && x.used >= 0 ? Math.round(x.used / x.meals * 10000) / 100 : '' })) }] };
+    }
+    const rows = v.span === 'days' ? dayList().map(x => ({ Day: showDay(x.d), [M]: rnd(x.total) })) : weekList().map(x => ({ Week: weekName(x.w), Nights: x.days.length, [M]: rnd(x.total) }));
+    return { name: v.span === 'days' ? 'Days' : 'Weeks', title: v.span === 'days' ? 'Each day' : 'Each week (Sunday to Saturday)', chart: chartSvg(chartPts(), true), secs: [{ title: '', rows }] };
+  };
+  const downloadExcel = () => {
+    const R = screenReport(); if (!R) return toast('Nothing to download yet', { bad: true });
+    const rows = R.secs.length === 1 ? R.secs[0].rows : R.secs.flatMap(s => s.rows.map(r => Object.assign({ Section: s.title }, r)));
+    exportExcel(rows, `${FILE_TAG}_Sales_${R.name}_${today}.xlsx`, R.name.slice(0, 30));
+  };
+  const downloadPdf = () => {
+    const R = screenReport(); if (!R) return toast('Nothing to download yet', { bad: true });
+    const head = `<div class="rep-h">${esc(POST.name)} · Sales trends · ${esc(R.title)}</div><div class="rep-sub">${esc(filterWords())} · printed ${esc(new Date().toLocaleDateString())}${R.note ? '<br>' + esc(R.note) : ''}</div>`;
+    const table = (rows, title) => { const cols = Object.keys(rows[0] || {}); return `${title ? `<div class="rep-sec">${esc(title)}</div>` : ''}<table class="rep-t"><thead><tr>${cols.map(c => `<th class="${typeof rows[0][c] === 'number' ? 'n' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${typeof r[c] === 'number' ? 'n' : ''}">${esc(typeof r[c] === 'number' ? (/\$|Sales/.test(c) && v.measure === '$' ? '$' + r[c].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(r[c])) : r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+    // About 40 rows fit on a page (fewer on the first, under the title and chart).
+    const pages = []; let cur = head + (R.chart ? `<div class="rep-chart">${R.chart}</div>` : ''), room = R.chart ? 24 : 40;
+    R.secs.forEach(s => { let rows = s.rows.slice(), first = true; if (!rows.length) return; while (rows.length) { if (room < 6) { pages.push(cur); cur = ''; room = 46; } const part = rows.splice(0, room - 2); cur += table(part, first ? s.title : s.title && s.title + ' (continued)'); room -= part.length + 3; first = false; } });
+    pages.push(cur);
+    printPages(pages.map(p => `<div class="door-page">${p}</div>`));
   };
 
   const draw = () => {
@@ -3317,8 +3962,10 @@ $('#showTrends').onclick = async () => {
           <optgroup label="One department">${depts.map(x => `<option value="d${x.i}">${esc(x.d)}</option>`).join('')}</optgroup></select></div>
         <div><span class="f">Show</span><div class="seg" id="tMeasure" style="min-height:46px">${[['$', '$ sales'], ['qty', 'Items']].map(([k, l]) => `<button type="button" data-m="${k}" class="${v.measure === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       </div>
-      <div class="seg" id="tTab" role="tablist" style="margin:12px 0">${[['weekday', 'By weekday'], ['compare', 'Compare'], ['weeks', 'Weeks']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${v.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div id="tOut">${v.tab === 'weekday' ? weekdayView() : v.tab === 'compare' ? compareView() : weeksView()}</div>
+      <div class="seg wrap" id="tTab" role="tablist" style="margin:12px 0">${[['weekday', 'By weekday'], ['compare', 'Compare'], ['weeks', 'Weeks'], ['usage', 'Food nights']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${v.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div id="tOut">${v.tab === 'weekday' ? weekdayView() : v.tab === 'compare' ? compareView() : v.tab === 'usage' ? usageView() : weeksView()}</div>
+      <div class="grid2" style="margin-top:12px"><button class="btn small" type="button" id="tDlX">Download Excel</button><button class="btn small" type="button" id="tDlP">Download PDF</button></div>
+      <div class="small-note">Downloads what is on screen: this tab, with the same filter and $ or items. PDF: pick "Save as PDF" in the print window.</div>
       <p class="small-note" style="margin-top:14px">${all.length} days of sales on file, ${esc(showDay(all[0]))} to ${esc(showDay(all[all.length - 1]))}. Averages count only nights with sales; days with no report are left out.</p>`;
     $('#tShow', sh.body).value = v.show;
     $('#tShow', sh.body).onchange = e => { v.show = e.target.value; draw(); };
@@ -3327,6 +3974,23 @@ $('#showTrends').onclick = async () => {
     $$('[data-wd]', sh.body).forEach(b => b.onclick = () => { const w = Number(b.dataset.wd); v.wd = v.wd === w ? null : w; draw(); });
     const cmpWd = $('#tCmpWd', sh.body);
     if (cmpWd) cmpWd.onclick = () => { v.cwd = v.wd; v.n = Math.min(3, Math.floor(all.filter(d => dayOf(d).getDay() === v.wd).length / 2)) || 1; fill('prev'); v.tab = 'compare'; draw(); };
+    $('#tDlX', sh.body).onclick = downloadExcel; $('#tDlP', sh.body).onclick = downloadPdf;
+    $$('[data-span]', sh.body).forEach(b => b.onclick = () => { v.span = b.dataset.span; draw(); });
+    $$('[data-chart]', sh.body).forEach(b => b.onclick = () => { v.chart = b.dataset.chart; draw(); });
+    $$('[data-day]', sh.body).forEach(b => b.onclick = () => { v.A = [b.dataset.day]; v.B = [addDays(b.dataset.day, -7)]; v.tab = 'compare'; draw(); });
+    const tc = $('#tChart', sh.body);
+    if (tc) {
+      const pts = chartPts(), tip = document.createElement('div'); tip.className = 'ttip hidden'; tc.appendChild(tip);
+      const show = el => { const p = pts[Number(el.dataset.ti)], r = el.getBoundingClientRect(), o = tc.getBoundingClientRect(); tip.innerHTML = `${esc(p.label)}<br><b>${esc(fmtVal(p.y))}</b>${p.sub ? ' · ' + esc(p.sub) : ''}`; tip.classList.remove('hidden'); tip.style.left = Math.min(Math.max(r.left - o.left + r.width / 2, 60), o.width - 60) + 'px'; $$('.hl', tc).forEach(h => h.classList.remove('on')); if (el.nextElementSibling) el.nextElementSibling.classList.add('on'); };
+      $$('.hit', tc).forEach(h => { h.onmouseenter = () => show(h); h.onclick = () => show(h); });
+      tc.onmouseleave = () => { tip.classList.add('hidden'); $$('.hl', tc).forEach(h => h.classList.remove('on')); };
+    }
+    if (v.tab === 'usage') {
+      const ui = $('#uItem', sh.body), ud = $('#uDept', sh.body), ue = $('#uExpect', sh.body);
+      if (ui) ui.onchange = e => { v.uItem = e.target.value; draw(); };
+      if (ud) ud.onchange = e => { v.uDept = e.target.value; draw(); };
+      if (ue) ue.onchange = e => { v.uExpect = e.target.value; draw(); };
+    }
     $$('[data-week]', sh.body).forEach(b => b.onclick = () => {
       const w = b.dataset.week;
       const days = (from, to) => all.filter(d => d >= from && d <= to);
@@ -3416,6 +4080,30 @@ function barcodeSvg(code) {
   }
   return `<svg class="lbl-bc" viewBox="0 0 ${w} 30" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000" aria-hidden="true">${rects}</svg>`;
 }
+// v2.4.6 Code 128 (set B) for location labels: letters, digits and dashes, like SR-B1-S1.
+const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function code128Svg(text) {
+  const vals = [...String(text)].map(c => c.charCodeAt(0) - 32);
+  if (!vals.length || vals.some(v => v < 0 || v > 94)) return '';
+  const check = vals.reduce((t, v, i) => t + v * (i + 1), 104) % 103;
+  const q = 10; let x = q, rects = '';
+  [104, ...vals, check, 106].forEach(v => [...C128[v]].forEach((w, i) => { w = Number(w); if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="30"/>`; x += w; }));
+  return `<svg class="lbl-bc" viewBox="0 0 ${x + q} 30" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000" aria-hidden="true">${rects}</svg>`;
+}
+function locLabelHtml(loc, sheet, withItems) {
+  const o = (S.lorders[loc.code] || []).map(itemById).filter(i => i && itemLocs(i).includes(loc.code));
+  S.items.filter(i => itemLocs(i).includes(loc.code) && !o.includes(i)).forEach(i => o.push(i));
+  return `<div class="slbl loclbl s${sheet.id}"><div class="ll-text"><div class="ll-code">${esc(loc.code)}</div><div class="ll-name">${esc(loc.name)}</div>
+    ${withItems && o.length ? `<div class="ll-items">${o.map((i, n) => (n ? 'behind: ' : '') + esc(i.name)).join(' · ')}</div>` : ''}</div>${code128Svg(loc.code)}</div>`;
+}
+function locLabelPages(list, skip, adj, sheet, withItems) {
+  const n = perSheet(sheet), blank = `<div class="slbl s${sheet.id}"></div>`;
+  const cells = Array(skip).fill(blank).concat(list.map(l => locLabelHtml(l, sheet, withItems)));
+  const fix = adj ? ` style="transform: translate(${num(adj.right) || 0}in, ${num(adj.down) || 0}in) scale(${(num(adj.size) || 100) / 100})"` : '';
+  const pages = [];
+  for (let i = 0; i < cells.length; i += n) { const page = `<div class="lbl-page s${sheet.id}${adj && adj.outline ? ' lbl-outline' : ''}"${fix}>${cells.slice(i, i + n).join('')}</div>`; pages.push(adj ? `<div class="lbl-sheet">${page}</div>` : page); }
+  return pages;
+}
 // Prints full letter pages (8.5" x 11" divs) and nothing else of the app, then tidies up.
 function printPages(pages) {
   let host = $('#labelPrint');
@@ -3441,20 +4129,22 @@ const LABEL_SHEETS = [
 ];
 const sheetById = id => LABEL_SHEETS.find(x => x.id === id) || LABEL_SHEETS[0];
 const perSheet = sh => sh.across * 10;
-function labelHtml(it, withBarcode, sheet) {
+function labelHtml(it, withBarcode, sheet, fields) {
   const code = it.upc || it.caseUpc || '';
   const bars = withBarcode && code ? barcodeSvg(code) : '';
   const par = num(it.lblPar !== undefined ? it.lblPar : it.par);
-  return `<div class="lbl s${sheet ? sheet.id : '5160'}"><div class="lbl-main"><div class="lbl-name">${esc(it.name)}</div>
-    ${bars}${code ? `<div class="lbl-code">${esc(code)}${!it.upc ? ' (case)' : ''}</div>` : `<div class="lbl-sub">${esc(it.spot || it.category || '')}</div>`}</div>
+  // v2.4.6 optional fields, ticked in the Shelf labels window: category, location code.
+  const extra = fields ? [fields.loc && it.lblLoc, fields.cat && it.category].filter(Boolean).join(' · ') : '';
+  return `<div class="slbl s${sheet ? sheet.id : '5160'}"><div class="lbl-main"><div class="lbl-name">${esc(it.name)}</div>
+    ${extra ? `<div class="lbl-extra">${esc(extra)}</div>` : ''}${bars}${code ? `<div class="lbl-code">${esc(code)}${!it.upc ? ' (case)' : ''}</div>` : extra ? '' : `<div class="lbl-sub">${esc(it.spot || it.category || '')}</div>`}</div>
     <div class="lbl-par"><span>PAR</span><b>${par === null ? '&nbsp;' : fmt(par)}</b>${par !== null && it.unit ? `<i>${esc(it.unit)}</i>` : ''}</div></div>`;
 }
 // Pages for one sheet type; `skip` blank labels first, to use up a sheet that was partly used before. `adj` (printing
 // only) is this device's printer adjustment: {size: %, down: inches, right: inches, outline}.
-function labelPages(list, skip, withBarcode, adj, sheet) {
+function labelPages(list, skip, withBarcode, adj, sheet, fields) {
   sheet = sheet || LABEL_SHEETS[0];
-  const n = perSheet(sheet), blank = `<div class="lbl s${sheet.id}"></div>`;
-  const cells = Array(skip).fill(blank).concat(list.map(it => labelHtml(it, withBarcode, sheet)));
+  const n = perSheet(sheet), blank = `<div class="slbl s${sheet.id}"></div>`;
+  const cells = Array(skip).fill(blank).concat(list.map(it => labelHtml(it, withBarcode, sheet, fields)));
   const pages = [];
   const fix = adj ? ` style="transform: translate(${num(adj.right) || 0}in, ${num(adj.down) || 0}in) scale(${(num(adj.size) || 100) / 100})"` : '';
   for (let i = 0; i < cells.length; i += n) {
@@ -3477,12 +4167,14 @@ function nameFits(name, sheet) {
 const LBL_ADJ0 = { size: 100, down: 0, right: 0, outline: false };
 $('#showLabels').onclick = () => {
   const o = { cat: '', spot: '', onlyPar: false, onlyCode: false, sort: 'spot', barcode: true, sheet: 'auto', spotPar: true };
+  const fields = Object.assign({ cat: false, loc: false }, load(STORAGE_PREFIX + 'lblFields', {}));
+  const lo = { spot: '', sheet: '5161', items: true, start: 1 };
   const starts = {};  // start-at label for each print
   const spotRank = sp => { const i = S.spots.indexOf(sp); return sp ? (i < 0 ? S.spots.length : i) : S.spots.length + 1; };
   // One label for each spot an item is kept in, since each shelf needs its own. With "par for that spot" ticked, an
   // item with spot pars shows that spot's par (Beer cooler 24) instead of the whole par.
   const pick = () => visibleItems()
-    .flatMap(i => (spotsOf(i).length ? spotsOf(i) : ['']).map(sp => Object.assign({}, i, { spot: sp }, o.spotPar && sp && spotParOf(i, sp) !== null ? { lblPar: spotParOf(i, sp) } : {})))
+    .flatMap(i => (spotsOf(i).length ? spotsOf(i) : ['']).map(sp => Object.assign({}, i, { spot: sp, lblLoc: itemLocs(i).find(c => norm((locByCode(c) || {}).spot) === norm(sp)) || (sp ? '' : itemLocs(i)[0] || '') }, o.spotPar && sp && spotParOf(i, sp) !== null ? { lblPar: spotParOf(i, sp) } : {})))
     .filter(i => (!o.cat || i.category === o.cat) && (!o.spot || norm(i.spot) === norm(o.spot)))
     .filter(i => (!o.onlyPar || num(i.par) !== null) && (!o.onlyCode || i.upc || i.caseUpc))
     .sort((a, b) => o.sort === 'spot' ? spotRank(a.spot) - spotRank(b.spot) || byCategory(a, b) : o.sort === 'name' ? a.name.localeCompare(b.name) : byCategory(a, b));
@@ -3505,6 +4197,20 @@ $('#showLabels').onclick = () => {
   const cats = categories().filter(c => visibleItems().some(i => i.category === c));
   const spots = S.spots.filter(sp => visibleItems().some(i => hasSpot(i, sp)));
   const sh = openSheet('Shelf labels', `
+    ${S.locations.length ? `<div class="seg" style="margin-bottom:10px"><button type="button" class="on" data-lkind="items">Item labels</button><button type="button" data-lkind="locs">Location labels</button></div>` : ''}
+    <div id="lblLocs" class="hidden">
+      <p class="hint">A label for each location: the code big, the full name under it, and a barcode of the code. Scanning one during a count opens that shelf; at receiving it checks the put-away spot.</p>
+      <div class="grid2">
+        <div><label class="f">Storage spot</label><select class="t" data-lo="spot"><option value="">All</option>${[...new Set(S.locations.map(l => l.spot))].map(sp => `<option>${esc(sp)}</option>`).join('')}</select></div>
+        <div><label class="f">Label sheet</label><select class="t" data-lo="sheet">${LABEL_SHEETS.map(x => `<option value="${x.id}" ${x.id === '5161' ? 'selected' : ''}>${esc(x.name)} (${x.size})</option>`).join('')}</select></div>
+      </div>
+      <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-lo="items" checked> List what's on it, front first</label>
+      <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:0 0 110px"><label class="f">Start at label</label><input class="t" type="number" inputmode="numeric" min="1" value="1" data-lo="start"></div>
+        <button class="btn primary grow" type="button" id="llPrint">Print</button></div>
+      <h3 id="llCount"></h3>
+      <div class="lbl-preview" id="llPreview" style="margin-top:10px"></div>
+    </div>
+    <div id="lblItems">
     <p class="hint">1" tall Avery labels with each item's name, barcode and par. Pick a sheet, or let the app pick the best one for each storage spot.</p>
     <label class="f">Label sheet</label>
     <select class="t" data-o="sheet"><option value="auto">Best fit for each spot (suggested)</option>${LABEL_SHEETS.map(x => `<option value="${x.id}">${esc(x.name)}: ${x.size}, ${perSheet(x)} per sheet</option>`).join('')}</select>
@@ -3518,12 +4224,16 @@ $('#showLabels').onclick = () => {
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="onlyCode"> Only items with a barcode</label>
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="barcode" checked> Print the barcode</label>
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="spotPar" checked> Show the par for that spot (Beer cooler 24), where one is set</label>
+    <div class="f" style="margin-top:8px">Also print <small>(remembered on this phone)</small></div>
+    <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-fld="cat" ${fields.cat ? 'checked' : ''}> Category</label>
+    ${S.locations.length ? `<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-fld="loc" ${fields.loc ? 'checked' : ''}> Location code (SR-B1-S1)</label>` : ''}
     <div class="small-note">Scanning a shelf label works like scanning the bottle, so during a count scan the bottles, not the label.</div>
     <h3 id="lblCount"></h3>
     <div id="lblJobs" class="stack"></div>
     <div class="lbl-preview" id="lblPreview" style="margin-top:10px"></div>
     <div class="small-note" id="lblMore" style="margin-top:4px"></div>
     <button class="btn block" type="button" id="lblExcel" style="margin-top:10px">Download for Avery Design &amp; Print (Excel)</button>
+    </div>
     <p class="small-note">Printing: pick <b>Letter</b> paper, scale <b>100%</b> or <b>Actual size</b> (not Fit to page or Shrink to fit), margins None or Default, and turn off headers and footers. Two prints: load the right label sheets before each one.</p>
     <details id="lblAdjBox" style="margin-top:10px"><summary><b>Labels don't line up?</b></summary>
       <p class="small-note">Print a test page on plain paper, then hold it against a label sheet up to a window. Do this once for each kind of sheet (the 5909 included).</p>
@@ -3563,7 +4273,7 @@ $('#showLabels').onclick = () => {
     const js = jobs(), j = js.find(x => x.sheet.id === shown) || js[0], host = $('#lblPreview', sh.body);
     if (!j) { host.innerHTML = ''; host.style.display = 'none'; $('#lblMore', sh.body).textContent = ''; return; }
     shown = j.sheet.id;
-    const skip = (starts[j.sheet.id] || 1) - 1, pages = labelPages(j.items, skip, o.barcode, null, j.sheet);
+    const skip = (starts[j.sheet.id] || 1) - 1, pages = labelPages(j.items, skip, o.barcode, null, j.sheet, fields);
     host.innerHTML = pages[0]; host.style.display = '';
     const page = $('.lbl-page', host);
     if (page) { const k = host.clientWidth / (8.5 * 96); page.style.transform = `scale(${k})`; host.style.height = (11 * 96 * k) + 'px'; }
@@ -3589,7 +4299,7 @@ $('#showLabels').onclick = () => {
     }).join('');
     $$('[data-start]', sh.body).forEach(el => el.onchange = () => { const sheet = sheetById(el.dataset.start); starts[sheet.id] = Math.min(perSheet(sheet), Math.max(1, Math.round(Number(el.value) || 1))); shown = sheet.id; draw(); });
     $$('[data-prev]', sh.body).forEach(b => b.onclick = () => { shown = b.dataset.prev; preview(); });
-    $$('[data-print]', sh.body).forEach(b => b.onclick = () => { const j = jobs().find(x => x.sheet.id === b.dataset.print); if (j) printPages(labelPages(j.items, (starts[j.sheet.id] || 1) - 1, o.barcode, adj, j.sheet)); });
+    $$('[data-print]', sh.body).forEach(b => b.onclick = () => { const j = jobs().find(x => x.sheet.id === b.dataset.print); if (j) printPages(labelPages(j.items, (starts[j.sheet.id] || 1) - 1, o.barcode, adj, j.sheet, fields)); });
     $('#lblExcel', sh.body).disabled = !total;
     preview();
   };
@@ -3597,6 +4307,24 @@ $('#showLabels').onclick = () => {
     const k = el.dataset.o;
     if (el.type === 'checkbox') o[k] = el.checked; else o[k] = el.value;
     draw();
+  });
+  $$('[data-fld]', sh.body).forEach(el => el.onchange = () => { fields[el.dataset.fld] = el.checked; save(STORAGE_PREFIX + 'lblFields', fields); draw(); });
+  // Location labels (v2.4.6)
+  const locList = () => S.locations.filter(l => !lo.spot || l.spot === lo.spot).sort((a, b) => spotRank(a.spot) - spotRank(b.spot) || a.code.localeCompare(b.code));
+  const drawLoc = () => {
+    const sheet = sheetById(lo.sheet), list = locList(), pages = locLabelPages(list, Math.max(0, (num(lo.start) || 1) - 1), null, sheet, lo.items), host = $('#llPreview', sh.body);
+    $('#llCount', sh.body).textContent = list.length ? `${list.length} location label${list.length === 1 ? '' : 's'} · ${pages.length} sheet${pages.length === 1 ? '' : 's'}` : 'No locations';
+    host.innerHTML = pages[0] || '';
+    const page = $('.lbl-page', host);
+    if (page) { const k = host.clientWidth / (8.5 * 96); page.style.transform = `scale(${k})`; host.style.height = (11 * 96 * k) + 'px'; }
+  };
+  $$('[data-lo]', sh.body).forEach(el => el.onchange = el.oninput = () => { lo[el.dataset.lo] = el.type === 'checkbox' ? el.checked : el.value; drawLoc(); });
+  $('#llPrint', sh.body).onclick = () => { const list = locList(); if (list.length) printPages(locLabelPages(list, Math.max(0, (num(lo.start) || 1) - 1), adj, sheetById(lo.sheet), lo.items)); };
+  $$('[data-lkind]', sh.body).forEach(b => b.onclick = () => {
+    $$('[data-lkind]', sh.body).forEach(x => x.classList.toggle('on', x === b));
+    const locs = b.dataset.lkind === 'locs';
+    $('#lblItems', sh.body).classList.toggle('hidden', locs); $('#lblLocs', sh.body).classList.toggle('hidden', !locs);
+    if (locs) drawLoc(); else draw();
   });
   $('#lblExcel', sh.body).onclick = () => exportExcel(jobs().flatMap(j => j.items.map(i => ({
     'Label sheet': j.sheet.name + ' (' + j.sheet.size + ')', Name: i.name, UPC: i.upc || i.caseUpc || '', Par: num(i.lblPar !== undefined ? i.lblPar : i.par) === null ? '' : num(i.lblPar !== undefined ? i.lblPar : i.par), Unit: i.unit || '', 'Storage spot': i.spot || '', Category: i.category || ''
@@ -3684,7 +4412,7 @@ const bulkFields = () => [
 const BULK_SHOW = {
   area: v => ({ bar: 'Bar', kitchen: 'Kitchen', shared: 'Shared' }[v || 'bar']),
   type: v => (v === 'supply' ? 'Supply' : 'Sold'),
-  kind: v => ({ keg: 'Keg', box: 'Box' }[v] || '')
+  kind: v => ({ keg: 'Keg', box: 'Box', package: 'Package', made: 'Made here' }[v] || '')
 };
 // Packs in one cell, the same way the sheet keeps them: "6-pack x6 018200000256; *Case x24 018200001963" (* = bought by).
 const packsText = list => (list || []).map(p => `${p.buy ? '*' : ''}${p.name} x${p.qty}${p.upc ? ' ' + p.upc : ''}`).join('; ');
@@ -3717,7 +4445,7 @@ function bulkParse(kind, raw) {
   if (kind === 'num') { if (s === '') return null; const n = Number(s.replace(/[$,\s]/g, '')); return isNaN(n) || n < 0 ? { err: `"${s}" isn't a number` } : n; }
   if (kind === 'area') return /^k/i.test(s) ? 'kitchen' : /^s/i.test(s) ? 'shared' : 'bar';
   if (kind === 'type') return /^sup/i.test(s) ? 'supply' : 'sold';
-  if (kind === 'kind') return /^k/i.test(s) ? 'keg' : /^b/i.test(s) ? 'box' : '';
+  if (kind === 'kind') return /^k/i.test(s) ? 'keg' : /^b/i.test(s) ? 'box' : /^(p|w|o)/i.test(s) ? 'package' : /^m/i.test(s) ? 'made' : '';
   return s;
 }
 $('#bulkDown').onclick = async () => {
@@ -4056,12 +4784,16 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.5';let backendVersion='unknown';
+const FRONT_VERSION='2.4.6';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
-async function loadNames(){try{const r=await api('names');$('#loginName').innerHTML='<option value="">Select your name</option>'+r.names.map(n=>`<option>${esc(n)}</option>`).join('');}catch(e){$('#loginMessage').textContent=e.message;}}
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginSubmit');b.disabled=true;try{const r=await api('login',{user:$('#loginName').value,pin:$('#loginPin').value});if(!r.ok)throw new Error(r.error);sessionToken=r.token;isAdmin=r.admin;isSuperAdmin=r.superAdmin;S.me=r.name;S.cfg.user=r.name;S.role=r.role;currentPosition=r.position;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';lastActivity=Date.now();S.lastPull=0;S.recent=[];S.rcv={lines:[],vendor:''};S.count=null;$('#signedUser').textContent=r.name;saveSession();await pull(true,true);if(sessionToken){$('#loginGate').classList.add('hidden');showView('home');}}catch(e){$('#loginMessage').textContent=e.message;}finally{b.disabled=false;$('#loginPin').value='';}};
+// v2.4.6: the sign-in names show at once from the last list kept on this phone, with the last person who signed in
+// here already picked (so it's just the PIN), while a fresh list loads quietly in the background.
+const LS_NAMES=STORAGE_PREFIX+'names', LS_LASTUSER=STORAGE_PREFIX+'lastUser';
+function drawNames(names){const sel=$('#loginName'),keep=sel.value||load(LS_LASTUSER,'');sel.innerHTML='<option value="">Select your name</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');if(keep&&names.includes(keep)){sel.value=keep;const pin=$('#loginPin');if(pin&&!$('#loginGate').classList.contains('hidden')&&(!document.activeElement||document.activeElement===document.body))try{pin.focus({preventScroll:true});}catch(e){}}}
+async function loadNames(){const cached=load(LS_NAMES,null),had=Array.isArray(cached)&&cached.length>0;if(had)drawNames(cached);try{const r=await api('names');if(r&&r.ok&&Array.isArray(r.names)){save(LS_NAMES,r.names);drawNames(r.names);$('#loginMessage').textContent='';}else if(!had)$('#loginMessage').textContent=(r&&r.error)||'Could not load the names';}catch(e){if(!had)$('#loginMessage').textContent=e.message;}}
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginSubmit');b.disabled=true;try{const r=await api('login',{user:$('#loginName').value,pin:$('#loginPin').value});if(!r.ok)throw new Error(r.error);sessionToken=r.token;isAdmin=r.admin;isSuperAdmin=r.superAdmin;S.me=r.name;save(LS_LASTUSER,r.name);S.cfg.user=r.name;S.role=r.role;currentPosition=r.position;$('#catalogNav').textContent=currentPosition==='Volunteer'?'Kitchen':'Recipes';lastActivity=Date.now();S.lastPull=0;S.recent=[];S.rcv={lines:[],vendor:''};S.count=null;$('#signedUser').textContent=r.name;saveSession();await pull(true,true);if(sessionToken){$('#loginGate').classList.add('hidden');showView('home');}}catch(e){$('#loginMessage').textContent=e.message;}finally{b.disabled=false;$('#loginPin').value='';}};
 $('#requestButton').onclick=()=>{$('#requestForm').classList.toggle('hidden');};
 $('#requestForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('requestAccess',{name:$('#requestName').value,position:$('#requestPosition').value,reason:$('#requestReason').value,pin:$('#requestPin').value});if(!r.ok)throw new Error(r.error);$('#requestForm').reset();$('#requestForm').classList.add('hidden');$('#loginMessage').textContent='Request submitted for administrator approval.';}catch(e){$('#loginMessage').textContent=e.message;}};
 $('#signedUser').onclick=()=>{const sh=openSheet('Account',`<button class="btn block" id="accountLogout">Logout / switch user</button><button class="btn block" id="accountPin">Change PIN</button>${isSuperAdmin?'<button class="btn block" id="accountRetention">Data retention & archives</button>':''}`);$('#accountLogout',sh.body).onclick=logout;$('#accountPin',sh.body).onclick=async()=>{const oldPin=prompt('Current PIN');if(oldPin===null)return;const newPin=prompt('New four-digit PIN');if(newPin===null)return;const r=await api('changePin',{oldPin,newPin});if(r.ok)logout();else alert(r.error);};if(isSuperAdmin)$('#accountRetention',sh.body).onclick=async()=>{const r=await api('retention'),a=await api('archives');sh.body.innerHTML='<h3>Retention (days)</h3><p>Allocated cells: '+r.capacity+'</p>'+Object.entries(r.settings).map(([k,v])=>`<label>${esc(k)}<input type="number" min="1" max="365" data-ret="${esc(k)}" value="${v}"></label>`).join('')+'<button class="btn" id="retSave">Save</button><h3>Archives</h3>'+a.files.map(f=>`<p><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a> ${f.deletable?`<button class="btn" data-del="${esc(f.id)}">Delete</button>`:'Protected'}</p>`).join('');$('#retSave',sh.body).onclick=async()=>{if(!confirm('Change retention settings?'))return;const settings=Object.fromEntries($$('[data-ret]',sh.body).map(e=>[e.dataset.ret,Number(e.value)]));const q=await api('saveRetention',{settings});alert(q.ok?'Saved':q.error);};$$('[data-del]',sh.body).forEach(b=>b.onclick=async()=>{if(confirm('Move this CSV archive to Drive trash?')){const q=await api('deleteArchive',{id:b.dataset.del});alert(q.ok?'Moved to trash':q.error);sh.close();}});};};
@@ -4172,6 +4904,7 @@ const ICONS = {
   can: '<rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M7 7.5h10M7 16.5h10"/>',
   mug: '<path d="M5 6h10v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 9h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M5 10h10"/>',
   liquor: '<path d="M5 5h14l-1.6 13.5a2 2 0 0 1-2 1.5H8.6a2 2 0 0 1-2-1.5z"/><path d="M6 11h12"/>',
+  trash: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
   wine: '<path d="M7.5 3h9l-.5 5.5a4 4 0 0 1-8 0z"/><path d="M12 12.5V20M8.5 20.5h7"/>',
   soda: '<path d="M6 8h12l-1.5 13h-9z"/><path d="M12 8l2-5.5h3M6.7 13h10.6"/>',
   citrus: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
@@ -4271,6 +5004,11 @@ function skyScore(a, b, hint = {}) {
   let s = hit ? Math.max(word, 0.6 * word + 0.4 * chars) : 0.5 * chars;
   const pa = A.filter(x => SKY_PACK.has(x)), pb = B.filter(x => SKY_PACK.has(x));
   if (pa.length && pb.length) s += pa.some(x => pb.includes(x)) ? 0.1 : -0.25;
+  // v2.4.6: one shared real word while each name still has its own brand word is not a match ("Bar Nachos" is not
+  // "Snickers Bar", "Chicken Wings" is not "Chicken Tenders").
+  const strong = x => !SKY_COMMON.has(x);
+  const shared = ca.filter(x => strong(x) && cb.some(y => same(x, y))).length;
+  if (shared <= 1 && ca.some(x => strong(x) && !cb.some(y => same(x, y))) && cb.some(y => strong(y) && !ca.some(x => same(x, y)))) s = Math.min(s, 0.4);
   return Math.max(0, Math.min(1, s));
 }
 // The inventory items that best match a SkyTab name, best first (score 0.5 and up).
@@ -4311,12 +5049,11 @@ async function scanInto(input) {
   await Cam.stop();
   let inst = null, done = false;
   const stop = async () => { const i = inst; inst = null; if (i) { try { await i.stop(); } catch (e) { /* stopped */ } try { i.clear(); } catch (e) { /* ignore */ } } };
-  const sh = openSheet('Scan the barcode', '<div id="reader-mini" class="mini-reader"></div><p class="small-note">Hold the barcode inside the box. A Bluetooth scanner works too: just scan.</p>', { onClose: () => { stop(); } });
+  const sh = openSheet('Scan the barcode', '<div id="reader-mini" class="mini-reader"></div><p class="small-note">Hold the barcode inside the box, either way up. A Bluetooth scanner works too: just scan.</p>', { onClose: () => { stop(); } });
   try {
     await loadScript(LIB_SCANNER);
-    const F = window.Html5QrcodeSupportedFormats;
-    inst = new window.Html5Qrcode('reader-mini', { verbose: false, formatsToSupport: [F.UPC_A, F.UPC_E, F.EAN_13, F.EAN_8, F.CODE_128, F.CODE_39, F.ITF], experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
-    await inst.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => ({ width: Math.max(120, Math.floor(w * 0.82)), height: Math.max(80, Math.floor(Math.min(h * 0.55, w * 0.42))) }) },
+    inst = newReader('reader-mini');
+    await inst.start({ facingMode: 'environment' }, { fps: 12, qrbox: SCAN_BOX },
       (text, res) => {
         if (done) return;
         const code = normCode(text, res && res.result && res.result.format && res.result.format.formatName);
@@ -4343,7 +5080,7 @@ document.addEventListener('keydown', e => {
   const now = performance.now();
   if (e.key === 'Enter' || e.key === 'Tab') {
     const code = Wedge.buf, n = code.length;
-    const fast = n >= 6 && now - Wedge.t < 90 && (Wedge.t - Wedge.first) / Math.max(n - 1, 1) < 45;
+    const fast = n >= 5 && now - Wedge.t < 90 && (Wedge.t - Wedge.first) / Math.max(n - 1, 1) < 45;
     Wedge.buf = '';
     if (fast && (!editable || grab)) {
       e.preventDefault(); e.stopPropagation();
@@ -4357,6 +5094,7 @@ document.addEventListener('keydown', e => {
   Wedge.buf += e.key; Wedge.t = now;
 }, true);
 function wedgeScan(raw) {
+  const loc = locOf(raw); if (loc) return onLocScan(loc);
   const code = normCode(raw);
   if (!code || code.length < 6) return;
   try { localStorage.setItem(LS_SCANNER, String(Date.now())); } catch (e) { /* storage full or blocked */ }
@@ -4446,6 +5184,8 @@ function drawHome() {
   const needs = S.items.filter(i => S.needs && S.needs.has(i.id)).length;
   const todo = [];
   if (boss && needs) todo.push(['needs', 'alert', `${needs} new item${needs > 1 ? 's need' : ' needs'} details`, 'Added with Quick add: set packs, par and vendors']);
+  const soon = addDays(today(), 1), useBy = Object.entries(S.useBy || {}).map(([id, u]) => [itemById(id), u]).filter(([i, u]) => i && num(i.onHand) > 0 && u.date <= soon);
+  if (boss && useBy.length) todo.push(['useby', 'alert', useBy.length === 1 ? `Use soon: ${useBy[0][0].name}` : `${useBy.length} leftovers to use soon`, useBy.map(([i, u]) => `${i.name} ${fmt(i.onHand)}, ${u.date < today() ? 'past ' : 'by '}${niceDay(u.date)}`).join(' · ')]);
   if (boss && POST.skytab && homeSky.n) todo.push(['sky', 'link', `${homeSky.n} SkyTab item${homeSky.n > 1 ? 's' : ''} not linked`, 'Their sales aren\'t coming off inventory']);
   const more = [];
   if (!vol || boss) more.push(['catalog', 'recipe', 'Recipe book']);
@@ -4461,12 +5201,98 @@ function drawHome() {
   $$('[data-go]', $('#homeActions')).forEach(b => b.onclick = () => b.dataset.go === 'purchase' ? purchaseHome() : showView(b.dataset.go));
   $$('[data-todo]', $('#homeActions')).forEach(b => b.onclick = () => {
     if (b.dataset.todo === 'needs') { S.cat = '@needs'; showView('items'); }
+    else if (b.dataset.todo === 'useby') { const l = Object.keys(S.useBy || {}).map(itemById).filter(i => i && num(i.onHand) > 0).sort((a, b) => S.useBy[a.id].date.localeCompare(S.useBy[b.id].date)); if (l.length) itemSheet(l[0]); }
     else { showView('more'); setTimeout(() => { const a = $('#autoSales'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }
   });
   if (boss && POST.skytab && Date.now() - homeSky.at > 60000) {
     homeSky.at = Date.now();
     api('salesStatus').then(r => { const n = r && r.ok && r.status ? (r.status.unlinked || []).length : 0; if (n !== homeSky.n) { homeSky.n = n; if (S.view === 'home') drawHome(); } }).catch(() => { homeSky.at = 0; });
   }
+}
+
+/* ---------------------------------------------------------------- SkyTab: unlink and the Linked list (v2.4.6) */
+// restore: the Undo right after a link, which also puts back the sales that link took off.
+async function unlinkSky(pos, id, restore) {
+  try {
+    const r = await api('unlinkSales', { pos, id, restore: !!restore });
+    if (!r.ok) throw new Error(r.error);
+    if (r.item) upsertLocal(r.item);
+    (r.items || []).forEach(upsertLocal);
+    renderAll(); skyMenuAt = 0;
+    if (r.status) drawAutoSales(r.status);
+    toast(`Unlinked ${pos}${r.back ? ` · ${fmt(r.back)} put back` : ''}`);
+    return r;
+  } catch (e) { toast(e.message, { bad: true }); return null; }
+}
+async function linkedSheet() {
+  const sh = openSheet('Linked SkyTab names', '<div class="empty"><span class="spin"></span></div>');
+  let q = '';
+  const load = async () => {
+    let r; try { r = await api('linkedList'); } catch (e) { r = { ok: false, error: e.message }; }
+    if (!r.ok) { sh.body.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    const draw = () => {
+      const rows = r.linked.filter(x => !q || norm(x.pos + ' ' + x.item).includes(norm(q)));
+      $('#lkList', sh.body).innerHTML = rows.length ? rows.map((x, i) => `<div class="li"><div class="grow"><div class="nm">${esc(x.pos)}</div><div class="sub">→ ${esc(x.item)}${x.sold ? ` · ${fmt(x.qty)} sold in the last year` : ' · no sales yet'}</div></div>
+        <button class="btn small ghost" type="button" data-unlink="${r.linked.indexOf(x)}">Unlink</button></div>`).join('') : '<p class="hint">None.</p>';
+      $$('[data-unlink]', sh.body).forEach(b => b.onclick = async () => {
+        const x = r.linked[Number(b.dataset.unlink)];
+        const undo = r.last && r.last.id === x.id && norm(r.last.pos) === norm(x.pos);
+        if (!confirm(`Unlink "${x.pos}" from ${x.item}? Its sales stop coming off ${x.item}.${undo ? ' The sales taken off when it was linked are put back.' : ' Sales already taken off stay off.'}`)) return;
+        b.disabled = true;
+        if (await unlinkSky(x.pos, x.id, undo)) load();
+        else b.disabled = false;
+      });
+    };
+    sh.body.innerHTML = `<input class="t" id="lkQ" placeholder="Search names or items" value="${esc(q)}"><div class="list" id="lkList" style="margin-top:8px"></div>`;
+    $('#lkQ', sh.body).oninput = e => { q = e.target.value; draw(); };
+    draw();
+  };
+  load();
+}
+
+// v2.4.6 Remove item (admins): see what uses it, optionally move on hand, SkyTab names and barcodes to another item
+// (Coors Light → Coors Light can), then remove. The row is copied to the Removed Items tab first.
+async function removeItemSheet(it) {
+  if (S.queue.some(o => o.id === it.id)) return toast(`${it.name} has changes still waiting to sync. Try again once the sync dot is green.`, { bad: true, ms: 6000 });
+  const sh = openSheet('Remove ' + it.name, '<div class="empty"><span class="spin"></span></div>');
+  let r; try { r = await api('removeItem', { id: it.id }); } catch (e) { r = { ok: false, error: e.message }; }
+  if (!r.ok) { sh.body.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+  let to = null;
+  const draw = () => {
+    const has = { stock: r.onHand > 0, sky: r.sky.length > 0 || !!POST.skytab, codes: r.codes.length > 0 };
+    sh.body.innerHTML = `
+      <div class="list">
+        <div class="li"><div class="grow"><div class="nm">On hand</div><div class="sub">${fmt(r.onHand)} ${esc(plural(r.onHand, r.unit || 'unit'))}</div></div></div>
+        ${r.sky.length ? `<div class="li"><div class="grow"><div class="nm">SkyTab names</div><div class="sub">${esc(r.sky.join(', '))}</div></div></div>` : ''}
+        ${r.codes.length ? `<div class="li"><div class="grow"><div class="nm">Barcodes</div><div class="sub">${esc(r.codes.join(', '))}</div></div></div>` : ''}
+        ${r.recipes.length ? `<div class="li"><div class="grow"><div class="nm">Drink recipes that use it</div><div class="sub">${esc(r.recipes.join(', '))}</div></div></div>` : ''}
+        ${r.orders.length ? `<div class="li"><div class="grow"><div class="nm">${icon('alert')} On open orders</div><div class="sub">${esc(r.orders.join(', '))}: receive or cancel them first, or it can't be received</div></div></div>` : ''}
+      </div>
+      <h3 style="margin-top:14px">Move to another item first? <small>(optional)</small></h3>
+      <button class="btn block ${to ? 'good' : 'ghost'}" type="button" id="rmTo">${to ? icon('check') + '<span>' + esc(to.name) + '</span>' : 'Pick the item it becomes…'}</button>
+      ${to ? `<div class="stack" style="margin-top:8px">
+        ${has.stock ? `<label class="check-row"><input type="checkbox" data-mv="stock" checked> Move on hand (${fmt(r.onHand)})</label>` : ''}
+        ${r.sky.length || POST.skytab ? `<label class="check-row"><input type="checkbox" data-mv="sky" checked> Move SkyTab names${r.sky.length ? '' : ' (its own name)'}</label>` : ''}
+        ${has.codes ? `<label class="check-row"><input type="checkbox" data-mv="codes" checked> Move barcodes</label>` : ''}
+        ${r.recipes.length ? `<div class="small-note">Recipes switch to ${esc(to.name)}.</div>` : ''}
+        <button class="linkish" type="button" id="rmNoTo">Don't move anything</button></div>` : `<div class="small-note">${r.recipes.length ? 'Without a move, the recipes lose this line. ' : ''}${r.onHand > 0 ? 'What is on hand is taken off with it.' : ''}</div>`}
+      <button class="btn bad block" type="button" id="rmGo" style="margin-top:16px">${icon('trash')}<span>Remove ${esc(it.name)}</span></button>
+      <p class="small-note">The whole row is copied to the "Removed Items" tab on the sheet and logged as REMOVE, so it can be put back by hand.</p>`;
+    $('#rmTo', sh.body).onclick = async () => { const p = await pickItemSheet(`Which item does ${it.name} become?`, { all: true, suggestFor: it.name }); if (p && p.id !== it.id) { to = p; draw(); } };
+    if ($('#rmNoTo', sh.body)) $('#rmNoTo', sh.body).onclick = () => { to = null; draw(); };
+    $('#rmGo', sh.body).onclick = async e => {
+      if (!confirm(`Remove ${it.name}${to ? ` (moving to ${to.name})` : ''}? It leaves the item list for good.`)) return;
+      const btn = e.target.closest('button'); btn.disabled = true;
+      const move = {}; $$('[data-mv]', sh.body).forEach(c => { move[c.dataset.mv] = c.checked; });
+      let res; try { res = await api('removeItem', { id: it.id, apply: true, moveTo: to ? to.id : '', move }); } catch (er) { res = { ok: false, error: er.message }; }
+      if (!res.ok) { btn.disabled = false; return toast(res.error, { bad: true }); }
+      S.items = S.items.filter(x => x.id !== it.id); delete S.prices[it.id]; if (S.needs) S.needs.delete(it.id);
+      if (res.item) upsertLocal(res.item); else persistItems();
+      sheets.slice().forEach(x => x.close());
+      renderAll(); toast(`Removed ${it.name}${res.moved && res.moved.length ? ' · moved ' + res.moved.join(', ') + ' to ' + to.name : ''}`, { ms: 5000 });
+    };
+  };
+  draw();
 }
 
 /* ---------------------------------------------------------------- SkyTab: not-linked list with best guesses */
@@ -4503,7 +5329,7 @@ function drawAutoSales(st) {
       ((r.applied && r.applied.items) || []).forEach(upsertLocal);
       renderAll();
       skyMenuAt = 0;
-      toast(r.applied ? `Linked to ${it.name} · ${r.applied.day} sales taken off` : `Linked to ${it.name}`);
+      toast(r.applied ? `Linked to ${it.name} · ${r.applied.day} sales taken off` : `Linked to ${it.name}`, { action: 'Undo', ms: 10000, onAction: () => unlinkSky(pos, it.id, true) });
       drawAutoSales(r.status);
     } catch (e) { $$(`[data-autolink="${CSS.escape(pos)}"]`, host).forEach(x => x.disabled = false); toast(e.message, { bad: true }); }
   });
