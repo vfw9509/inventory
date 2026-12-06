@@ -239,6 +239,12 @@ button.plain { background: none; border: 0; padding: 0; text-align: left; color:
 .lbl-par span { font-size: 6.5pt; font-weight: 700; letter-spacing: 0.06em; }
 .lbl-par b { font-size: 20pt; line-height: 1; }
 .lbl-par i { font-style: normal; font-size: 6pt; max-width: 0.48in; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Avery 5909 / 5161 / 5261 / 8161: 2 x 10 labels of 4" x 1" (top 0.5", side 5/32", 3/16" between the columns). */
+.lbl-page.s5161 { padding: 0.5in 0 0 0.15625in; grid-template-columns: repeat(2, 4in); column-gap: 0.1875in; }
+.lbl.s5161 { width: 4in; padding-left: 0.16in; }
+.lbl.s5161 .lbl-name { font-size: 12.5pt; }
+.lbl.s5161 .lbl-bc { width: 1.8in; }
+.lbl.s5161 .lbl-par { width: 0.65in; }
 .lbl-preview { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .lbl-preview .lbl-page { transform-origin: 0 0; }
 .lbl-preview .lbl { outline: 1px dashed #c8c8c8; outline-offset: -1px; }
@@ -350,7 +356,27 @@ ol.steps li { margin: 6px 0; }
 .rcv-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .rcv-tools .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .tag.needs { background: var(--warn-soft); color: var(--warn); }
+.lbl-job.on { border-color: var(--brand); }
+.lbl-spots { margin: 6px 0 8px; padding-left: 18px; font-size: 13.5px; }
+.lbl-spots li { margin: 3px 0; }
+.warn-text { color: var(--warn); font-weight: 600; }
 .li .cat-ic { color: var(--ic); }
+/* ---- v2.4.5: count by area ---- */
+.area-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.area-head b { font-size: 18px; display: block; }
+.pbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.pbar i { display: block; height: 100%; width: 0; background: var(--ok); border-radius: 3px; }
+.area-row > svg.ic { color: var(--ic); }
+.area-row.done > svg.ic, .area-row.done .sub { color: var(--ok); }
+.crow2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.crow2 > span { font-weight: 600; font-size: 15px; }
+.crow2 > span small { color: var(--muted); font-weight: 500; }
+.crow2 .stepper { flex: 0 0 172px; }
+.crow2 .stepper button { width: 48px; }
+.open-taps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.open-taps .btn { min-height: 52px; font-size: 22px; }
+.ctotal { margin: 14px 0 10px; font-size: 17px; font-weight: 700; }
+.ctotal small { color: var(--muted); font-weight: 500; font-size: 13px; }
 
 </style>
 </head>
@@ -416,34 +442,34 @@ ol.steps li { margin: 6px 0; }
 
   <!-- COUNT -->
   <section class="view" id="v-count">
-    <div id="countIdle">
-      <h2>Inventory count</h2>
+    <div id="countAreas">
+      <h2>Today's count</h2>
       <div id="countDue"></div>
-      <p class="hint">Pick a spot and go down the list. Each item has a box for each way it's kept: cases, 6-packs, single bottles. Type what you see (or scan: a case barcode adds a case) and the app adds it up. Liquor: full bottles and open ones; the app works out what's left in the open ones from sales. Kegs and syrup boxes: count only the <b>full</b> ones. When you finish, the counts replace what's on the sheet. Items you skip stay the same.</p>
-      <p class="hint" data-skytab><b>Count while the bar is closed</b>: before it opens (on event days, before the event starts) or after close. Drinks poured during a count make it look like bottles are missing.</p>
-      <div class="stack" id="countStart"></div>
+      <p class="hint" style="margin:-4px 0 6px">Pick where you are, then scan or search each item and type how many. Each one saves right away.</p>
+      <p class="small-note" id="countSummary"></p>
+      <div class="card-list" id="areaList" style="margin-top:6px"></div>
+      <p class="btscan" data-skytab><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Count while the bar is closed, so the count and the next morning's sales line up.</span></p>
     </div>
-    <div id="countLive" class="hidden">
+    <div id="countArea" class="hidden">
+      <div class="area-head"><button class="btn small ghost" type="button" id="areaBack">‹ Areas</button><div class="grow" style="min-width:0"><b id="areaName"></b><div class="pbar"><i id="areaBar"></i></div></div><span class="small-note" id="areaProg"></span></div>
+      <div id="areaPhoto"></div>
       <div class="reader-wrap short" id="wrap-count">
         <div id="reader-count"></div>
         <div class="reader-cover" id="cover-count">
-          <div><button class="btn" type="button" data-cam-start="count">Start camera</button><small>Each scan counts +1</small></div>
+          <div><button class="btn" type="button" data-cam-start="count">Start scanning</button><small>Scan an item, then type how many</small></div>
         </div>
         <button class="btn small reader-stop hidden" type="button" data-cam-stop>Stop</button>
         <div class="flash" id="countFlash"></div>
       </div>
-      <form class="row" id="countManual" autocomplete="off" style="margin-bottom:10px">
-        <input class="t grow" id="countCode" inputmode="numeric" placeholder="UPC (or Bluetooth scanner)" aria-label="UPC to count">
-        <button class="btn" type="submit">+1</button>
+      <form class="row" id="countManual" autocomplete="off" style="margin-bottom:6px">
+        <input class="t grow" id="countCode" inputmode="search" placeholder="UPC or product name" aria-label="UPC or product name" data-wedge>
+        <button class="btn primary" type="submit">Search</button>
       </form>
-      <button class="btn block" type="button" id="countPick">+ Count an item without a barcode</button>
-      <h3 id="countHead">Counted</h3>
-      <div class="list" id="countList"></div>
-      <div id="countTodo"></div>
-      <div class="grid2" style="margin-top:14px">
-        <button class="btn" type="button" id="countDiscard">Discard</button>
-        <button class="btn good" type="button" id="countSave">Save count</button>
-      </div>
+      <div class="list" id="countMatches" aria-live="polite"></div>
+      <p class="btscan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span>Bluetooth scanner? Just scan, no need to tap anything.</span></p>
+      <h3 id="leftHead">Left to count here</h3>
+      <div class="list" id="areaLeft"></div>
+      <details class="more-box" id="areaDoneBox" style="margin-top:12px"><summary><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span id="doneHead">Counted</span></summary><div class="list" id="areaDone"></div></details>
     </div>
   </section>
 
@@ -514,7 +540,7 @@ ol.steps li { margin: 6px 0; }
       </div>
       <div class="mgr-only">
         <b>Shelf labels &amp; door sheets</b>
-        <p class="hint" style="margin:4px 0 10px">Shelf labels: each item's name, barcode and par on Avery 18160 (or 5160) address labels, 30 to a sheet. Door sheets: a full page for the front of a cooler or freezer, listing what's kept inside.</p>
+        <p class="hint" style="margin:4px 0 10px">Shelf labels: each item's name, barcode and par on 1" tall Avery labels: 2⅝" wide (5160, 30 to a sheet) or 4" wide (5909 / 5161, 20 to a sheet). Door sheets: a full page for the front of a cooler or freezer, listing what's kept inside.</p>
         <div class="grid2"><button class="btn block" type="button" id="showLabels">Shelf labels</button><button class="btn block" type="button" id="showDoors">Door sheets</button></div>
       </div>
       <div class="mgr-only">
@@ -947,8 +973,8 @@ const Demo = {
           const it = db.items.find(i => i.id === o.id); if (!it) { results.push({ opId: o.opId, ok: false, error: 'Item not found' }); return; }
           const before = num(it.onHand) || 0;
           const w = withPending(it, [o]);
-          it.onHand = w.onHand; it.openLeft = w.openLeft; if (o.mode === 'set') it.lastCounted = now; changed[it.id] = it;
-          log({ add: 'RECEIVED', remove: o.source === 'sales' ? 'SOLD (SkyTab)' : 'REMOVED', set: 'COUNT', swap: it.kind === 'keg' ? 'KEG CHANGE' : 'BOX CHANGE' }[o.mode], it, round2(it.onHand - before), o.note);
+          it.onHand = w.onHand; it.openLeft = w.openLeft; if (o.mode === 'set' || o.mode === 'count') it.lastCounted = now; changed[it.id] = it;
+          log({ add: 'RECEIVED', remove: o.source === 'sales' ? 'SOLD (SkyTab)' : 'REMOVED', set: 'COUNT', count: 'COUNT', swap: it.kind === 'keg' ? 'KEG CHANGE' : 'BOX CHANGE' }[o.mode], it, round2(it.onHand - before), o.note);
           results.push({ opId: o.opId, ok: true });
         });
         out = { ok: true, results, items: Object.values(changed) }; break;
@@ -1008,6 +1034,7 @@ async function pullOnce(force, quiet) {
     S.me = r.name || null;
     if (S.me && S.cfg.user !== S.me) { S.cfg.user = S.me; save(LS.cfg, S.cfg); }
     // Keep optimistic values for anything still waiting to sync.
+    S.serverParts = { day: r.countDay || '', parts: r.countParts || {} };
     const pending = pendingDeltaById();
     S.items = r.items.map(it => pending[it.id] ? withPending(it, pending[it.id]) : it);
     persistItems();
@@ -1041,6 +1068,7 @@ function withPending(it, ops) {
     if (o.mode === 'add') v += o.qty;
     else if (o.mode === 'remove') { v -= o.qty; if (left !== null && o.source === 'sales') left = round2(left - o.qty); }
     else if (o.mode === 'set') v = o.qty + Math.max(left || 0, 0);
+    else if (o.mode === 'count') { const t = countTotalWith(it, o); if (t !== null) v = t + Math.max(left || 0, 0); }
     else if (o.mode === 'swap' && left !== null) { v -= left; left = 1; }
   });
   return Object.assign({}, it, { onHand: round2(v) }, left !== null ? { openLeft: left } : {});
@@ -1051,7 +1079,7 @@ function stockChange(item, mode, qty, note, extra = {}) {
   const before = num(item.onHand) || 0;
   const w = withPending(item, [op]);
   item.onHand = w.onHand; item.openLeft = w.openLeft;
-  if (mode === 'set') item.lastCounted = op.at;
+  if (mode === 'set' || (mode === 'count' && countTotalWith(item, op) !== null)) item.lastCounted = op.at;
   persistItems();
   op.owner=S.me; S.queue.push(op); save(LS.queue, S.queue);
   addRecent({ opId: op.opId, id: item.id, name: item.name, mode, qty: op.qty, after: item.onHand, at: op.at, before });
@@ -1109,7 +1137,7 @@ function addRecent(r) {
 function undoRecent(opId) {
   const r = S.recent.find(x => x.opId === opId);
   const it = r && itemById(r.id);
-  if (!r || !it || r.undone || r.mode === 'swap') return;
+  if (!r || !it || r.undone || r.mode === 'swap' || r.mode === 'count') return;
   r.undone = true; save(LS.recent, S.recent);
   if (r.mode === 'add') stockChange(it, 'remove', r.qty, 'Undo');
   else if (r.mode === 'remove') stockChange(it, 'add', r.qty, 'Undo');
@@ -1186,7 +1214,7 @@ const Cam = {
       cover.classList.remove('hidden');
       cover.innerHTML = target === 'scan'
         ? `<div><button class="btn" type="button" data-cam-start="scan">Start scanning</button><small>Scan once, choose the quantity, then receive.</small></div>`
-        : `<div><button class="btn" type="button" data-cam-start="count">Start camera</button><small>Each scan counts +1</small></div>`;
+        : `<div><button class="btn" type="button" data-cam-start="count">Start scanning</button><small>Scan an item, then type how many</small></div>`;
       $('#wrap-' + target + ' [data-cam-stop]').classList.add('hidden');
     }
   }
@@ -1383,6 +1411,7 @@ function itemSheet(item, ctx = {}) {
     sh.body.innerHTML = `
       <div class="small-note" style="margin:-6px 0 10px">${esc([live.category, live.unit].filter(Boolean).join(' · '))}${live.upc ? ' · UPC ' + esc(live.upc) : ''}${live.spot ? ' · ' + esc(spotWords(live)) : ''}${live.type === 'supply' ? ' · <span class="tag warn">SUPPLY</span>' : ''}</div>
       <p class="small-note">Last counted: ${live.lastCounted ? esc(new Date(live.lastCounted).toLocaleDateString()) : "Never counted"}</p>
+      ${live.spotPars && Object.keys(live.spotPars).length ? `<p class="small-note" style="margin-top:-6px">Par by spot: ${Object.entries(live.spotPars).map(([sp, n]) => esc(sp) + ' ' + fmt(n)).join(' · ')}</p>` : ''}
       ${incomingMarkup(live)}
       ${packs.length > 1 ? `<div class="small-note" style="margin:-4px 0 10px">Comes in ${packs.slice(1).map(p => `${esc(p.name.toLowerCase())} of ${fmt(p.qty)}${p.buy ? ' (bought by)' : ''}`).join(' · ')}</div>` : ''}
       ${pricesOf(live).length ? `<div class="small-note" style="margin:-4px 0 10px">Buy from: ${pricesOf(live).map((p, i) => `${i ? '' : '<b>'}${esc(p.vendor)}${p.price !== '' ? ' $' + (Number(p.price) * (bp ? bp.qty : 1)).toFixed(2) + (bp ? '/' + esc(bp.name.toLowerCase()) : '') : ''}${i ? '' : '</b>'}`).join(' · ')}</div>` : ''}
@@ -1394,27 +1423,10 @@ function itemSheet(item, ctx = {}) {
         ${box ? '' : `<div><small>To order</small><b style="color:${isLow(live) ? 'var(--accent)' : 'inherit'}">${isLow(live) ? fmt(orderN(live)) : '0'}</b>${isLow(live) ? ` <span class="small-note">${esc(packLabel(orderPackOf(live), orderN(live)).replace(/ of \d.*$/, ''))}</span>` : ''}</div>`}
       </div>
       ${!box && inPacks(live, live.onHand).includes('(') ? `<div class="small-note" style="margin-top:6px">On hand: ${esc(inPacks(live, live.onHand))}</div>` : ''}
-      ${mine ? `
-      ${box ? `<button class="btn primary block" type="button" data-act="swap" style="margin-top:12px">${word === 'keg' ? 'Keg changed (tapped a full one)' : 'Box changed (hooked up a full one)'}</button>
-        <p class="small-note">Tap this when the open ${word} runs out and you put on a new one. ${POST.skytab ? `SkyTab sales take the open ${word} down as drinks are rung up.` : ''}</p>` : ''}
-      <div class="field" style="margin-top:12px">
-        <label class="f" for="q">How many${box ? ` full ${words}` : ''}?</label>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <div class="stepper" style="flex:1 1 150px"><button type="button" data-step="-1" aria-label="Less">−</button><input id="q" type="number" inputmode="decimal" min="0" step="any" value="1"><button type="button" data-step="1" aria-label="More">+</button></div>
-          ${!box && packs.length > 1 ? `<select class="t" id="qPack" style="flex:1 1 120px;width:auto" aria-label="Counted in">${packs.map(p => `<option value="${esc(p.key)}" ${p.key === key ? 'selected' : ''}>${esc(packLabel(p))}</option>`).join('')}</select>` : ''}
-        </div>
-        <div class="small-note" id="qNote"></div>
-      </div>
-      <div class="field">
-        <label class="f" for="why">Why is it coming out?</label>
-        <select class="t" id="why"><option value="">${areaOf(live) === 'kitchen' ? 'Used in the kitchen' : 'Used at the bar'}</option><option>Spilled / broken</option><option>Comp / donated</option><option>Moved to canteen / kitchen</option><option>Expired</option><option>Other</option></select>
-      </div>
-      <div class="grid2" style="margin-top:12px">
-        <button class="btn bad" type="button" data-act="remove">− Take out</button>
-        <button class="btn" type="button" data-act="rcv">＋ Receive some</button>
-      </div>
-      <p class="small-note">Receive some puts it on the Receive list to save with the rest of the delivery. To fix the number on hand, count it on the Count tab${isManager() ? ' or change it in Edit item' : ''}.</p>`
-      : `<div class="banner info" style="margin-top:12px">This is a ${esc(AREAS[areaOf(live)].toLowerCase())} item. ${areaOf(live) === 'kitchen' ? 'Kitchen people' : 'Bartenders'} and managers change it.</div>`}
+      ${mine && box ? `<button class="btn primary block" type="button" data-act="swap" style="margin-top:12px">${word === 'keg' ? 'Keg changed (tapped a full one)' : 'Box changed (hooked up a full one)'}</button>
+        <p class="small-note">Tap this when the open ${word} runs out and you put on a new one.</p>` : ''}
+      <p class="small-note" style="margin-top:10px">To change how many we have, use <b>Count</b> or <b>Receive</b>.</p>
+      ${mine && isManager() ? `<button class="btn ghost block" type="button" data-act="takeout" style="margin-top:4px">${icon('minus')} Take out (broken, spilled, comped…)</button>` : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn ghost small" type="button" data-act="hist">History</button>
         <button class="btn ghost small" type="button" data-act="edit">${isManager() ? 'Edit item' : 'Item details'}</button>
@@ -1430,6 +1442,7 @@ function itemSheet(item, ctx = {}) {
       const act = b.dataset.act;
       if (act === 'hist') return historySheet(live);
       if (act === 'edit') return editSheet(live, { onSaved: () => draw() });
+      if (act === 'takeout') return takeOutSheet(live);
       if (act === 'swap') {
         if (!confirm(`Put on a full ${containerWord(live)} of ${live.name}? The open one is marked empty.`)) return;
         const op = stockChange(live, 'swap', 0, '');
@@ -1455,6 +1468,28 @@ function itemSheet(item, ctx = {}) {
   };
   draw();
   return sh;
+}
+
+// Take out (broken, spilled, comped): managers, from the item page.
+function takeOutSheet(it) {
+  const box = isContainer(it), packs = packList(it);
+  const sh = openSheet('Take out', `<h3 style="margin-top:0">${esc(it.name)}</h3>
+    <label class="f" for="toq">How many${box ? ` full ${containerWords(it)}` : ''}?</label>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div class="stepper" style="flex:1 1 150px"><button type="button" data-step="-1" aria-label="Less">−</button><input id="toq" type="number" inputmode="decimal" min="0" step="any" value="1"><button type="button" data-step="1" aria-label="More">+</button></div>
+    ${!box && packs.length > 1 ? `<select class="t" id="topk" style="flex:1 1 120px;width:auto" aria-label="Pack">${packs.map(p => `<option value="${esc(p.key)}">${esc(packLabel(p))}</option>`).join('')}</select>` : ''}</div>
+    <label class="f" for="tow" style="margin-top:10px">Why?</label>
+    <select class="t" id="tow"><option>Spilled / broken</option><option>Comp / donated</option><option>Moved to canteen / kitchen</option><option>Expired</option><option>${areaOf(it) === 'kitchen' ? 'Used in the kitchen' : 'Used at the bar'}</option><option>Other</option></select>
+    <button class="btn bad block" type="button" id="toGo" style="margin-top:14px">Take out</button>`);
+  const q = $('#toq', sh.body), pk = $('#topk', sh.body);
+  $$('[data-step]', sh.body).forEach(b => b.onclick = () => { q.value = Math.max(0, (num(q.value) || 0) + Number(b.dataset.step)); });
+  $('#toGo', sh.body).onclick = () => {
+    const v = num(q.value); if (!v || v <= 0) return toast('Enter how many', { bad: true });
+    const live = itemById(it.id); if (!live) return;
+    const p = packByKey(live, box ? '1' : (pk ? pk.value : '1')), qty = round2(v * (box ? 1 : p.qty));
+    const op = stockChange(live, 'remove', qty, [$('#tow', sh.body).value, p.single ? '' : `${fmt(v)} ${packLabel(p, v)}`].filter(Boolean).join(' · '));
+    sheets.slice().forEach(x => x.close());
+    toast(`${live.name}: −${fmt(qty)} → ${fmt(live.onHand)} on hand`, { action: 'Undo', onAction: () => undoRecent(op.opId) });
+  };
 }
 
 function unknownSheet(code, ctx = {}) {
@@ -1611,7 +1646,8 @@ function renderItemForm(host, it, opts) {
         <div class="small-note">Supplies (cups, plates, spices) never come off with sales. Shared items are used by both the bar and the kitchen.</div>` : ''}
         <div class="field" style="margin-top:12px"><label class="f">${icon('pin')} Kept where</label>
           <div class="chips wrap" id="spotPick">${[...S.spots, ...spotsOf(it).filter(s => !S.spots.some(x => norm(x) === norm(s)))].map(s => `<button type="button" class="chip ${hasSpot(it, s) ? 'on' : ''}" data-spot-pick="${esc(s)}" aria-pressed="${hasSpot(it, s)}" ${boss || opts.isNew ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
-          <div class="small-note">Tap every spot it's kept in. On hand is the total of all of them, and a count asks for each spot.</div></div>
+          <div class="small-note">Tap every spot it's kept in. On hand is the total of all of them, and a count asks for each spot.</div>
+          ${boss ? '<div id="spotParBox"></div>' : ''}</div>
         ${boss ? `
         <div class="field"><label class="f" id="vpHead">${icon('dollar')} Vendors and their price</label>
           <div id="vpRows"></div>
@@ -1765,7 +1801,26 @@ function renderItemForm(host, it, opts) {
     f.poursPerUnit.classList.toggle('hidden', !c);
     if (!c) f.poursPerUnit.value = f.pourPreset.value;
   };
-  $$('[data-spot-pick]', f).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); moreSum(); });
+  // Par for each spot (v2.4.5): e.g. Beer cooler 12, Storage room 48. The par box becomes their total.
+  const sparVals = Object.assign({}, it.spotPars || {});
+  const sparOf = sp => { const k = Object.keys(sparVals).find(x => norm(x) === norm(sp)); return k === undefined ? null : num(sparVals[k]); };
+  const pickedSpots = () => $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick);
+  function syncPar() {
+    if (!f.par || !boss) return;
+    const sp = pickedSpots(), vals = sp.length > 1 ? sp.map(sparOf).filter(x => x !== null) : [];
+    if (vals.length) { f.par.value = round2(vals.reduce((a, b) => a + b, 0)); f.par.readOnly = true; } else f.par.readOnly = false;
+  }
+  function drawSpotPars() {
+    const host = $('#spotParBox', f); if (!host) return;
+    const sp = pickedSpots();
+    if (sp.length < 2) { host.innerHTML = ''; syncPar(); return; }
+    host.innerHTML = `<label class="f" style="margin-top:10px">Par in each spot <small>(optional)</small></label>${sp.map(x => `<div class="pkrow"><span style="flex:1 1 120px">${esc(x)}</span><input class="t" type="number" inputmode="decimal" min="0" step="any" data-spar="${esc(x)}" value="${sparOf(x) === null ? '' : esc(sparOf(x))}" placeholder="par" aria-label="Par in ${esc(x)}" style="flex:0 0 110px"></div>`).join('')}
+      <div class="small-note">For example Beer cooler 12 and Storage room 48. The par above becomes their total, so the order list covers what the cooler is short. If the cooler isn't counted, it's taken as full.</div>`;
+    $$('[data-spar]', host).forEach(i => i.oninput = () => { Object.keys(sparVals).filter(x => norm(x) === norm(i.dataset.spar)).forEach(x => delete sparVals[x]); if (i.value !== '' && num(i.value) !== null) sparVals[i.dataset.spar] = num(i.value); syncPar(); });
+    syncPar();
+  }
+  $$('[data-spot-pick]', f).forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); moreSum(); drawSpotPars(); });
+  drawSpotPars();
 
   // ---- one line under "More details" saying what's set, so it can stay folded
   function moreSum() {
@@ -1896,6 +1951,12 @@ function renderItemForm(host, it, opts) {
     if (mgr && (boss || opts.isNew)) patch.packs = packs;
     else if (!boss && packs.some((p, i) => p.upc && !(packsOf(it)[i] || {}).upc)) patch.packs = packsOf(it).map((p, i) => Object.assign({}, p, { upc: p.upc || (packs[i] && packs[i].upc) || '' }));
     if ($('#spotPick', f) && (boss || opts.isNew)) patch.spot = $$('[data-spot-pick].on', f).map(b => b.dataset.spotPick).join(SPOT_SEP);
+    if (boss && $('#spotParBox', f) && 'spot' in patch) {
+      const out = {}, sp = spotsOf(patch);
+      if (sp.length > 1) sp.forEach(x => { const n = sparOf(x); if (n !== null) out[x] = n; });
+      patch.spotPars = out;
+      if (Object.keys(out).length) patch.par = round2(Object.values(out).reduce((a, b) => a + b, 0));
+    }
     if (boss) {
       patch.cost = v('cost');
       if (vp) {
@@ -1961,7 +2022,7 @@ function renderRecent() {
     const verb = r.mode === 'add' ? `+${fmt(r.qty)} received` : r.mode === 'remove' ? `−${fmt(r.qty)} removed` : r.mode === 'swap' ? 'changed' : `counted ${fmt(r.qty)}`;
     const waiting = S.queue.some(o => o.opId === r.opId);
     return `<div class="li"><div class="grow"><div class="nm">${esc(r.name)}</div><div class="sub">${verb} · ${esc(timeAgo(r.at))}${waiting ? ' · <span class="tag warn">waiting</span>' : ''}${r.undone ? ' · undone' : ''}</div></div>
-      <div class="qty"><b>${fmt(r.after)}</b><span> now</span></div>${r.undone || r.mode === 'swap' ? '' : `<button class="btn small ghost" type="button" data-undo="${esc(r.opId)}">Undo</button>`}</div>`;
+      <div class="qty"><b>${fmt(r.after)}</b><span> now</span></div>${r.undone || r.mode === 'swap' || r.mode === 'count' ? '' : `<button class="btn small ghost" type="button" data-undo="${esc(r.opId)}">Undo</button>`}</div>`;
   }).join('');
   $$('[data-undo]', host).forEach(b => b.onclick = () => undoRecent(b.dataset.undo));
 }
@@ -1999,46 +2060,73 @@ function renderItems() {
 $('#itemSearch').oninput = renderItems;
 
 /* =========================================================== count view */
-const COUNT_AREAS = { work: ['bar','kitchen','shared'], bar: ['bar', 'shared'], kitchen: ['kitchen', 'shared'], all: ['bar', 'kitchen', 'shared'] };
-const countArea = () => (S.count && S.count.area) || ('all');
-// A count covers an area (bar, kitchen, everything), or just one storage spot of it.
-const inCount = it => COUNT_AREAS[countArea()].includes(areaOf(it)) && (countArea()!=='work'||defaultWorkItem(it)) && isMine(it) && (!S.count || !S.count.spot || hasSpot(it, S.count.spot));
-// An item kept in several spots gets a number for each spot (S.count.parts[id][spot]); the count saves their total
-// (S.count.tally[id]), because on hand is one number for the whole Post. A spot count of the bar also asks for the
-// item's other spots, so the total stays right.
+// v2.4.5: counting works like receiving. Pick the area you're in, scan or search an item, type how many, save.
+// Each item saves right away. The count day runs 6 am to 6 am; the Count tab shows each area's progress for today
+// from the sheet, so two people counting different areas see each other's work (after a refresh).
+// An item kept in several spots: each spot's count is kept on the sheet for the day, and on hand changes once every
+// spot has been counted that day, to their total (op mode 'count' with a spot; the server keeps cpart_<id>).
+const STORAGE_RX = /storage|walk|back ?room|stock|cellar|basement/i;
+const isPour = it => !isContainer(it) && (num(it.poursPerUnit) || 1) > 1;
 const multiSpot = it => spotsOf(it).length > 1;
-const partOf = (id, spot) => ((S.count.parts || {})[id] || {})[spot];
-// The spot a scan or a picked item goes to: the spot being counted, else the spot last worked in, else its first.
-function countSpotFor(it) {
-  if (!multiSpot(it)) return '';
-  const sp = spotsOf(it), c = S.count;
-  return sp.find(s => c.spot && norm(s) === norm(c.spot)) || sp.find(s => c.at && norm(s) === norm(c.at)) || sp[0];
+const LS_CDAY = STORAGE_PREFIX + 'countday';
+const pad2 = n => String(n).padStart(2, '0');
+function countDayKey(d = new Date()) { const x = new Date(d.getTime() - 6 * 3600000); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); }
+function countDayStart() { const k = countDayKey().split('-').map(Number); return new Date(k[0], k[1] - 1, k[2], 6); }
+S.cArea = null;                       // the area being counted ('' = items with no spot); null = the list of areas
+S.serverParts = { day: '', parts: {} };
+S.cEntries = (() => { const v = load(LS_CDAY, null); return v && v.day === countDayKey() ? v : { day: countDayKey(), e: {}, last: v && v.last }; })();
+const saveCEntries = () => { if (S.cEntries.day !== countDayKey()) S.cEntries = { day: countDayKey(), e: {}, last: S.cEntries.last }; save(LS_CDAY, S.cEntries); };
+const canonSpot = (it, s) => spotsOf(it).find(x => norm(x) === norm(s)) || '';
+// Today's spot counts, from the sheet plus anything still waiting to sync on this phone: {id: {spot: n}}.
+function cPartsNow() {
+  const day = countDayKey(), out = {};
+  if (S.serverParts.day === day) Object.entries(S.serverParts.parts || {}).forEach(([id, p]) => { out[id] = Object.assign({}, p); });
+  S.queue.filter(o => o.mode === 'count' && o.spot && countDayKey(new Date(o.at)) === day).forEach(o => { (out[o.id] = out[o.id] || {})[o.spot] = o.qty; });
+  return out;
 }
-function setCounted(id, spot, v) {
-  const c = S.count, it = itemById(id);
-  if (!it || !multiSpot(it) || !spot) {
-    delete c.tally[id];
-    if (v !== null) c.tally[id] = Math.max(0, v);  // re-inserted, so the latest sits at the top
-  } else {
-    c.parts = c.parts || {};
-    const p = c.parts[id] = c.parts[id] || {};
-    if (v === null) delete p[spot]; else p[spot] = Math.max(0, v);
-    delete c.tally[id];
-    if (Object.keys(p).length) c.tally[id] = round2(Object.values(p).reduce((a, b) => a + b, 0)); else delete c.parts[id];
-  }
-  if (spot) c.at = spot;
-  save(LS.count, c);
+// Par for each spot an item is kept in (set in Edit item; the item's par is their total).
+const spotParOf = (it, s) => { const p = it && it.spotPars; if (!p) return null; const k = Object.keys(p).find(x => norm(x) === norm(s)); return k === undefined ? null : num(p[k]); };
+// A spot not counted today: a front spot with a par (the beer cooler) is taken as full; a storage spot waits for its count.
+const assumedFull = (it, s) => !STORAGE_RX.test(s) && spotParOf(it, s) !== null;
+// What on hand becomes after a count op: the count itself, or for an item kept in several spots the total of every
+// spot (counted today, or a front spot taken as full at its par); null = still waiting for a storage spot.
+function countTotalWith(it, o) {
+  if (!multiSpot(it) || !o.spot || !canonSpot(it, o.spot)) return o.qty;
+  const p = Object.assign({}, cPartsNow()[it.id] || {}, { [canonSpot(it, o.spot)]: o.qty });
+  const val = s => p[s] !== undefined ? Number(p[s]) : assumedFull(it, s) ? spotParOf(it, s) : null;
+  const sp = spotsOf(it);
+  return sp.every(s => val(s) !== null) ? round2(sp.reduce((t, s) => t + val(s), 0)) : null;
 }
-// What the sheet says, in the terms a count uses: kegs and syrup boxes count full ones only.
-const sheetCount = it => isContainer(it) ? unopened(it) : num(it.onHand) || 0;
-const countSub = it => isContainer(it) ? `full ${containerWords(it)} · sheet says ${fmt(unopened(it))} full` : `sheet says ${fmt(it.onHand)}`;
+const countItems = () => S.items.filter(it => isMine(it) && defaultWorkItem(it));
+// The areas to count, in the storage spots' walking order; items with no spot set go last.
+function countAreas() {
+  const items = countItems();
+  const names = [...S.spots, ...items.flatMap(spotsOf)].filter((s, i, a) => a.findIndex(x => norm(x) === norm(s)) === i);
+  const areas = names.map(s => ({ name: s, items: items.filter(it => hasSpot(it, s)) })).filter(a => a.items.length);
+  const none = items.filter(it => !spotsOf(it).length);
+  if (none.length) areas.push({ name: '', items: none });
+  return areas;
+}
+const areaLabel = s => s || 'No spot set';
+function countedIn(it, spot, parts) {
+  if (multiSpot(it) && spot && hasSpot(it, spot)) return (parts[it.id] || {})[canonSpot(it, spot)] !== undefined;
+  return !!it.lastCounted && new Date(it.lastCounted) >= countDayStart();
+}
+// Kept in several spots and counted in some today: the spots it still waits for (front spots with a par don't hold it up).
+function waitingFor(it, parts) {
+  if (!multiSpot(it)) return [];
+  const p = parts[it.id] || {};
+  return Object.keys(p).length ? spotsOf(it).filter(s => p[s] === undefined && !assumedFull(it, s)) : [];
+}
+const byItemName = (a, b) => a.name.localeCompare(b.name);
+const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+const fracWord = f => FRAC[f] || fmt(f);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // The Wednesday and Sunday bar count. A count day runs from 6 am to 6 am the next morning.
 function barCountDue() {
   if (!S.role || S.role === 'kitchen' || !S.items.some(i => areaOf(i) !== 'kitchen')) return null;
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6);
-  if (now < start) start.setDate(start.getDate() - 1);
+  const start = countDayStart();
   if (!COUNT_DAYS.includes(start.getDay())) return null;
   const done = S.items.some(i => areaOf(i) !== 'kitchen' && i.lastCounted && new Date(i.lastCounted) >= start);
   return { day: start.toLocaleDateString(undefined, { weekday: 'long' }), done };
@@ -2046,232 +2134,199 @@ function barCountDue() {
 function renderDue() {
   const d = barCountDue();
   const html = !d ? '' : d.done
-    ? `<div class="banner good">${esc(d.day)} bar count: saved. Thanks!</div>`
-    : `<div class="banner warn row"><span class="grow"><b>Bar count due today</b> (${esc(d.day)}).</span><button class="btn small" type="button" data-start-count="bar">Start</button></div>`;
-  $('#scanDue').innerHTML = S.count ? '' : html;
+    ? `<div class="banner good">${esc(d.day)} bar count started. Thanks!</div>`
+    : `<div class="banner warn row"><span class="grow"><b>Bar count due today</b> (${esc(d.day)}).</span><button class="btn small" type="button" data-go-count>Count</button></div>`;
+  $('#scanDue').innerHTML = html;
   $('#countDue').innerHTML = html;
 }
-function startCount(area, spot) {
-  S.count = { started: new Date().toISOString(), tally: {}, base:Object.fromEntries(S.items.map(i=>[i.id,i.updated])), area, spot: spot || '' };
-  save(LS.count, S.count);
-  showView('count');
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-start-count]');
-  if (b) startCount(b.dataset.startCount, b.dataset.spot);
-});
+document.addEventListener('click', e => { if (e.target.closest('[data-go-count]')) showView('count'); });
 
-// Counting in packs: each item gets a box per pack (cases, 6-packs, single bottles) in each spot it's kept, and the
-// app adds them up. S.count.e[id][spot][key] is what was typed: key '1' is single ones (full bottles for liquor,
-// full kegs), 'open' is open bottles of liquor (estimated, see openEst), else a pack's name. Each spot's sum goes
-// through setCounted, so the total over several spots and the save work as before.
-const STORAGE_RX = /storage|walk|back ?room|stock|cellar|basement/i;
-const isPour = it => !isContainer(it) && (num(it.poursPerUnit) || 1) > 1;
-// Open bottles: what's left, estimated from sales. Sales take a shot at a time off on hand, so the part after the
-// point is the best guess for one open bottle; each more open one counts as half.
-function openEst(it, n) {
-  if (!n) return 0;
-  const frac = round2((num(it.onHand) || 0) % 1);
-  return round2((frac > 0 ? frac : 0.5) + (n - 1) * 0.5);
-}
-const spotKey = (it, spot) => (multiSpot(it) ? spot || '' : '');
-const entOf = (id, sk) => ((S.count.e || {})[id] || {})[sk || ''] || null;
-const boxQty = (it, k) => (k === '1' || k === 'open' ? 1 : packByKey(it, k).qty);
-const spotSum = (it, box) => round2(Object.entries(box).reduce((s, [k, n]) => s + (k === 'open' ? openEst(it, n) : n * boxQty(it, k)), 0));
-const boxWord = (it, k, n = 2) => k === 'open' ? `open ${plural(n, unitWord(it))}` : k === '1' ? (isContainer(it) ? `full ${n === 1 ? containerWord(it) : containerWords(it)}` : isPour(it) ? `full ${plural(n, unitWord(it))}` : plural(n, unitWord(it))) : packLabel(packByKey(it, k), n).replace(/ of \d.*$/, '');
-// The boxes for an item in a spot. Storage spots ask for the pack it's bought in (cases) plus single ones; other
-// spots (the bar) for the smaller packs (6-packs) plus single ones. A pack typed in a spot before shows there
-// again, and ＋ shows them all. Kegs count full ones; liquor full and open bottles.
-function countBoxes(it, spot, all) {
-  if (isContainer(it)) return ['1'];
-  const packs = packList(it).filter(p => !p.single).reverse();  // biggest first
-  const where = norm(spot || spotsOf(it)[0] || '');
-  const typed = entOf(it.id, spotKey(it, spot)) || {};
-  const big = buyPack(it) || packs[0];
-  const keep = S.countPacks[where] || [];
-  const shown = packs.filter(p => all || p.key in typed || keep.includes(norm(p.name)) ||
-    (STORAGE_RX.test(where) ? big && p.name === big.name : !(big && p.name === big.name)));
-  return [...shown.map(p => p.key), '1', ...(isPour(it) ? ['open'] : [])];
-}
-function setEntry(id, spot, key, v) {
-  const it = itemById(id); if (!it) return;
-  const sk = spotKey(it, spot), c = S.count;
-  c.e = c.e || {};
-  const m = c.e[id] = c.e[id] || {};
-  const box = m[sk] = m[sk] || {};
-  if (v === null) delete box[key]; else box[key] = Math.max(0, round2(v));
-  const any = Object.keys(box).length;
-  if (!any) delete m[sk];
-  if (!Object.keys(m).length) delete c.e[id];
-  // A pack typed in a spot is asked for there from now on (on this phone).
-  if (v !== null && key !== '1' && key !== 'open') {
-    const w = norm(spot || spotsOf(it)[0] || ''), nm = norm(packByKey(it, key).name), l = S.countPacks[w] = S.countPacks[w] || [];
-    if (!l.includes(nm)) { l.push(nm); save(LS.countPacks, S.countPacks); }
-  }
-  setCounted(id, sk, any ? spotSum(it, box) : null);
-}
-// "3 cases + 4 bottles", biggest pack first.
-const boxText = (it, spot, box) => countBoxes(it, spot, true).filter(k => box[k]).map(k => `${fmt(box[k])} ${boxWord(it, k, box[k])}`).join(' + ') || '0';
-// "Storage room 3 cases + 4 bottles; Beer cooler 2 6-packs" for the Log.
-function countNote(it) {
-  const m = (S.count.e || {})[it.id] || {};
-  const bits = Object.entries(m).map(([s, box]) => (s ? s + ' ' : '') + boxText(it, s, box));
-  return 'Count' + (bits.length ? ': ' + bits.join('; ') : '');
-}
-// The old way a count was kept on the phone (one number per item and spot), for a count started before v1.9.
-function countUpgrade(c) {
-  if (c.e) return;
-  c.e = {};
-  Object.keys(c.tally).forEach(id => {
-    const it = itemById(id), p = (c.parts || {})[id];
-    c.e[id] = {};
-    if (it && multiSpot(it) && p) Object.entries(p).forEach(([s, n]) => { c.e[id][s] = { 1: n }; });
-    else c.e[id][''] = { 1: c.tally[id] };
-  });
-  save(LS.count, c);
-}
+function enterArea(name) { S.cArea = name; S.cEntries.last = name; saveCEntries(); $('#countCode').value = ''; $('#countMatches').replaceChildren(); renderCount(); window.scrollTo(0, 0); }
+function leaveArea() { Cam.stop(); S.cArea = null; renderCount(); window.scrollTo(0, 0); }
+$('#areaBack').onclick = leaveArea;
 
 function renderCount() {
-  const c = S.count;
   renderDue();
-  $('#countIdle').classList.toggle('hidden', !!c);
-  $('#countLive').classList.toggle('hidden', !c);
-  if (!c) {
-    const opts = S.role === 'kitchen' ? [['kitchen', 'Count the whole kitchen']]
-      : true ? [['bar', 'Count the whole bar'], ['kitchen', 'Count the whole kitchen'], ['all', 'Count everything']]
-        : [['bar', 'Count the whole bar']];
-    // One storage spot at a time: the spots that hold this person's items, in walking order.
-    const area = 'all';
-    const mine = S.items.filter(it => COUNT_AREAS[area].includes(areaOf(it)) && isMine(it));
-    const spots = [...S.spots, ...new Set(mine.flatMap(spotsOf).filter(s => !S.spots.includes(s)))]
-      .map(s => [s, mine.filter(i => hasSpot(i, s)).length]).filter(([, n]) => n);
-    const preferred=spots.filter(([s])=>mine.some(i=>hasSpot(i,s)&&defaultWorkItem(i))), other=spots.filter(([s])=>!preferred.some(([x])=>x===s));
-    const options=arr=>arr.map(([s,n])=>`<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
-    $('#countStart').innerHTML=`<label>Storage location<select class="t" id="countLocation"><option value="">All locations</option><optgroup label="My work areas">${options(preferred)}</optgroup><optgroup label="Other storage areas">${options(other)}</optgroup></select></label><label>Count scope<select class="t" id="countScope"><option value="all">All items</option><option value="work" ${!isManager()?'selected':''}>My work items</option><option value="bar">Bar and shared</option><option value="kitchen">Kitchen and shared</option></select></label><button class="btn primary block" id="beginCount">Start count</button>`;
-    $('#beginCount').onclick=()=>startCount($('#countScope').value,$('#countLocation').value);
+  const inArea = S.cArea !== null, parts = cPartsNow();
+  $('#countAreas').classList.toggle('hidden', inArea);
+  $('#countArea').classList.toggle('hidden', !inArea);
+  const areas = countAreas();
+  if (!inArea) {
+    const prog = a => a.items.filter(it => countedIn(it, a.name, parts)).length;
+    const done = areas.filter(a => prog(a) === a.items.length).length;
+    $('#countSummary').textContent = areas.length ? `${done} of ${areas.length} ${areas.length === 1 ? 'area' : 'areas'} done today` : '';
+    $('#areaList').innerHTML = areas.map(a => {
+      const n = prog(a), all = a.items.length, ok = n === all, last = S.cEntries.last === a.name && !ok;
+      return `<button class="li area-row ${ok ? 'done' : ''}" type="button" data-area="${esc(a.name)}">${icon(ok ? 'check' : 'pin', 'ic')}
+        <div class="grow"><div class="nm">${esc(areaLabel(a.name))}${last ? ' <span class="tag">last here</span>' : ''}</div>
+        <div class="sub">${ok ? 'Done for today' : n ? `${n} of ${all} counted` : `${all} to count`}</div><div class="pbar"><i style="width:${Math.round(n / all * 100)}%"></i></div></div><span>›</span></button>`;
+    }).join('') || '<div class="empty">No items to count yet.</div>';
+    $$('#areaList [data-area]').forEach(b => b.onclick = () => enterArea(b.dataset.area));
     return;
   }
-  countUpgrade(c);
-  // Every item on this count, under each spot it's kept in, in the order of the storage spots. Counted ones stay
-  // where they are (marked done), so typing cases and then bottles never jumps around.
-  const items = S.items.filter(it => inCount(it) || it.id in c.tally || (c.extra || []).includes(it.id));
-  const rows = [];
-  items.forEach(it => { const sp = multiSpot(it) ? spotsOf(it) : [spotsOf(it)[0] || '']; sp.forEach(s => rows.push([it, s])); });
-  const order = [...new Set([...(c.spot ? [c.spot] : []), ...S.spots, ...rows.map(r => r[1]).filter(Boolean), ''])];
-  const groups = order.map(s => [s, rows.filter(r => norm(r[1]) === norm(s)).map(r => r[0]).sort((a, b) => a.name.localeCompare(b.name))]).filter(g => g[1].length);
-  const photo = s => S.photos[s] ? `<button class="plain" type="button" data-photo-open="${esc(s)}" aria-label="Bigger photo of ${esc(s)}" style="display:block;width:100%"><img class="spot-thumb" data-photo="${esc(s)}" alt="Photo of ${esc(s)}"></button>` : '';
-  const head = s => !s ? 'No storage spot set' : c.spot && norm(s) !== norm(c.spot) ? `${s} · also kept here` : s;
-  c.more = c.more || {};
-  const box = (it, s, k, v) => `<label class="cbox"><span>${esc(boxWord(it, k))}</span><input class="count-n" type="number" inputmode="decimal" step="any" min="0" data-e="${esc(it.id)}" data-spot="${esc(s)}" data-k="${esc(k)}" value="${v === undefined ? '' : esc(v)}" placeholder="–" aria-label="${esc(it.name)}${s ? ' in ' + esc(s) : ''}: ${esc(boxWord(it, k))}"></label>`;
-  const row = (it, s) => {
-    const sk = spotKey(it, s), typed = entOf(it.id, sk) || {};
-    const keys = countBoxes(it, s, c.more[it.id + '|' + sk]), more = countBoxes(it, s, true).length > keys.length;
-    return `<div class="li crow ${Object.keys(typed).length ? 'done' : ''}" data-rid="${esc(it.id)}" data-rs="${esc(sk)}"><div class="grow" style="min-width:0">
-      <div class="nm">${esc(it.name)}</div><div class="sub" data-sub>${esc(rowSub(it, s))}</div>
-      <div class="cboxes">${keys.map(k => box(it, s, k, typed[k])).join('')}${more ? `<button class="mini" type="button" data-more="${esc(it.id)}" data-spot="${esc(sk)}" aria-label="Other packs for ${esc(it.name)}" style="width:auto;padding:0 10px">＋ packs</button>` : ''}</div></div></div>`;
+  const a = areas.find(x => norm(x.name) === norm(S.cArea)) || { name: S.cArea, items: [] };
+  const left = a.items.filter(it => !countedIn(it, a.name, parts)).sort(byItemName);
+  const done = a.items.filter(it => countedIn(it, a.name, parts)).sort(byItemName);
+  $('#areaName').textContent = areaLabel(a.name);
+  $('#areaProg').textContent = `${done.length} of ${a.items.length}`;
+  $('#areaBar').style.width = (a.items.length ? Math.round(done.length / a.items.length * 100) : 0) + '%';
+  $('#areaPhoto').innerHTML = a.name && S.photos[a.name] ? `<button class="plain" type="button" data-photo-open="${esc(a.name)}" aria-label="Bigger photo of ${esc(a.name)}" style="display:block;width:100%;margin-bottom:10px"><img class="spot-thumb" data-photo="${esc(a.name)}" alt="Photo of ${esc(a.name)}"></button>` : '';
+  fillPhotos($('#areaPhoto'));
+  $$('[data-photo-open]', $('#areaPhoto')).forEach(b => b.onclick = () => spotPhotoSheet(b.dataset.photoOpen));
+  const sp = canon => canon ? canon : '';
+  const row = (it, isDone) => {
+    const ent = S.cEntries.e[it.id + '|' + norm(sp(canonSpot(it, a.name)))];
+    const wait = waitingFor(it, parts);
+    const sub = isDone
+      ? [ent ? ent.text : 'counted today', wait.length ? `waiting for ${wait.join(', ')}` : ''].filter(Boolean).join(' · ')
+      : [multiSpot(it) ? `also in ${spotsOf(it).filter(s => norm(s) !== norm(a.name)).join(', ')}` : '', it.upc || packsOf(it).some(p => p.upc) ? '' : 'no barcode: tap to count'].filter(Boolean).join(' · ');
+    return `<button class="li" type="button" data-cid="${esc(it.id)}">${icon(isDone ? 'check' : catIcon(it.category), 'ic cat-ic')}<div class="grow"><div class="nm">${esc(it.name)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><span>${isDone ? 'Fix' : '›'}</span></button>`;
   };
-  countHead();
-  $('#countList').innerHTML = '';
-  $('#countTodo').innerHTML = groups.map(([s, list]) => `
-    <details open style="margin-bottom:10px"><summary>${esc(head(s))} · ${list.filter(it => !entOf(it.id, spotKey(it, s))).length ? `${list.filter(it => !entOf(it.id, spotKey(it, s))).length} to go` : 'done ✓'}</summary>
-      ${photo(s)}
-      <div class="list">${list.map(it => row(it, s)).join('')}</div>
-    </details>`).join('') || '<div class="empty">Nothing to count here.</div>';
-  fillPhotos($('#countTodo'));
-  $$('[data-photo-open]', $('#countTodo')).forEach(b => b.onclick = () => spotPhotoSheet(b.dataset.photoOpen));
-  $$('[data-more]', $('#countTodo')).forEach(b => b.onclick = () => { c.more[b.dataset.more + '|' + b.dataset.spot] = true; renderCount(); });
-  // Typing only refreshes the rows of that item and the heading, so the keyboard and the page stay put.
-  $$('[data-e]', $('#countTodo')).forEach(i => i.onchange = () => {
-    setEntry(i.dataset.e, i.dataset.spot, i.dataset.k, num(i.value));
-    refreshRows(i.dataset.e);
-  });
+  $('#leftHead').textContent = left.length ? `Left to count here (${left.length})` : 'Everything here is counted ✓';
+  $('#areaLeft').innerHTML = left.map(it => row(it, false)).join('');
+  $('#areaDoneBox').classList.toggle('hidden', !done.length);
+  $('#doneHead').textContent = `Counted (${done.length})`;
+  $('#areaDone').innerHTML = done.map(it => row(it, true)).join('');
+  $$('#countArea [data-cid]').forEach(b => b.onclick = () => countSheet(itemById(b.dataset.cid), a.name));
 }
-function rowSub(it, s) {
-  const sk = spotKey(it, s), typed = entOf(it.id, sk), c = S.count;
-  const extra = multiSpot(it) ? `also in ${spotsOf(it).filter(x => norm(x) !== norm(s)).join(', ')} · ` : '';
-  if (!typed) return extra + countSub(it);
-  const sum = spotSum(it, typed);
-  const op = typed.open ? ` (open ≈ ${fmt(openEst(it, typed.open))})` : '';
-  return `= ${fmt(sum)} ${isContainer(it) ? 'full' : plural(sum, unitWord(it))}${op}${multiSpot(it) ? ` · total ${fmt(c.tally[it.id])}` : ''} · ${isContainer(it) ? `sheet says ${fmt(unopened(it))} full` : `sheet says ${fmt(it.onHand)}`}`;
+
+// Search by name or barcode, like Receive.
+function drawCountMatches() {
+  const host = $('#countMatches'), raw = $('#countCode').value.trim();
+  host.replaceChildren(); if (!raw || /^\d{6,}$/.test(raw)) return;
+  const seen = new Set();
+  const ms = receiptMatches(S.items.filter(isMine), raw).filter(m => !seen.has(m.item.id) && seen.add(m.item.id)).slice(0, 12);
+  host.innerHTML = ms.map(m => `<button class="li" type="button" data-mid="${esc(m.item.id)}">${icon(catIcon(m.item.category), 'ic cat-ic')}<div class="grow"><div class="nm">${esc(m.item.name)}</div><div class="sub">${esc(spotWords(m.item) || 'No spot set')}</div></div><span>›</span></button>`).join('') || '<div class="empty">No match. Try another word.</div>';
+  $$('[data-mid]', host).forEach(b => b.onclick = () => { const it = itemById(b.dataset.mid); $('#countCode').value = ''; host.replaceChildren(); countSheet(it, S.cArea); });
 }
-function countHead() {
-  const c = S.count, n = Object.keys(c.tally).length;
-  const label = c.spot ? `${c.spot} count` : { bar: 'Bar count', kitchen: 'Kitchen count', all: 'Full count', work:'My work count' }[countArea()];
-  $('#countHead').textContent = `${label} · ${n === 1 ? '1 item' : n + ' items'} counted`;
-}
-function refreshRows(id) {
-  const it = itemById(id); if (!it) return;
-  $$(`#countTodo [data-rid="${CSS.escape(id)}"]`).forEach(r => {
-    const s = multiSpot(it) ? r.dataset.rs : (spotsOf(it)[0] || '');
-    r.classList.toggle('done', !!entOf(id, r.dataset.rs));
-    $('[data-sub]', r).textContent = rowSub(it, s);
-  });
-  $$('#countTodo details').forEach(d => {
-    const rs = $$('.crow', d), left = rs.filter(r => !r.classList.contains('done')).length;
-    const sm = $('summary', d); sm.textContent = sm.textContent.replace(/ · [^·]*$/, '') + ' · ' + (left ? `${left} to go` : 'done ✓');
-  });
-  countHead();
-}
-// A scan adds one of the pack scanned (a case barcode: one case) in the spot being counted.
-function bumpEntry(it, key, n) {
-  const spot = countSpotFor(it), sk = spotKey(it, spot);
-  const typed = entOf(it.id, sk) || {};
-  setEntry(it.id, spot, key, round2((typed[key] || 0) + n));
-  return spot;
-}
+$('#countCode').oninput = drawCountMatches;
+$('#countManual').onsubmit = e => {
+  e.preventDefault();
+  const raw = $('#countCode').value.trim(); if (!raw) return;
+  if (/^[0-9\s-]+$/.test(raw)) { $('#countCode').value = ''; $('#countMatches').replaceChildren(); onCountCode(normCode(raw)); return; }
+  const ms = receiptMatches(S.items.filter(isMine), raw), ids = [...new Set(ms.map(m => m.item.id))];
+  if (ids.length === 1) { $('#countCode').value = ''; $('#countMatches').replaceChildren(); countSheet(itemById(ids[0]), S.cArea); return; }
+  drawCountMatches();
+};
+
 function onCountCode(code) {
-  if (!S.count) return;
+  if (S.cArea === null || sheets.length) return;
   const hit = findByCode(code);
   if (!hit) {
     beep(false); Cam.pause();
-    unknownSheet(code, { onClose: () => { Cam.resume(); const h = findByCode(code); if (h && S.count) { bumpEntry(h.item, h.pack.key, 1); renderCount(); } } });
+    unknownSheet(code, { onClose: () => { const h = findByCode(code); if (h && S.cArea !== null) setTimeout(() => countSheet(h.item, S.cArea, h.pack.key, true), 0); else Cam.resume(); } });
     return;
   }
-  if (!isMine(hit.item)) { beep(false); toast(`${hit.item.name} is a ${AREAS[areaOf(hit.item)].toLowerCase()} item, not on this count`, { bad: true }); return; }
+  if (!isMine(hit.item)) { beep(false); toast(`${hit.item.name} is a ${AREAS[areaOf(hit.item)].toLowerCase()} item`, { bad: true }); return; }
   beep(true);
-  const it = hit.item, spot = bumpEntry(it, hit.pack.key, 1);
-  renderCount();
-  const typed = entOf(it.id, spotKey(it, spot)) || {};
-  const fl = $('#countFlash');
-  fl.textContent = `+1 ${boxWord(it, hit.pack.key, 1)} · ${it.name} → ${boxText(it, spot, typed)}${spot ? ' in ' + spot : ''}`;
-  fl.classList.add('on'); clearTimeout(fl._t); fl._t = setTimeout(() => fl.classList.remove('on'), 1600);
+  countSheet(hit.item, S.cArea, hit.pack.key, true);
 }
-$('#countManual').onsubmit = e => { e.preventDefault(); const c = normCode($('#countCode').value); $('#countCode').value = ''; if (c) onCountCode(c); };
-$('#countPick').onclick = async () => {
-  const it = await pickItemSheet('Count an item');
-  if (!it || !S.count) return;
-  S.count.extra = [...new Set([...(S.count.extra || []), it.id])]; save(LS.count, S.count);
-  renderCount();
-  const spot = countSpotFor(it);
-  const inp = $(`#countTodo [data-rid="${CSS.escape(it.id)}"][data-rs="${CSS.escape(spotKey(it, spot))}"] input`);
-  if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); }
-};
-$('#countDiscard').onclick = () => {
-  if (Object.keys(S.count.tally).length && !confirm('Throw away this count?')) return;
-  Cam.stop(); S.count = null; save(LS.count, null); renderCount();
-};
-$('#countSave').onclick = () => {
-  const ids = Object.keys(S.count.tally);
-  if (!ids.length) return toast('Nothing counted yet', { bad: true });
-  const diffs = ids.map(id => ({ it: itemById(id), n: S.count.tally[id] })).filter(x => x.it);
-  const left = S.items.filter(it => inCount(it) && !(it.id in S.count.tally)).length;
-  // Kept in several spots but not counted in all of them: the total is only what was counted.
-  const partial = diffs.filter(d => multiSpot(d.it) && (S.count.parts || {})[d.it.id])
-    .map(d => [d.it, spotsOf(d.it).filter(s => partOf(d.it.id, s) === undefined)]).filter(x => x[1].length);
-  const sh = openSheet('Save count?', `
-    <p class="hint">These counts will replace the on-hand numbers in the sheet.${left ? ` ${left === 1 ? '1 item on the list wasn’t counted; it stays as it is.' : left + ' items on the list weren’t counted; they stay as they are.'}` : ''}</p>
-    ${partial.length ? `<div class="banner warn">Not counted in every spot, so the total is only what was counted: ${partial.map(([it, s]) => `<b>${esc(it.name)}</b> (nothing typed for ${esc(s.join(', '))})`).join('; ')}. Go back and type 0 where there are none.</div>` : ''}
-    <table class="prev"><thead><tr><th>Item</th><th class="n">Sheet</th><th class="n">Counted</th><th class="n">Diff</th></tr></thead><tbody>
-    ${diffs.map(d => { const was = sheetCount(d.it); const df = round2(d.n - was); return `<tr><td>${esc(d.it.name)}${isContainer(d.it) ? `<div class="small-note">full ${containerWords(d.it)}</div>` : ''}</td><td class="n">${fmt(was)}</td><td class="n"><b>${fmt(d.n)}</b></td><td class="n" style="color:${df < 0 ? 'var(--accent)' : df > 0 ? 'var(--ok)' : 'inherit'}">${df > 0 ? '+' : ''}${fmt(df)}</td></tr>`; }).join('')}
-    </tbody></table>
-    <button class="btn good block" type="button" id="doSave" style="margin-top:14px">Save ${diffs.length === 1 ? '1 count' : diffs.length + ' counts'}</button>`);
-  $('#doSave', sh.body).onclick = () => {
-    diffs.forEach(d => stockChange(d.it, 'set', d.n, countNote(d.it), {baseUpdated:S.count.base?.[d.it.id]||d.it.updated}));
-    Cam.stop(); S.count = null; save(LS.count, null);
-    sh.close(); renderCount();
-    toast(`Count queued · ${nItems(diffs.length)}`);
+
+// Count one item in one spot: a box for the main pack (cases in a storage spot, the smaller pack elsewhere, or the
+// pack scanned), "Add other size packs" for the rest, full + ¼ ½ ¾ for open liquor, full ones for kegs and boxes.
+function countSheet(item, area, startKey, scanned) {
+  if (!item) return;
+  const it = itemById(item.id) || item;
+  const sp = spotsOf(it), box = isContainer(it), pour = isPour(it);
+  let spot = canonSpot(it, area || '') || (sp.length === 1 ? sp[0] : sp.length ? null : '');
+  const epoch = loginEpoch;
+  Cam.pause();
+  const sh = openSheet(it.name, '', { onClose: () => { if (epoch === loginEpoch && S.view === 'count') Cam.resume(); } });
+  const ek = () => it.id + '|' + norm(spot || '');
+  let e, showAll = false;
+  const fresh = () => {
+    const prev = S.cEntries.e[ek()];
+    e = prev ? { k: Object.assign({}, prev.k), open: (prev.open || []).slice() } : { k: {}, open: [] };
+    if (scanned && startKey && !prev) e.k[box ? '1' : startKey] = 1;
   };
-};
+  fresh();
+  const packsBig = () => packList(it).filter(p => !p.single).reverse();  // biggest first
+  const mainKey = () => {
+    if (box) return '1';
+    if (startKey && packList(it).some(p => p.key === startKey)) return startKey;
+    const packs = packsBig(); if (!packs.length) return '1';
+    const keep = S.countPacks[norm(spot || '')] || [];
+    const remembered = packs.find(p => keep.includes(norm(p.name)));
+    if (remembered) return remembered.key;
+    const big = buyPack(it) || packs[0];
+    return STORAGE_RX.test(spot || '') ? big.key : packs[packs.length - 1].key;  // storage: cases; bar or cooler: the smaller pack
+  };
+  const keys = () => {
+    if (box) return ['1'];
+    const keep = S.countPacks[norm(spot || '')] || [], main = mainKey();
+    const all = [...packsBig().map(p => p.key), '1'];
+    return all.filter(k => showAll || k === main || e.k[k] !== undefined || (k !== '1' && keep.includes(norm(packByKey(it, k).name))));
+  };
+  const label = k => box ? `Full ${containerWords(it)}` : k === '1' ? (pour ? `Full ${plural(2, unitWord(it))}` : cap(plural(2, unitWord(it)))) : `${cap(plural(2, packByKey(it, k).name))} <small>(${fmt(packByKey(it, k).qty)})</small>`;
+  const total = () => round2(Object.entries(e.k).reduce((t, [k, n]) => t + (num(n) || 0) * (box ? 1 : packByKey(it, k).qty), 0) + (pour ? e.open.reduce((t, f) => t + f, 0) : 0));
+  const text = () => {
+    const bits = keys().concat(Object.keys(e.k).filter(k => !keys().includes(k))).filter((k, i, a) => a.indexOf(k) === i && num(e.k[k]))
+      .map(k => `${fmt(e.k[k])} ${box ? (num(e.k[k]) === 1 ? 'full ' + containerWord(it) : 'full ' + containerWords(it)) : k === '1' ? plural(num(e.k[k]), unitWord(it)) : plural(num(e.k[k]), packByKey(it, k).name.toLowerCase())}`);
+    if (pour && e.open.length) bits.push(`open ${e.open.map(fracWord).join(' + ')}`);
+    return bits.join(' + ') || 'none';
+  };
+  const drawTotal = () => {
+    const t = total(), multi = !box && (Object.keys(e.k).some(k => k !== '1' && num(e.k[k])) || (pour && e.open.length));
+    $('#cTotal', sh.body).innerHTML = box ? `${fmt(t)} full ${t === 1 ? containerWord(it) : containerWords(it)}` : `= ${fmt(t)} ${plural(t, unitWord(it))}${multi ? ` <small>(${esc(text())})</small>` : ''}`;
+  };
+  const draw = () => {
+    const ks = keys(), more = !box && packList(it).length > ks.length;
+    sh.body.innerHTML = `
+      ${spot === null ? `<label class="f">Where are you counting it?</label><div class="seg wrap" style="margin-bottom:10px">${sp.map(s => `<button type="button" data-where="${esc(s)}">${esc(s)}</button>`).join('')}</div>`
+        : `<div class="small-note" style="margin:-6px 0 8px">${icon('pin')} ${esc(spot || 'No spot set')}${multiSpot(it) ? ` · also kept in ${esc(sp.filter(s => s !== spot).join(', '))}` : ''}${spot && spotParOf(it, spot) !== null ? ` · <b>par here ${fmt(spotParOf(it, spot))}</b>` : ''}</div>`}
+      <div class="${spot === null ? 'hidden' : ''}">
+        ${ks.map(k => `<div class="crow2"><span>${label(k)}</span><div class="stepper"><button type="button" data-d="-1" data-k="${esc(k)}" aria-label="Less">−</button><input type="number" inputmode="decimal" min="0" step="any" data-in="${esc(k)}" value="${e.k[k] === undefined ? '' : esc(e.k[k])}" placeholder="0" aria-label="${esc(label(k).replace(/<[^>]+>/g, ''))}"><button type="button" data-d="1" data-k="${esc(k)}" aria-label="More">+</button></div></div>`).join('')}
+        ${more ? `<button class="linkish" type="button" id="cMore" style="margin-top:10px">＋ Add other size packs</button>` : ''}
+        ${pour ? `<div class="f" style="margin-top:12px">Open bottles: tap how full each one is</div>
+          <div class="open-taps">${[0.25, 0.5, 0.75].map(f => `<button class="btn" type="button" data-open="${f}">${FRAC[f]}</button>`).join('')}</div>
+          <div class="chips wrap" style="margin-top:8px">${e.open.map((f, i) => `<span class="chip on">${FRAC[f]} open <button class="chip-x" type="button" data-rmopen="${i}" aria-label="Remove">×</button></span>`).join('')}</div>` : ''}
+        ${box ? `<p class="small-note">Count only full ones. The open one goes down with sales.</p>` : ''}
+        <div class="ctotal" id="cTotal"></div>
+        <button class="btn good block big-choice" type="button" id="cSave">${icon('check')}<span>Save${S.view === 'count' ? ' &amp; scan next' : ''}</span></button>
+        <button class="btn ghost block" type="button" id="cZero" style="margin-top:6px">None here (0)</button>
+      </div>`;
+    drawTotal();
+    $$('[data-where]', sh.body).forEach(b => b.onclick = () => { spot = b.dataset.where; fresh(); draw(); });
+    $$('[data-in]', sh.body).forEach(i => i.oninput = () => { const v = num(i.value); if (i.value === '' || v === null) delete e.k[i.dataset.in]; else e.k[i.dataset.in] = Math.max(0, v); drawTotal(); });
+    $$('[data-d]', sh.body).forEach(b => b.onclick = () => { const k = b.dataset.k; e.k[k] = Math.max(0, round2((num(e.k[k]) || 0) + Number(b.dataset.d))); $(`[data-in="${CSS.escape(k)}"]`, sh.body).value = e.k[k]; drawTotal(); });
+    if ($('#cMore', sh.body)) $('#cMore', sh.body).onclick = () => { showAll = true; draw(); };
+    $$('[data-open]', sh.body).forEach(b => b.onclick = () => { e.open.push(Number(b.dataset.open)); draw(); });
+    $$('[data-rmopen]', sh.body).forEach(b => b.onclick = () => { e.open.splice(Number(b.dataset.rmopen), 1); draw(); });
+    $('#cSave', sh.body).onclick = () => save1(false);
+    $('#cZero', sh.body).onclick = () => save1(true);
+  };
+  const save1 = zero => {
+    if (epoch !== loginEpoch || spot === null) return;
+    if (zero) e = { k: {}, open: [] };
+    else if (!Object.keys(e.k).length && !e.open.length) return toast('Type how many, or tap None here', { bad: true });
+    const live = itemById(it.id); if (!live) return;
+    const qty = total(), words = text();
+    // Packs typed in a spot are asked for there from now on (on this phone).
+    Object.keys(e.k).filter(k => k !== '1' && num(e.k[k])).forEach(k => { const w = norm(spot || ''), nm = norm(packByKey(it, k).name), l = S.countPacks[w] = S.countPacks[w] || []; if (!l.includes(nm)) l.push(nm); });
+    save(LS.countPacks, S.countPacks);
+    stockChange(live, 'count', qty, `Count${spot ? ' in ' + spot : ''}: ${words}`, { spot: spot || '' });
+    S.cEntries.e[ek()] = { k: e.k, open: e.open, text: words + (box || words === 'none' ? '' : ` = ${fmt(qty)}`) };
+    saveCEntries();
+    const wait = waitingFor(live, cPartsNow()), par = spot ? spotParOf(live, spot) : null;
+    const short = par !== null && !STORAGE_RX.test(spot) && par - qty >= 1 ? Math.floor(par - qty) : 0;
+    sh.close();
+    toast(`${live.name}: ${words}${short ? ` · ${fmt(short)} short of par here: fill it from the back` : ''}${wait.length ? ` · count ${wait.join(', ')} too` : ''}`, { ms: short ? 5000 : undefined });
+    renderCount();
+  };
+  // A scan while this is open: the same item adds one of the pack scanned; anything else waits.
+  sh.onScan = code => {
+    const h = findByCode(code);
+    if (!h || h.item.id !== it.id || spot === null) { beep(false); toast('Save this one first, then scan the next', { bad: true }); return; }
+    beep(true);
+    const k = box ? '1' : h.pack.key;
+    e.k[k] = round2((num(e.k[k]) || 0) + 1);
+    draw();
+  };
+  draw();
+  return sh;
+}
+
+S.count = null; save(LS.count, null);  // a count started on v2.4.4 or before is dropped (counts now save as they go)
 
 /* =========================================================== order view */
 // Categories in the manager's order; anything without one goes last.
@@ -3328,7 +3383,7 @@ function renderAll() {
   if (S.view === 'more') { renderConn(); renderAutoSales(); renderDemoCopy(); drawScannerCard(); }
 }
 
-/* ---------------------------------------- shelf labels (Avery 18160 / 5160) */
+/* ---------------------------------------- shelf labels (1" tall Avery: 5160 family 2⅝" wide, 5909 / 5161 family 4" wide) */
 // Barcodes are drawn here (no library), so they print sharp and work offline. UPC-A, EAN-13 and EAN-8 with a good
 // check digit get bars; the app's scanner reads them back to the same code. Anything else prints as digits only.
 const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
@@ -3378,62 +3433,102 @@ function previewPage(host, pageHtml) {
   const page = host.firstElementChild;
   if (page) { const k = host.clientWidth / (8.5 * 96); page.style.transformOrigin = '0 0'; page.style.transform = `scale(${k})`; host.style.height = (11 * 96 * k) + 'px'; }
 }
-const LABELS_PER_SHEET = 30;
-function labelHtml(it, withBarcode) {
+// Label sheets, all 1" tall on letter paper. The app suggests the narrow one where every name fits on it, else the
+// wide one, spot by spot, and an "all spots" print splits into one print per sheet type.
+const LABEL_SHEETS = [
+  { id: '5160', name: 'Avery 5160', also: '18160, 5260, 5960, 8160', size: '2⅝" × 1"', across: 3 },
+  { id: '5161', name: 'Avery 5909 / 5161', also: '5261, 5961, 8161', size: '4" × 1"', across: 2 }
+];
+const sheetById = id => LABEL_SHEETS.find(x => x.id === id) || LABEL_SHEETS[0];
+const perSheet = sh => sh.across * 10;
+function labelHtml(it, withBarcode, sheet) {
   const code = it.upc || it.caseUpc || '';
   const bars = withBarcode && code ? barcodeSvg(code) : '';
-  const par = num(it.par);
-  return `<div class="lbl"><div class="lbl-main"><div class="lbl-name">${esc(it.name)}</div>
+  const par = num(it.lblPar !== undefined ? it.lblPar : it.par);
+  return `<div class="lbl s${sheet ? sheet.id : '5160'}"><div class="lbl-main"><div class="lbl-name">${esc(it.name)}</div>
     ${bars}${code ? `<div class="lbl-code">${esc(code)}${!it.upc ? ' (case)' : ''}</div>` : `<div class="lbl-sub">${esc(it.spot || it.category || '')}</div>`}</div>
     <div class="lbl-par"><span>PAR</span><b>${par === null ? '&nbsp;' : fmt(par)}</b>${par !== null && it.unit ? `<i>${esc(it.unit)}</i>` : ''}</div></div>`;
 }
-// Pages of 30; `skip` blank labels first, to use up a sheet that was partly used before. `adj` (printing only) is
-// this device's printer adjustment: {size: %, down: inches, right: inches, outline}.
-function labelPages(list, skip, withBarcode, adj) {
-  const cells = Array(skip).fill('<div class="lbl"></div>').concat(list.map(it => labelHtml(it, withBarcode)));
+// Pages for one sheet type; `skip` blank labels first, to use up a sheet that was partly used before. `adj` (printing
+// only) is this device's printer adjustment: {size: %, down: inches, right: inches, outline}.
+function labelPages(list, skip, withBarcode, adj, sheet) {
+  sheet = sheet || LABEL_SHEETS[0];
+  const n = perSheet(sheet), blank = `<div class="lbl s${sheet.id}"></div>`;
+  const cells = Array(skip).fill(blank).concat(list.map(it => labelHtml(it, withBarcode, sheet)));
   const pages = [];
   const fix = adj ? ` style="transform: translate(${num(adj.right) || 0}in, ${num(adj.down) || 0}in) scale(${(num(adj.size) || 100) / 100})"` : '';
-  for (let i = 0; i < cells.length; i += LABELS_PER_SHEET) {
-    const page = `<div class="lbl-page${adj && adj.outline ? ' lbl-outline' : ''}"${fix}>${cells.slice(i, i + LABELS_PER_SHEET).join('')}</div>`;
+  for (let i = 0; i < cells.length; i += n) {
+    const page = `<div class="lbl-page s${sheet.id}${adj && adj.outline ? ' lbl-outline' : ''}"${fix}>${cells.slice(i, i + n).join('')}</div>`;
     pages.push(adj ? `<div class="lbl-sheet">${page}</div>` : page);
   }
   return pages;
 }
+// Does the name fit on this sheet's label (two lines at most)? Measured on this device, the one that prints.
+const lblFitCache = {};
+function nameFits(name, sheet) {
+  const k = sheet.id + '|' + name;
+  if (k in lblFitCache) return lblFitCache[k];
+  let m = $('#lblMeasure');
+  if (!m) { m = document.createElement('div'); m.id = 'lblMeasure'; m.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden'; document.body.appendChild(m); }
+  m.innerHTML = labelHtml({ name, upc: '', par: 1, unit: 'bottle' }, false, sheet);
+  const el = $('.lbl-name', m);
+  return (lblFitCache[k] = el.scrollHeight <= el.clientHeight + 1);
+}
 const LBL_ADJ0 = { size: 100, down: 0, right: 0, outline: false };
 $('#showLabels').onclick = () => {
-  const o = { cat: '', spot: '', onlyPar: false, onlyCode: false, sort: 'spot', start: 1, barcode: true };
-  const spotRank = s => { const i = S.spots.indexOf(s); return s ? (i < 0 ? S.spots.length : i) : S.spots.length + 1; };
-  // One label for each spot an item is kept in, since each shelf needs its own.
+  const o = { cat: '', spot: '', onlyPar: false, onlyCode: false, sort: 'spot', barcode: true, sheet: 'auto', spotPar: true };
+  const starts = {};  // start-at label for each print
+  const spotRank = sp => { const i = S.spots.indexOf(sp); return sp ? (i < 0 ? S.spots.length : i) : S.spots.length + 1; };
+  // One label for each spot an item is kept in, since each shelf needs its own. With "par for that spot" ticked, an
+  // item with spot pars shows that spot's par (Beer cooler 24) instead of the whole par.
   const pick = () => visibleItems()
-    .flatMap(i => (spotsOf(i).length ? spotsOf(i) : ['']).map(s => Object.assign({}, i, { spot: s })))
+    .flatMap(i => (spotsOf(i).length ? spotsOf(i) : ['']).map(sp => Object.assign({}, i, { spot: sp }, o.spotPar && sp && spotParOf(i, sp) !== null ? { lblPar: spotParOf(i, sp) } : {})))
     .filter(i => (!o.cat || i.category === o.cat) && (!o.spot || norm(i.spot) === norm(o.spot)))
     .filter(i => (!o.onlyPar || num(i.par) !== null) && (!o.onlyCode || i.upc || i.caseUpc))
     .sort((a, b) => o.sort === 'spot' ? spotRank(a.spot) - spotRank(b.spot) || byCategory(a, b) : o.sort === 'name' ? a.name.localeCompare(b.name) : byCategory(a, b));
+  // Each spot gets the narrow sheet if every name fits on it, else the wide one.
+  const suggestFor = list => list.every(i => nameFits(i.name, LABEL_SHEETS[0])) ? LABEL_SHEETS[0] : LABEL_SHEETS[1];
+  const bySpot = list => { const m = new Map(); list.forEach(i => { const k = i.spot || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(i); }); return [...m.entries()]; };
+  // The prints: one per sheet type, each with the spots on it and the names that would be cut off.
+  const jobs = () => {
+    const list = pick(), groups = bySpot(list), out = new Map();
+    groups.forEach(([sp, items]) => {
+      const best = suggestFor(items), sheet = o.sheet === 'auto' ? best : sheetById(o.sheet);
+      if (!out.has(sheet.id)) out.set(sheet.id, { sheet, items: [], spots: [] });
+      const j = out.get(sheet.id);
+      j.items.push(...items);
+      j.spots.push({ name: sp, n: items.length, best, cut: items.filter(i => !nameFits(i.name, sheet)).map(i => i.name),
+        long: sheet.id !== LABEL_SHEETS[0].id ? items.filter(i => !nameFits(i.name, LABEL_SHEETS[0])).map(i => i.name) : [] });
+    });
+    return LABEL_SHEETS.filter(x => out.has(x.id)).map(x => out.get(x.id));
+  };
   const cats = categories().filter(c => visibleItems().some(i => i.category === c));
-  const spots = S.spots.filter(s => visibleItems().some(i => hasSpot(i, s)));
+  const spots = S.spots.filter(sp => visibleItems().some(i => hasSpot(i, sp)));
   const sh = openSheet('Shelf labels', `
-    <p class="hint">For Avery 18160 or 5160 address labels: 30 per sheet, 2⅝" × 1". Each label shows the item's name, barcode and par.</p>
+    <p class="hint">1" tall Avery labels with each item's name, barcode and par. Pick a sheet, or let the app pick the best one for each storage spot.</p>
+    <label class="f">Label sheet</label>
+    <select class="t" data-o="sheet"><option value="auto">Best fit for each spot (suggested)</option>${LABEL_SHEETS.map(x => `<option value="${x.id}">${esc(x.name)}: ${x.size}, ${perSheet(x)} per sheet</option>`).join('')}</select>
+    <div class="small-note" style="margin:4px 0 10px">${LABEL_SHEETS.map(x => `<b>${esc(x.name)}</b> also fits ${esc(x.also)}.`).join(' ')}</div>
     <div class="grid2">
       <div><label class="f">Category</label><select class="t" data-o="cat"><option value="">All</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
-      <div><label class="f">Storage spot</label><select class="t" data-o="spot"><option value="">All</option>${spots.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
+      <div><label class="f">Storage spot</label><select class="t" data-o="spot"><option value="">All</option>${spots.map(sp => `<option>${esc(sp)}</option>`).join('')}</select></div>
       <div><label class="f">Order</label><select class="t" data-o="sort"><option value="spot">By storage spot</option><option value="category">By category</option><option value="name">A to Z</option></select></div>
-      <div><label class="f">Start at label</label><input class="t" data-o="start" type="number" inputmode="numeric" min="1" max="30" value="1"></div>
     </div>
-    <div class="small-note" style="margin:4px 0 8px">Start at label: to use up a sheet you already used part of. Labels count across, then down (1–3 is the top row).</div>
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="onlyPar"> Only items with a par</label>
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="onlyCode"> Only items with a barcode</label>
     <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="barcode" checked> Print the barcode</label>
+    <label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-o="spotPar" checked> Show the par for that spot (Beer cooler 24), where one is set</label>
     <div class="small-note">Scanning a shelf label works like scanning the bottle, so during a count scan the bottles, not the label.</div>
     <h3 id="lblCount"></h3>
-    <div class="lbl-preview" id="lblPreview"></div>
+    <div id="lblJobs" class="stack"></div>
+    <div class="lbl-preview" id="lblPreview" style="margin-top:10px"></div>
     <div class="small-note" id="lblMore" style="margin-top:4px"></div>
-    <button class="btn primary block" type="button" id="lblPrint" style="margin-top:12px">Print labels</button>
-    <button class="btn block" type="button" id="lblExcel" style="margin-top:8px">Download for Avery Design &amp; Print (Excel)</button>
-    <p class="small-note">Printing: pick <b>Letter</b> paper, scale <b>100%</b> or <b>Actual size</b> (not Fit to page or Shrink to fit), margins None or Default, and turn off headers and footers.</p>
+    <button class="btn block" type="button" id="lblExcel" style="margin-top:10px">Download for Avery Design &amp; Print (Excel)</button>
+    <p class="small-note">Printing: pick <b>Letter</b> paper, scale <b>100%</b> or <b>Actual size</b> (not Fit to page or Shrink to fit), margins None or Default, and turn off headers and footers. Two prints: load the right label sheets before each one.</p>
     <details id="lblAdjBox" style="margin-top:10px"><summary><b>Labels don't line up?</b></summary>
-      <p class="small-note">Print a test page on plain paper, then hold it against a label sheet up to a window.</p>
-      <button class="btn block" type="button" id="lblTest" style="margin:6px 0 10px">Print test page (with label outlines)</button>
-      <p class="small-note"><b>Fine at the top but creeping off by the bottom</b>, or row 1 low and row 10 high: the printer shrank the page. First check the print settings above. If it still happens, raise Size: 106% undoes a printer that shrinks to 94%. Creeping the other way: lower Size.<br><b>Every label off by the same amount:</b> use Move down / Move right (a minus number moves up or left; 0.06 is about 1/16").</p>
+      <p class="small-note">Print a test page on plain paper, then hold it against a label sheet up to a window. Do this once for each kind of sheet (the 5909 included).</p>
+      <div class="grid2">${LABEL_SHEETS.map(x => `<button class="btn small" type="button" data-test="${x.id}">Test page: ${esc(x.name)}</button>`).join('')}</div>
+      <p class="small-note" style="margin-top:8px"><b>Fine at the top but creeping off by the bottom</b>, or row 1 low and row 10 high: the printer shrank the page. First check the print settings above. If it still happens, raise Size: 106% undoes a printer that shrinks to 94%. Creeping the other way: lower Size.<br><b>Every label off by the same amount:</b> use Move down / Move right (a minus number moves up or left; 0.06 is about 1/16").</p>
       <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
         <div><label class="f">Size %</label><input class="t" data-adj="size" type="number" inputmode="decimal" step="0.5" min="85" max="115"></div>
         <div><label class="f">Move down (in)</label><input class="t" data-adj="down" type="number" inputmode="decimal" step="0.03" min="-1" max="1"></div>
@@ -3458,35 +3553,54 @@ $('#showLabels').onclick = () => {
     save(LS.lblAdj, adj); showAdj();
   });
   $('#lblAdjReset', sh.body).onclick = () => { Object.assign(adj, LBL_ADJ0); save(LS.lblAdj, adj); showAdj(); };
-  $('#lblTest', sh.body).onclick = () => {
-    const list = pick();
-    printPages(labelPages(list.slice(0, LABELS_PER_SHEET - (o.start - 1)), o.start - 1, o.barcode, Object.assign({}, adj, { outline: true })).slice(0, 1));
-  };
+  $$('[data-test]', sh.body).forEach(b => b.onclick = () => {
+    const sheet = sheetById(b.dataset.test), list = pick();
+    printPages(labelPages(list.slice(0, perSheet(sheet)), 0, o.barcode, Object.assign({}, adj, { outline: true }), sheet).slice(0, 1));
+  });
   showAdj();
-  const draw = () => {
-    const list = pick(), skip = o.start - 1;
-    const sheets = Math.ceil((list.length + skip) / LABELS_PER_SHEET);
-    $('#lblCount', sh.body).textContent = list.length ? `${list.length} ${list.length === 1 ? 'label' : 'labels'} · ${sheets} ${sheets === 1 ? 'sheet' : 'sheets'}` : 'No items match';
-    const host = $('#lblPreview', sh.body);
-    host.innerHTML = list.length ? labelPages(list, skip, o.barcode)[0] : '';
-    host.style.display = list.length ? '' : 'none';
-    // Scale the 8.5" page down to the screen; the print uses the real size.
+  let shown = null;  // the sheet id being previewed
+  const preview = () => {
+    const js = jobs(), j = js.find(x => x.sheet.id === shown) || js[0], host = $('#lblPreview', sh.body);
+    if (!j) { host.innerHTML = ''; host.style.display = 'none'; $('#lblMore', sh.body).textContent = ''; return; }
+    shown = j.sheet.id;
+    const skip = (starts[j.sheet.id] || 1) - 1, pages = labelPages(j.items, skip, o.barcode, null, j.sheet);
+    host.innerHTML = pages[0]; host.style.display = '';
     const page = $('.lbl-page', host);
     if (page) { const k = host.clientWidth / (8.5 * 96); page.style.transform = `scale(${k})`; host.style.height = (11 * 96 * k) + 'px'; }
-    $('#lblMore', sh.body).textContent = sheets > 1 ? `Showing sheet 1 of ${sheets}.` : '';
-    $('#lblPrint', sh.body).disabled = $('#lblExcel', sh.body).disabled = !list.length;
+    $('#lblMore', sh.body).textContent = `Preview: ${j.sheet.name}${pages.length > 1 ? `, sheet 1 of ${pages.length}` : ''}.`;
+    $$('[data-job]', sh.body).forEach(c => c.classList.toggle('on', c.dataset.job === shown));
+  };
+  const draw = () => {
+    const js = jobs(), total = js.reduce((t, j) => t + j.items.length, 0);
+    $('#lblCount', sh.body).textContent = total ? `${total} ${total === 1 ? 'label' : 'labels'}${js.length > 1 ? ` · ${js.length} prints, one for each kind of sheet` : ''}` : 'No items match';
+    $('#lblJobs', sh.body).innerHTML = js.map((j, n) => {
+      const skip = (starts[j.sheet.id] || 1) - 1, sheets = Math.ceil((j.items.length + skip) / perSheet(j.sheet));
+      const spotLines = j.spots.map(sp => {
+        const better = sp.best.id !== j.sheet.id;
+        return `<li><b>${esc(sp.name || 'No spot set')}</b>: ${sp.n} ${sp.n === 1 ? 'label' : 'labels'}${sp.cut.length ? ` · <span class="warn-text">${sp.cut.length === 1 ? '1 name is' : sp.cut.length + ' names are'} too long for this sheet (${esc(sp.cut.slice(0, 3).join(', '))}${sp.cut.length > 3 ? '…' : ''})</span>` : ''}${better ? ` · suggested: ${esc(sp.best.name)} (${sp.best.size})` : ''}${!sp.cut.length && sp.long.length ? ` · <span class="small-note">wide labels because ${esc(sp.long.slice(0, 2).join(', '))}${sp.long.length > 2 ? ` and ${sp.long.length - 2} more` : ''} won't fit on 2⅝"</span>` : ''}</li>`;
+      }).join('');
+      return `<div class="card lbl-job" data-job="${j.sheet.id}">
+        <div class="row" style="gap:8px;align-items:flex-start"><div class="grow"><b>${js.length > 1 ? `Print ${n + 1}: ` : ''}${esc(j.sheet.name)}</b> <span class="small-note">${j.sheet.size} · ${j.items.length} labels · ${sheets} ${sheets === 1 ? 'sheet' : 'sheets'}</span></div></div>
+        <ul class="lbl-spots">${spotLines}</ul>
+        <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:0 0 110px"><label class="f">Start at label</label><input class="t" type="number" inputmode="numeric" min="1" max="${perSheet(j.sheet)}" value="${starts[j.sheet.id] || 1}" data-start="${j.sheet.id}"></div>
+          <button class="btn small ghost" type="button" data-prev="${j.sheet.id}">Preview</button>
+          <button class="btn primary grow" type="button" data-print="${j.sheet.id}">Print${js.length > 1 ? ' ' + (n + 1) : ''}</button></div>
+      </div>`;
+    }).join('');
+    $$('[data-start]', sh.body).forEach(el => el.onchange = () => { const sheet = sheetById(el.dataset.start); starts[sheet.id] = Math.min(perSheet(sheet), Math.max(1, Math.round(Number(el.value) || 1))); shown = sheet.id; draw(); });
+    $$('[data-prev]', sh.body).forEach(b => b.onclick = () => { shown = b.dataset.prev; preview(); });
+    $$('[data-print]', sh.body).forEach(b => b.onclick = () => { const j = jobs().find(x => x.sheet.id === b.dataset.print); if (j) printPages(labelPages(j.items, (starts[j.sheet.id] || 1) - 1, o.barcode, adj, j.sheet)); });
+    $('#lblExcel', sh.body).disabled = !total;
+    preview();
   };
   $$('[data-o]', sh.body).forEach(el => el.onchange = el.oninput = () => {
     const k = el.dataset.o;
-    if (el.type === 'checkbox') o[k] = el.checked;
-    else if (k === 'start') o.start = Math.min(30, Math.max(1, Math.round(Number(el.value) || 1)));
-    else o[k] = el.value;
+    if (el.type === 'checkbox') o[k] = el.checked; else o[k] = el.value;
     draw();
   });
-  $('#lblPrint', sh.body).onclick = () => printPages(labelPages(pick(), o.start - 1, o.barcode, adj));
-  $('#lblExcel', sh.body).onclick = () => exportExcel(pick().map(i => ({
-    Name: i.name, UPC: i.upc || i.caseUpc || '', Par: num(i.par) === null ? '' : num(i.par), Unit: i.unit || '', 'Storage spot': i.spot || '', Category: i.category || ''
-  })), `${FILE_TAG}_Shelf_Labels_${stamp()}.xlsx`, 'Labels');
+  $('#lblExcel', sh.body).onclick = () => exportExcel(jobs().flatMap(j => j.items.map(i => ({
+    'Label sheet': j.sheet.name + ' (' + j.sheet.size + ')', Name: i.name, UPC: i.upc || i.caseUpc || '', Par: num(i.lblPar !== undefined ? i.lblPar : i.par) === null ? '' : num(i.lblPar !== undefined ? i.lblPar : i.par), Unit: i.unit || '', 'Storage spot': i.spot || '', Category: i.category || ''
+  }))), `${FILE_TAG}_Shelf_Labels_${stamp()}.xlsx`, 'Labels');
   draw();
 };
 
@@ -3942,7 +4056,7 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.4';let backendVersion='unknown';
+const FRONT_VERSION='2.4.5';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
@@ -3981,6 +4095,7 @@ window.addEventListener('popstate',()=>{
   clearTimeout(backRearm);
   if(sheets.length){sheets[sheets.length-1].close();armBack();return;}
   if(!$('#idleWarning').classList.contains('hidden')){$('#staySigned').click();armBack();return;}
+  if(S.view==='count'&&S.cArea!==null){leaveArea();armBack();return;}
   if(S.view!=='home'){showView('home');armBack();return;}
   // At Home with nothing open: the next Back within 3 seconds leaves the app.
   backExitAt=Date.now();toast('Press back again to close the app');
@@ -4249,13 +4364,15 @@ function wedgeScan(raw) {
   if (sheets.length) {
     // A form is open: put the barcode in its empty barcode box, if it has one.
     const top = sheets[sheets.length - 1];
+    if (top.onScan) { top.onScan(code); return; }
     const boxes = $$('[data-scan-target]', top.el).filter(x => !x.readOnly && !x.disabled);
     const t = boxes.find(x => !x.value) || boxes[0];
     if (t) { t.value = code; t.dispatchEvent(new Event('input', { bubbles: true })); beep(true); toast('Barcode ' + code); return; }
     beep(false); toast('Close this window first, then scan', { bad: true }); return;
   }
   if (S.view === 'scan') return onScanCode(code);
-  if (S.view === 'count' && S.count) return onCountCode(code);
+  if (S.view === 'count' && S.cArea !== null) return onCountCode(code);
+  if (S.view === 'count') { beep(false); toast('Pick the area you are counting first', { bad: true }); return; }
   lookupScan(code);
 }
 function lookupScan(code) {
