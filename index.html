@@ -1083,6 +1083,7 @@ async function pullOnce(force, quiet) {
     if (S.me && S.cfg.user !== S.me) { S.cfg.user = S.me; save(LS.cfg, S.cfg); }
     // Keep optimistic values for anything still waiting to sync.
     S.serverParts = { day: r.countDay || '', parts: r.countParts || {} };
+    S.spotLast = r.spotLast && typeof r.spotLast === 'object' ? r.spotLast : {};
     const pending = pendingDeltaById();
     S.items = r.items.map(it => pending[it.id] ? withPending(it, pending[it.id]) : it);
     persistItems();
@@ -2372,6 +2373,7 @@ function countDayKey(d = new Date()) { const x = new Date(d.getTime() - 6 * 3600
 function countDayStart() { const k = countDayKey().split('-').map(Number); return new Date(k[0], k[1] - 1, k[2], 6); }
 S.cArea = null;                       // the area being counted ('' = items with no spot); null = the list of areas
 S.serverParts = { day: '', parts: {} };
+S.spotLast = {};                      // v2.4.6: each spot's last count, kept across days: {id: {spot: {q, at, plus}}}
 S.cEntries = (() => { const v = load(LS_CDAY, null); return v && v.day === countDayKey() ? v : { day: countDayKey(), e: {}, last: v && v.last }; })();
 const saveCEntries = () => { if (S.cEntries.day !== countDayKey()) S.cEntries = { day: countDayKey(), e: {}, last: S.cEntries.last }; save(LS_CDAY, S.cEntries); };
 const canonSpot = (it, s) => spotsOf(it).find(x => norm(x) === norm(s)) || '';
@@ -2386,14 +2388,15 @@ function cPartsNow() {
 const spotParOf = (it, s) => { const p = it && it.spotPars; if (!p) return null; const k = Object.keys(p).find(x => norm(x) === norm(s)); return k === undefined ? null : num(p[k]); };
 // A spot not counted today: a front spot with a par (the beer cooler) is taken as full; a storage spot waits for its count.
 const assumedFull = (it, s) => !STORAGE_RX.test(s) && spotParOf(it, s) !== null;
+// v2.4.6: a spot's last count (from any day), or null if it was never counted by itself.
+const lastOf = (it, s) => { const l = (S.spotLast[it.id] || {})[s]; return l ? l : null; };
 // What on hand becomes after a count op: the count itself, or for an item kept in several spots the total of every
-// spot (counted today, or a front spot taken as full at its par); null = still waiting for a storage spot.
+// spot: counted today, a front spot with a par taken as full, else that spot's last count, or 0 if it never had one.
 function countTotalWith(it, o) {
   if (!multiSpot(it) || !o.spot || !canonSpot(it, o.spot)) return o.qty;
   const p = Object.assign({}, cPartsNow()[it.id] || {}, { [canonSpot(it, o.spot)]: o.qty });
-  const val = s => p[s] !== undefined ? Number(p[s]) : assumedFull(it, s) ? spotParOf(it, s) : null;
-  const sp = spotsOf(it);
-  return sp.every(s => val(s) !== null) ? round2(sp.reduce((t, s) => t + val(s), 0)) : null;
+  const val = s => p[s] !== undefined ? Number(p[s]) : assumedFull(it, s) ? spotParOf(it, s) : lastOf(it, s) ? num(lastOf(it, s).q) : 0;
+  return round2(spotsOf(it).reduce((t, s) => t + val(s), 0));
 }
 const countItems = () => S.items.filter(it => isMine(it) && defaultWorkItem(it));
 // The areas to count, in the storage spots' walking order; items with no spot set go last.
@@ -2410,12 +2413,14 @@ function countedIn(it, spot, parts) {
   if (multiSpot(it) && spot && hasSpot(it, spot)) return (parts[it.id] || {})[canonSpot(it, spot)] !== undefined;
   return !!it.lastCounted && new Date(it.lastCounted) >= countDayStart();
 }
-// Kept in several spots and counted in some today: the spots it still waits for (front spots with a par don't hold it up).
+// Kept in several spots and counted in some today: the spots still to count (front spots with a par are taken as full).
+// On hand already counts them at their last count, or 0 if they were never counted by themselves.
 function waitingFor(it, parts) {
   if (!multiSpot(it)) return [];
   const p = parts[it.id] || {};
   return Object.keys(p).length ? spotsOf(it).filter(s => p[s] === undefined && !assumedFull(it, s)) : [];
 }
+const stillWords = (it, wait) => wait.map(s => { const l = lastOf(it, s); return `${s} (${l ? 'using last count ' + fmt(num(l.q)) + ' from ' + new Date(l.at).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }) : 'not counted yet: 0 for now'})`; }).join(', ');
 const byItemName = (a, b) => a.name.localeCompare(b.name);
 const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
 const fracWord = f => FRAC[f] || fmt(f);
@@ -2482,7 +2487,7 @@ function renderCount() {
     const ent = S.cEntries.e[it.id + '|' + norm(sp(canonSpot(it, a.name)))];
     const wait = waitingFor(it, parts);
     const sub = isDone
-      ? [ent ? ent.text : 'counted today', wait.length ? `waiting for ${wait.join(', ')}` : ''].filter(Boolean).join(' · ')
+      ? [ent ? ent.text : 'counted today', wait.length ? `still to count: ${stillWords(it, wait)}` : ''].filter(Boolean).join(' · ')
       : [locHere(it) ? locHere(it) + (behindOf(it, locHere(it)) ? ' · ' + behindOf(it, locHere(it)) : '') : '', multiSpot(it) ? `also in ${spotsOf(it).filter(s => norm(s) !== norm(a.name)).join(', ')}` : '', it.upc || packsOf(it).some(p => p.upc) ? '' : 'no barcode: tap to count'].filter(Boolean).join(' · ');
     return `<button class="li" type="button" data-cid="${esc(it.id)}">${icon(isDone ? 'check' : catIcon(it.category), 'ic cat-ic')}<div class="grow"><div class="nm">${esc(it.name)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><span>${isDone ? 'Fix' : '›'}</span></button>`;
   };
@@ -2646,7 +2651,7 @@ function countSheet(item, area, startKey, scanned) {
     const wait = waitingFor(live, cPartsNow()), par = spot ? spotParOf(live, spot) : null;
     const short = par !== null && !STORAGE_RX.test(spot) && par - qty >= 1 ? Math.floor(par - qty) : 0;
     sh.close();
-    toast(`${live.name}: ${words}${short ? ` · ${fmt(short)} short of par here: fill it from the back` : ''}${wait.length ? ` · count ${wait.join(', ')} too` : ''}`, { ms: short ? 5000 : undefined });
+    toast(`${live.name}: ${words}${short ? ` · ${fmt(short)} short of par here: fill it from the back` : ''}${wait.length ? ` · still to count: ${stillWords(live, wait)}` : ''}`, { ms: short || wait.length ? 5000 : undefined });
     renderCount();
   };
   // A scan while this is open: the same item adds one of the pack scanned; anything else waits.
@@ -4784,7 +4789,7 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.6';let backendVersion='unknown';
+const FRONT_VERSION='2.4.7';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
