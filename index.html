@@ -589,11 +589,8 @@ ol.steps li { margin: 6px 0; }
         <div class="grid2"><button class="btn block" type="button" id="bulkDown">Download for bulk edit</button>
           <label class="btn block">Upload bulk edit<input type="file" id="bulkFile" class="hidden" accept=".xlsx,.xls,.csv"></label></div>
       </div>
-      <div class="mgr-only">
-        <b>Check deliveries against the order</b>
-        <p class="hint" style="margin:4px 0 10px">A try-out: Receive gets a "Check in an order" box that fills the list from the Order list for one vendor, and flags what doesn't match. This phone only.</p>
-        <label class="row" style="gap:8px"><input type="checkbox" id="rcvCheckToggle"> Turn it on</label>
-      </div>
+@@@END
+
       <div class="mgr-only hidden" id="demoCopyBox">
         <b>Copy from demo mode</b>
         <p class="hint" style="margin:4px 0 10px">Storage spots, categories or vendors you set up in demo mode on this device can be copied into the Google Sheet.</p>
@@ -782,7 +779,8 @@ const S = {
   error: null,
   view: 'scan',
   cat: 'Work',
-  orderPick: 'All'
+  orderPick: 'All',
+  orderTicks: new Set()                                   // v2.4.8: items ticked on the Order list to pull into a draft
 };
 const isDemo = () => !S.cfg.api && S.cfg.demo;
 const isManager = () => S.role === 'manager';
@@ -795,8 +793,23 @@ const visibleItems = () => S.items.filter(isMine);
 const defaultWorkItem = it => {const c=norm(it.category); if(isManager() || /paper|consumable|napkin|plate|cleaning|kitchen items|nonalcoholic|non-alcoholic|other items/.test(c))return true; if(currentPosition==='Volunteer')return !/beer|wine|liquor|bar food|spirits|cocktail/.test(c)&&areaOf(it)!=='bar'||/meal night/.test(c); return !/meal night/.test(c)&&areaOf(it)!=='kitchen'||/bar food|beer|wine|liquor/.test(c);};
 let purchasePending={}, purchaseIncoming={};
 const pendingQty = it => purchasePending[it.id]||0;
-function incomingMarkup(it){return (purchaseIncoming[it.id]||[]).map(o=>`<div class="incoming-line">▣ ${fmt(o.qty)} ${esc(it.unit||'units')} ${o.method==='pickup'?'awaiting pickup':'ordered'} · ${o.overdue?'Overdue: ': 'Expected '}${esc(o.date)} · ${esc(o.vendor)}</div>`).join('');}
-async function refreshPurchasePending(){const epoch=loginEpoch;try{const r=await api('purchaseList');if(!r.ok||epoch!==loginEpoch)return;purchasePending={};purchaseIncoming={};for(const o of r.orders||[])if(o.status==='open'&&o.method!=='shopping')for(const l of o.lines){const qty=Math.max(0,l.qty-l.received);if(!qty)continue;purchasePending[l.id]=(purchasePending[l.id]||0)+qty;(purchaseIncoming[l.id]??=[]).push({qty,date:o.date,vendor:o.vendor,method:o.method,overdue:o.date<r.today});}if(S.view==='order')renderOrder();if(S.view==='items')renderItems();}catch(e){}}
+function incomingMarkup(it){return (purchaseIncoming[it.id]||[]).map(o=>`<div class="incoming-line">▣ ${fmt(o.qty)} ${esc(it.unit||'units')} ${o.draft?'in the '+esc(o.vendor)+' draft (not placed yet)':`${o.method==='pickup'?'awaiting pickup':o.method==='shopping'?'on the store run':'ordered'} · ${o.overdue?'Overdue: ': 'Expected '}${esc(o.date)} · ${esc(o.vendor)}`}</div>`).join('');}
+// v2.4.8: drafts and placed orders, kept on the phone too (Receive can check an order in with no signal). What's in
+// a draft or on a placed order counts as on the way, so it's off the to-order amount.
+const LS_PO = STORAGE_PREFIX + 'po';
+S.po = load(LS_PO, null) || { orders: [], review: [], next: {}, schedules: {}, today: '' };
+function applyPo(r) {
+  S.po = { orders: r.orders || [], review: r.review || [], next: r.next || {}, schedules: r.schedules || {}, today: r.today || '' };
+  save(LS_PO, S.po);
+  purchasePending = {}; purchaseIncoming = {};
+  for (const o of S.po.orders) if (o.status === 'open' || o.status === 'draft') for (const l of o.lines) {
+    const qty = Math.max(0, round2(l.qty - (l.received || 0))); if (!qty) continue;
+    purchasePending[l.id] = round2((purchasePending[l.id] || 0) + qty);
+    (purchaseIncoming[l.id] ??= []).push({ qty, date: o.date, vendor: o.vendor, method: o.method, draft: o.status === 'draft', overdue: o.status === 'open' && !!o.date && o.date < S.po.today });
+  }
+}
+applyPo(S.po);
+async function refreshPurchasePending(){const epoch=loginEpoch;try{const r=await api('purchaseList');if(!r.ok||epoch!==loginEpoch)return;applyPo(r);if(S.view==='order')renderOrder();if(S.view==='items')renderItems();if(S.view==='scan')renderRcv();if(S.view==='home')drawHome();}catch(e){}}
 async function copyRecordedOrder(o){const text=o.vendor+' order\n'+o.lines.map(l=>`${l.name}${l.code?' ['+l.code+']':''}: ${l.packCount} × ${l.packName} (${l.qty} ${l.unit||'units'})`).join('\n');try{await navigator.clipboard.writeText(text);toast('Order copied');}catch(e){const sh=openSheet('Copy order','<textarea class="t" readonly rows="10"></textarea>');const t=$('textarea',sh.body);t.value=text;t.select();}}
 
 
@@ -1342,7 +1355,7 @@ function receiptMatches(items, raw) {
 }
 const receiptInput=$('#manualCode'), receiptResults=$('#receiptMatches');
 function clearReceiptSearch(){receiptInput.value='';receiptResults.replaceChildren();}
-function chooseReceiptMatch(m){const live=itemById(m.item.id);clearReceiptSearch();if(sessionToken&&live&&isMine(live))quickReceive(live,m.key);}
+function chooseReceiptMatch(m){const live=itemById(m.item.id);clearReceiptSearch();if(sessionToken&&live&&isMine(live)&&!poScanHook(live))quickReceive(live,m.key);}
 function drawReceiptMatches(){
   const raw=receiptInput.value.trim();receiptResults.replaceChildren();if(!raw)return;
   const matches=receiptMatches(S.items.filter(isMine),raw);
@@ -1442,7 +1455,7 @@ function quickReceive(it,key){
 }
 function onScanCode(code){
   if(quickReceiving||sheets.length||!sessionToken)return;
-  const hit=findByCode(code);beep(!!hit&&isMine(hit.item));if(hit){quickReceive(hit.item,hit.pack.key);return;}
+  const hit=findByCode(code);beep(!!hit&&isMine(hit.item));if(hit){if(isMine(hit.item)&&poScanHook(hit.item))return;quickReceive(hit.item,hit.pack.key);return;}
   Cam.pause();const epoch=loginEpoch;let next=false;
   const sh=openSheet('New barcode',`<div class="banner info">${icon('barcode')} <b>${esc(code)}</b> isn't in the inventory yet.</div><div class="stack"><button class="btn primary block big-choice" id="createNew">${icon('plus')}<span>Add it as a new item</span></button><button class="btn block big-choice" id="linkExisting">${icon('link')}<span>It's a pack or size of an item we have</span></button><button class="btn ghost block" id="skipCode">Skip</button></div>`,{onClose:()=>{if(!next&&epoch===loginEpoch)Cam.resume();}});
   $('#skipCode',sh.body).onclick=()=>sh.close();
@@ -1464,6 +1477,7 @@ function renderRcv() {
   host.innerHTML = `<h3 class="row"><span class="grow">${checking ? 'Order from ' + esc(S.rcv.vendor) : 'This delivery'} · ${lines.length === 1 ? '1 line' : lines.length + ' lines'}</span><button class="btn small ghost" type="button" id="rcvClear">Clear</button></h3>` +
     lines.map((l, i) => {
       const it = itemById(l.id), p = packByKey(it, l.pack), u = rcvUnits(l);
+      if (l.st !== undefined) return poLineHtml(l, i, it, p);
       const ordered = l.ordered !== undefined ? l.ordered : null;
       const off = ordered !== null && round2(l.n) !== ordered;
       return `<div class="rl ${off ? 'off' : ''}">
@@ -1476,7 +1490,10 @@ function renderRcv() {
         <div class="small-note" style="margin-top:4px">${p.single ? '' : `= ${fmt(u)} ${plural(u, unitWord(it))} · `}on hand after: ${fmt(after(it))}${ordered !== null ? ` · <b>ordered ${fmt(ordered)}</b>${off ? ' (doesn’t match)' : ' ✓'}` : checking ? ' · not on the order' : ''}</div>
       </div>`;
     }).join('') +
-    `<button class="btn good block" type="button" id="rcvSave" style="margin-top:12px">Save: add ${fmt(round2(units))} to on hand</button>`;
+    `<button class="btn good block" type="button" id="rcvSave" style="margin-top:12px">${S.rcv.poId ? `Finish check-in (${lines.filter(l => l.st).length} of ${lines.filter(l => l.st !== undefined).length} checked): add ${fmt(round2(units))}` : `Save: add ${fmt(round2(units))} to on hand`}</button>`;
+  $$('[data-pf]', host).forEach(b => b.onclick = () => { const l = lines[b.dataset.pf]; l.st = 'full'; l.n = l.ordered; saveRcv(); renderRcv(); });
+  $$('[data-pshort]', host).forEach(b => b.onclick = () => { const l = lines[b.dataset.pshort]; l.st = 'short'; l.n = 0; saveRcv(); renderRcv(); const x = $(`[data-rn="${b.dataset.pshort}"]`, host); if (x) x.select(); });
+  $$('[data-pu]', host).forEach(b => b.onclick = () => { const l = lines[b.dataset.pu]; l.st = ''; l.n = 0; saveRcv(); renderRcv(); });
   $$('[data-rx]', host).forEach(b => b.onclick = () => { S.rcv.lines.splice(Number(b.dataset.rx), 1); saveRcv(); renderRcv(); });
   $$('[data-rs]', host).forEach(b => b.onclick = () => { const l = lines[b.dataset.rs]; l.n = Math.max(0, round2(l.n + Number(b.dataset.d))); saveRcv(); renderRcv(); });
   $$('[data-rn]', host).forEach(x => x.onchange = () => { lines[x.dataset.rn].n = Math.max(0, num(x.value) || 0); saveRcv(); renderRcv(); });
@@ -1491,9 +1508,15 @@ function renderRcv() {
   };
   $('#rcvSave', host).onclick = e => {
     const btn = e.currentTarget; if (btn.disabled) return;
+    const po = S.rcv.poId ? S.rcv : null;
+    if (po) {
+      const left = lines.filter(l => l.st === '');
+      if (left.length && !confirm(`${left.length} line${left.length > 1 ? 's' : ''} not checked yet: ${left.map(l => itemById(l.id).name).join(', ')}. Mark ${left.length > 1 ? 'them' : 'it'} missing (none came)?`)) return;
+      left.forEach(l => { l.st = 'short'; l.n = 0; });
+    }
     const todo = lines.filter(l => l.n > 0);
-    if (!todo.length) return toast('Every line is 0', { bad: true });
-    const missing = lines.filter(l => l.ordered && !l.n).map(l => itemById(l.id).name);
+    if (!todo.length && !po) return toast('Every line is 0', { bad: true });
+    const missing = po ? [] : lines.filter(l => l.ordered && !l.n).map(l => itemById(l.id).name);
     if (missing.length && !confirm(`Nothing came in for: ${missing.join(', ')}. Save the rest?`)) return;
     // The same list saved twice (a double tap, or saved again after a reload): ask.
     const sig = JSON.stringify(todo.map(l => [l.id, l.pack, l.n]));
@@ -1508,14 +1531,24 @@ function renderRcv() {
       total += u;
       const what = p.single ? `${fmt(l.n)} ${plural(l.n, p.name)}` : `${fmt(l.n)} ${packLabel(p, l.n)}`;
       const vs = l.ordered !== undefined && round2(l.n) !== l.ordered ? ` (ordered ${fmt(l.ordered)})` : '';
-      const op = stockChange(it, 'add', u, `Received ${what}${vendor ? ' from ' + vendor : ''}${vs}`);
+      const op = stockChange(it, 'add', u, `Received ${what}${vendor ? ' from ' + vendor : ''}${po ? ' (order ' + (po.poDate || '') + ')' : ''}${vs}`);
       deliveryAdd(op, it, what + vs);
     });
+    // v2.4.8: close the order (queued after the stock adds, so it works with no signal too).
+    if (po) {
+      const got = {}, onOrder = new Set(lines.filter(l => l.st !== undefined).map(l => l.id));
+      lines.filter(l => l.st !== undefined).forEach(l => { got[l.id] = round2((got[l.id] || 0) + rcvUnits(l)); });
+      const extra = lines.filter(l => l.st === undefined && !onOrder.has(l.id) && l.n > 0).map(l => ({ id: l.id, name: itemById(l.id).name, qty: rcvUnits(l) }));
+      const op = { opId: uid(), id: '', mode: 'pocheckin', qty: 0, poId: po.poId, got, extra, at: new Date().toISOString(), owner: S.me };
+      S.queue.push(op); save(LS.queue, S.queue);
+      const o = S.po.orders.find(x => x.id === po.poId); if (o) { o.status = 'received'; applyPo(S.po); }
+      renderPill(); flush();
+    }
     // Partial delivery: what was ordered and didn't all come is listed as still to come.
     const short = lines.filter(l => l.ordered !== undefined && round2(l.n) < l.ordered).map(l => ({ id: l.id, name: itemById(l.id).name, ordered: l.ordered, got: round2(l.n), vendor }));
     if (short.length && S.delivery) { S.delivery.short = [...(S.delivery.short || []), ...short]; save(LS_DELIVERY, S.delivery); }
     S.rcv = { lines: [], vendor: '' }; saveRcv(); renderRcv();
-    toast(`Saved · ${todo.length === 1 ? '1 item' : todo.length + ' items'}, +${fmt(round2(total))} on hand${short.length ? ` · ${short.length} short` : ''}`);
+    toast(po ? `${vendor} order checked in · +${fmt(round2(total))} on hand${short.length ? ` · ${short.length} short (admins will see it)` : ' · all in full'}` : `Saved · ${todo.length === 1 ? '1 item' : todo.length + ' items'}, +${fmt(round2(total))} on hand${short.length ? ` · ${short.length} short` : ''}`);
     deliverySheet();
   };
 }
@@ -1529,22 +1562,20 @@ $('#rcvNew').onclick = () => $('#addItemBtn').click();
 
 // Checking a delivery against the order (a try-out, turned on in More): fill the list from what the Order list says
 // to get from one vendor, in the packs it's ordered in, then fix the numbers to what actually came.
-const rcvCheckOn = () => isManager() && !!load(LS.rcvCheck, false);
+// v2.4.8: placed orders waiting to come in, for anyone who receives: open one to look it over, then check it in.
 function renderRcvCheck() {
   const host = $('#rcvCheck'); if (!host) return;
-  if (!rcvCheckOn()) { host.innerHTML = ''; return; }
+  if (S.rcv.poId) {
+    host.innerHTML = `<div class="banner info row"><span class="grow">Checking in the <b>${esc(S.rcv.vendor)}</b> order${S.rcv.poDate ? ' (' + esc(poDay(S.rcv.poDate)) + ')' : ''}. Scan each item, or tap Full or Short on each line below. Anything else scanned is added as extra.</span><button class="btn small ghost" type="button" id="rcvStopPo">Stop</button></div>`;
+    $('#rcvStopPo', host).onclick = () => { if (!confirm('Stop checking in this order? Nothing on the list has been saved. The order stays waiting.')) return; S.rcv = { lines: [], vendor: '' }; saveRcv(); renderRcv(); };
+    return;
+  }
   if (S.rcv.vendor) { host.innerHTML = `<div class="banner info row"><span class="grow">Checking in the order from <b>${esc(S.rcv.vendor)}</b>. Red lines don't match what was ordered.</span></div>`; return; }
-  const groups = [...new Set(orderRows(true).map(vendorOf).filter(Boolean))];
-  host.innerHTML = groups.length ? `<div class="card" style="margin:0 0 10px"><b>Check in an order</b>
-      <div class="row" style="margin-top:8px"><select class="t grow" id="rcvVendor" aria-label="Vendor">${groups.map(g => `<option>${esc(g)}</option>`).join('')}</select><button class="btn small" type="button" id="rcvLoad">Load the order</button></div>
-      <div class="small-note">Puts what the Order list says to get from that vendor on the list below.</div></div>` : '';
-  const ld = $('#rcvLoad', host);
-  if (ld) ld.onclick = () => {
-    const v = $('#rcvVendor', host).value;
-    if (S.rcv.lines.length && !confirm('Replace the list below with this order?')) return;
-    S.rcv = { vendor: v, lines: orderRows(true).filter(i => vendorOf(i) === v && isMine(i)).map(i => ({ id: i.id, pack: orderPackOf(i).key, n: orderN(i), ordered: orderN(i) })) };
-    saveRcv(); renderRcv();
-  };
+  const w = S.po.orders.filter(o => o.status === 'open');
+  host.innerHTML = w.length ? `<details class="card" style="margin:0 0 10px" ${S.rcv.lines.length ? '' : 'open'}><summary><b>Check in an order</b> · ${w.length} waiting</summary>
+      <div class="list" style="margin-top:8px">${w.map(o => `<button class="li" type="button" data-ck="${esc(o.id)}"><div class="grow"><div class="nm">${esc(o.vendor)}</div><div class="sub">${esc(PO_WORD[o.method] || '')} ${esc(poDay(o.date))} · ${o.lines.length} line${o.lines.length === 1 ? '' : 's'}${o.date && o.date < S.po.today ? ' · overdue' : ''}</div></div><span>›</span></button>`).join('')}</div>
+      <div class="small-note">Open one to see what's on it, then tap Check in. Or just scan: an item on an order asks first.</div></details>` : '';
+  $$('[data-ck]', host).forEach(b => b.onclick = () => openPo(b.dataset.ck));
 }
 
 // An item's page: what's on hand (in packs too), taking some out with a reason, the keg or box changed, history
@@ -2739,7 +2770,7 @@ function renderOrder() {
   $('#orderChips').innerHTML = groups.length > 1 ? ['All', ...groups].map(g => `<button type="button" class="chip ${g === S.orderPick ? 'on' : ''}" data-pick="${esc(g)}">${esc(g)} · ${n(g)}</button>`).join('') : '';
   $$('#orderChips [data-pick]').forEach(x => x.onclick = () => { S.orderPick = x.dataset.pick; renderOrder(); });
   const rows = orderRows();
-  if (!rows.length) { $('#orderBody').innerHTML = `<div class="list"><div class="empty">${S.items.some(i => num(i.par) !== null) ? 'Everything is at or above par. 👍' : 'Set a par on items to build an order list.'}</div></div>`; return; }
+  if (!rows.length) { $('#orderBody').innerHTML = poBar() + `<div class="list"><div class="empty">${S.items.some(i => num(i.par) !== null) ? 'Everything is at or above par, or already in a draft or on order. 👍' : 'Set a par on items to build an order list.'}</div></div>`; const pb = $('#poBar'); if (pb) pb.onclick = purchaseHome; return; }
   const grouped = {};
   rows.forEach(r => { (grouped[orderGroup(r)] = grouped[orderGroup(r)] || []).push(r); });
   // Under a vendor: its price, and what the others charge, so a better price elsewhere shows.
@@ -2763,16 +2794,21 @@ function renderOrder() {
     if (l.length < 2) return `<b>${fmt(orderN(i))}</b><span> ${esc(plural(orderN(i), unitWord(i)))}</span>`;
     return `<select class="osel" data-op="${esc(i.id)}" aria-label="Order ${esc(i.name)} in">${l.map(p => { const n = Math.ceil(round2(need / p.qty)); return `<option value="${esc(p.key)}" ${p.key === cur.key ? 'selected' : ''}>${n} ${esc(packLabel(p, n))}</option>`; }).join('')}</select>`;
   };
-  $('#orderBody').innerHTML = Object.entries(grouped).map(([g, list]) => {
+  const tickOk = g => by === 'vendor' && g !== NO_VENDOR && isManager();
+  $('#orderBody').innerHTML = poBar() + Object.entries(grouped).map(([g, list]) => {
     const costs = list.map(lineCost);
     const total = costs.reduce((s, c) => s + (c || 0), 0);
     return `<h3 class="row"><span class="grow">${esc(g)}</span>${total ? `<span class="small-note">about ${money2(total)}${costs.some(c => c === null) ? ' +' : ''}</span>` : ''}</h3>
-      ${by === 'vendor' ? vendorCard(g) + `<button class="btn small" type="button" data-copy-vendor="${esc(g)}" style="margin-bottom:8px">Copy order</button>${isAdmin&&g!==NO_VENDOR?` <button class="btn small primary" data-confirm-vendor="${esc(g)}">Review & record order</button>`:''}` : ''}
+      ${by === 'vendor' ? vendorCard(g) + `<button class="btn small" type="button" data-copy-vendor="${esc(g)}" style="margin-bottom:8px">Copy order</button>${tickOk(g) ? poGroupTools(g, list) : ''}` : ''}
       <div class="list">${list.map(i => `
-      <div class="li"><button class="plain grow" type="button" data-id="${esc(i.id)}" style="text-align:left;min-width:0"><div class="nm">${esc(i.name)}</div><div class="sub">have ${fmt(i.onHand)} of ${fmt(i.par)}${priceLine(i)}</div>${otherPrices(i)}</button>
+      <div class="li">${tickOk(g) ? `<input type="checkbox" data-tick="${esc(i.id)}" ${S.orderTicks.has(i.id) ? 'checked' : ''} style="width:22px;height:22px;margin-right:10px;flex:none" aria-label="Pull ${esc(i.name)} into the ${esc(g)} draft">` : ''}<button class="plain grow" type="button" data-id="${esc(i.id)}" style="text-align:left;min-width:0"><div class="nm">${esc(i.name)}</div><div class="sub">have ${fmt(i.onHand)} of ${fmt(i.par)}${priceLine(i)}</div>${otherPrices(i)}</button>
       <div class="qty">${packPick(i)}</div></div>`).join('')}</div>`;
   }).join('') + (by === 'vendor' && grouped[NO_VENDOR] && isManager() ? '<p class="small-note">Items under "No vendor set": add where you buy them in Edit item → Where we buy it.</p>' : '');
-  $$('#orderBody [data-confirm-vendor]').forEach(x=>x.onclick=()=>reviewVendorOrder(x.dataset.confirmVendor,grouped[x.dataset.confirmVendor]));
+  const pb = $('#poBar'); if (pb) pb.onclick = purchaseHome;
+  $$('#orderBody [data-tick]').forEach(x => x.onchange = () => { if (x.checked) S.orderTicks.add(x.dataset.tick); else S.orderTicks.delete(x.dataset.tick); renderOrder(); });
+  $$('#orderBody [data-tickall]').forEach(x => x.onclick = () => { const l = grouped[x.dataset.tickall], all = l.every(i => S.orderTicks.has(i.id)); l.forEach(i => { if (all) S.orderTicks.delete(i.id); else S.orderTicks.add(i.id); }); renderOrder(); });
+  $$('#orderBody [data-pull]').forEach(x => x.onclick = async () => { x.disabled = true; await pullIntoDraft(x.dataset.pull, grouped[x.dataset.pull].filter(i => S.orderTicks.has(i.id))); renderOrder(); });
+  $$('#orderBody [data-open-po]').forEach(x => x.onclick = () => openPo(x.dataset.openPo, renderOrder));
   $$('#orderBody [data-copy-vendor]').forEach(x => x.onclick = () => copyVendorOrder(x.dataset.copyVendor, grouped[x.dataset.copyVendor]));
   $$('#orderBody [data-id]').forEach(x => x.onclick = () => itemSheet(itemById(x.dataset.id)));
   $$('#orderBody [data-op]').forEach(x => x.onchange = () => {
@@ -4028,7 +4064,7 @@ $('#showTrends').onclick = async () => {
 function renderConn(){ $('#connCard').innerHTML=`<b>Signed in as ${esc(S.me||'')}</b><button class="btn block" id="switchUser">Logout / Switch user</button>`;$('#switchUser').onclick=logout;$('#showStaff').closest('.mgr-only').classList.toggle('hidden',!isAdmin);$('#demoCard').classList.add('hidden'); }
 /* =========================================================== nav & boot */
 function showView(v) {
-  if(v==='order'||v==='items')refreshPurchasePending();
+  if(v==='order'||v==='items'||v==='scan'||v==='home')refreshPurchasePending();
   if(v==='home')drawHome();
   if(v==='catalog')loadCatalog();
   if (S.view !== v && (S.view === 'scan' || S.view === 'count')) Cam.stop();
@@ -4789,9 +4825,9 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.7';let backendVersion='unknown';
+const FRONT_VERSION='2.4.8';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
-function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
+function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.po={orders:[],review:[],next:{},schedules:{},today:''};try{localStorage.removeItem(LS_PO);}catch(e){}S.orderTicks=new Set();S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
 // v2.4.6: the sign-in names show at once from the last list kept on this phone, with the last person who signed in
 // here already picked (so it's just the PIN), while a fresh list loads quietly in the background.
@@ -4859,22 +4895,313 @@ $('#catalogSearch').oninput=drawCatalog;$('#catalogAdd').onclick=()=>catalogEdit
   S.cfg={api:DEFAULT_API,pin:'',user:'',demo:false};save(LS.cfg,S.cfg);if(!restoreSession())lockLogin();
   if(ENV==='production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
 })();
-function purchaseHome(){const epoch=loginEpoch;const sh=openSheet('Purchasing & incoming stock','<p>Loading…</p>');const load=async()=>{try{const r=await api('purchaseList');if(epoch!==loginEpoch)return;if(!r.ok)throw Error(r.error);sh.body.innerHTML=(isAdmin?'<button class="btn primary block" id="poNew">New order / shopping list</button><button class="btn block" id="poSchedule">Vendor schedules</button><button class="btn block" id="poHistory">Purchase history</button>':'')+r.orders.map((o,i)=>`<button class="li" data-po="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.method)} · ${esc(o.date)} · ${o.lines.length} items${o.date<r.today?' · Overdue':o.date===r.today?' · Today':''} · ${esc(o.status)}</div></div>›</button>`).join('')+(!r.orders.length?'<p>No pending purchases.</p>':'');if(isAdmin){$('#poHistory',sh.body).onclick=async()=>{const h=openSheet('Purchase history','Loading…');try{const a=await api('purchaseList',{history:true});if(!a.ok)throw Error(a.error);h.body.innerHTML=a.orders.map((o,i)=>`<button class="li" data-history="${i}"><div class="grow"><b>${esc(o.vendor)}</b><div class="sub">${esc(o.date)} · ${esc(o.status)}</div></div>›</button>`).join('')||'No purchases';$$('[data-history]',h.body).forEach(b=>b.onclick=()=>purchaseDetail(a.orders[Number(b.dataset.history)],load));}catch(e){h.body.textContent=e.message;}};$('#poNew',sh.body).onclick=()=>purchaseNew(r,load);$('#poSchedule',sh.body).onclick=()=>purchaseSchedule(r,load);}$$('[data-po]',sh.body).forEach(b=>b.onclick=()=>purchaseDetail(r.orders[Number(b.dataset.po)],load));}catch(e){sh.body.textContent=e.message;}};load();}
-function purchaseNew(data,done){const lines=[];const id=uid();const sh=openSheet('New purchase',`<form><label>Vendor<select class="t" id="pv">${S.vendors.map(v=>`<option>${esc(v.name)}</option>`).join('')}</select></label><label>Method<select class="t" id="pm"><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="shopping">Shopping</option></select></label><label>Expected / need-by date<input class="t" type="date" required id="pd"></label><label>Assigned to (optional)<input class="t" id="pa"></label><label>Notes<input class="t" id="pn"></label><div id="pl"></div><button type="button" class="btn block" id="padd">+ Add item</button><label class="confirm-box"><input type="checkbox" required> Confirm purchase was placed, or shopping is planned</label><button class="btn primary block">Save purchase</button><p id="pmsg"></p></form>`);const e=x=>$('#'+x,sh.body);const date=()=>{e('pd').value=e('pm').value==='delivery'?(data.next[e('pv').value]||''):'';};e('pv').onchange=e('pm').onchange=date;date();e('padd').onclick=async()=>{const it=await pickItemSheet('Select item',{all:true});if(!it||lines.some(l=>l.id===it.id))return;const d=document.createElement('label');d.className='field';d.innerHTML=`${esc(it.name)} (${esc(it.unit||'units')})<input class="t" type="number" min="0.01" max="100000" step="any" required value="1">`;e('pl').appendChild(d);lines.push({id:it.id,input:$('input',d)});};$('form',sh.body).onsubmit=async ev=>{ev.preventDefault();const b=$('button:not([type])',sh.body);b.disabled=true;try{const r=await api('purchaseCreate',{order:{id,vendor:e('pv').value,method:e('pm').value,date:e('pd').value,assigned:e('pa').value,notes:e('pn').value,confirmed:true,lines:lines.map(l=>({id:l.id,qty:Number(l.input.value)}))}});if(!r.ok)throw Error(r.error);sh.close();refreshPurchasePending();done();}catch(err){e('pmsg').textContent=err.message;}finally{b.disabled=false;}};}
 function purchaseSchedule(data,done){const sh=openSheet('Vendor delivery schedule',`<form><select class="t" id="sv">${S.vendors.map(v=>`<option>${esc(v.name)}</option>`).join('')}</select><label>Delivery day<select class="t" id="sd">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></label><label>Order cutoff days before delivery<input class="t" id="sl" type="number" min="0" max="13" value="1" required></label><label>Cutoff time<input class="t" id="st" type="time" value="10:00" required></label><label>Every other week: known delivery date (leave blank for weekly)<input class="t" id="sa" type="date"></label><button class="btn primary block">Save schedule</button><p id="sm"></p></form>`);const e=x=>$('#'+x,sh.body);const load=()=>{const r=data.schedules[e('sv').value]?.rules?.[0];e('sd').value=r?.day??3;e('sl').value=r?.lead??1;e('st').value=r?.time??'10:00';e('sa').value=r?.anchor??'';};e('sv').onchange=load;load();$('form',sh.body).onsubmit=async ev=>{ev.preventDefault();try{const r=await api('purchaseSchedule',{vendor:e('sv').value,rules:[{day:Number(e('sd').value),lead:Number(e('sl').value),time:e('st').value,anchor:e('sa').value}]});if(!r.ok)throw Error(r.error);sh.close();done();}catch(err){e('sm').textContent=err.message;}};}
-function purchaseDetail(o,done){const sh=openSheet(o.vendor,`<p>${esc(o.method)} · ${esc(o.date)} · ${esc(o.status)}</p><p>${esc(o.notes)}</p>${o.lines.map(l=>`<label class="field">${esc(l.name)} — ${Math.max(0,l.qty-l.received)} ${esc(l.unit||'units')} outstanding<input class="t poqty" type="number" min="0" max="100000" step="any" value="${Math.max(0,l.qty-l.received)}"></label>`).join('')}${o.status==='open'?'<button class="btn primary block" id="pr">Confirm actual quantities received</button>':''}<p id="prmsg"></p>`);if(isAdmin){const cp=document.createElement('button');cp.className='btn block';cp.textContent='Copy original order';cp.onclick=()=>copyRecordedOrder(o);sh.body.prepend(cp);}const b=$('#pr',sh.body);if(b)b.onclick=async()=>{if(!confirm('Confirm actual quantities received at the Post?'))return;b.disabled=true;try{const quantities=$$('.poqty',sh.body).map(x=>x.value===''?NaN:Number(x.value));if(quantities.some(x=>!Number.isFinite(x)||x<0))throw Error('Enter valid quantities');const r=await api('purchaseReceive',{id:o.id,revision:o.revision,quantities});if(!r.ok)throw Error(r.error);sh.close();done();refreshPurchasePending();pull(true);}catch(e){$('#prmsg',sh.body).textContent=e.message+' — refresh before retrying.';}};}
 
-async function reviewVendorOrder(vendor,items){
- const epoch=loginEpoch, sh=openSheet('Review order — '+vendor,'<p>Loading schedule…</p>');const id=uid();
- try{const data=await api('purchaseList');if(epoch!==loginEpoch)return;if(!data.ok)throw Error(data.error);
- const rows=items.map(i=>({i,p:orderPackOf(i),n:orderN(i)}));
- sh.body.innerHTML=`<form><p class="hint">Select only items you intend to purchase. Copy the list, place the order externally, then confirm here.</p>${rows.map((r,j)=>`<div class="li"><input type="checkbox" class="ordcheck" checked aria-label="Select ${esc(r.i.name)}"><div class="grow">${esc(r.i.name)}<div class="sub">${esc(packLabel(r.p,2))}${vendorProductCode(r.i,vendor)?' · '+esc(vendorProductCode(r.i,vendor)):''}</div></div><input class="t ordqty" style="width:85px" type="number" min="1" step="1" value="${r.n}" aria-label="Packages of ${esc(r.i.name)}"></div>`).join('')}<button type="button" class="btn block" id="copySelected">Copy selected order</button><label>Purchasing method<select class="t" id="reviewMethod"><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="shopping">Shopping</option></select></label><label id="reviewDateLabel">Expected delivery</label><input class="t" id="reviewDate" type="date" required value="${esc(data.next[vendor]||'')}"><label>Order reference / notes<input class="t" id="reviewNotes"></label><label><input type="checkbox" id="reviewConfirm" required> <span id="reviewConfirmText">I confirm the order was placed with the vendor and all selected quantities were ordered</span></label><button class="btn primary block" type="submit">Confirm & record</button><p id="reviewError"></p></form>`;
- const e=x=>$('#'+x,sh.body), checks=$$('.ordcheck',sh.body), qs=$$('.ordqty',sh.body);const selected=()=>rows.map((r,j)=>({...r,n:Number(qs[j].value)})).filter((r,j)=>checks[j].checked);const valid=()=>{const a=selected();if(!a.length||a.some(r=>!Number.isInteger(r.n)||r.n<=0||r.n*r.p.qty>100000))throw Error('Select items and enter valid package quantities');return a;};
- e('reviewMethod').onchange=()=>{const m=e('reviewMethod').value;e('reviewDateLabel').textContent=m==='delivery'?'Expected delivery':m==='pickup'?'Pickup date':'Need by date';e('reviewDate').value=m==='delivery'?data.next[vendor]||'':'';e('reviewConfirm').checked=false;e('reviewConfirmText').textContent=m==='shopping'?'Confirm selected items are needed':'I confirm the order was placed with the vendor and all selected quantities were ordered';};
- [...checks,...qs].forEach(x=>x.onchange=()=>{e('reviewConfirm').checked=false;});
- e('copySelected').onclick=async()=>{try{const text=vendor+' order\n'+valid().map(r=>`${r.i.name}${vendorProductCode(r.i,vendor)?' ['+vendorProductCode(r.i,vendor)+']':''}: ${r.n} × ${packLabel(r.p,r.n)}`).join('\n');try{await navigator.clipboard.writeText(text);toast('Order copied');}catch(err){const cp=openSheet('Copy order','<textarea class="t" readonly rows="10"></textarea>');$('textarea',cp.body).value=text;}}catch(err){e('reviewError').textContent=err.message;}};
- $('form',sh.body).onsubmit=async ev=>{ev.preventDefault();const b=$('button[type=submit]',sh.body);b.disabled=true;try{if(epoch!==loginEpoch||!isAdmin)throw Error('Session changed');const a=valid();const r=await api('purchaseCreate',{order:{id,vendor,method:e('reviewMethod').value,date:e('reviewDate').value,notes:e('reviewNotes').value,confirmed:e('reviewConfirm').checked,lines:a.map(r=>({id:r.i.id,qty:round2(r.n*r.p.qty),packQty:r.p.qty,packName:r.p.name,packCount:r.n,code:vendorProductCode(r.i,vendor)}))}});if(!r.ok)throw Error(r.error);sh.close();toast('Purchase recorded');await refreshPurchasePending();const receipt=openSheet('Order recorded',`<div class="card"><b>${esc(r.order.vendor)}</b><p>${esc(r.order.date)} · ${r.order.lines.length} products</p><button class="btn primary block" id="copyRecorded">Copy original order</button><button class="btn block" id="openPurchases">View purchases</button></div>`);$('#copyRecorded',receipt.body).onclick=()=>copyRecordedOrder(r.order);$('#openPurchases',receipt.body).onclick=()=>{receipt.close();purchaseHome();};}catch(err){e('reviewError').textContent=err.message;}finally{b.disabled=false;}};
- }catch(err){sh.body.textContent=err.message;}
+/* =========================================================== v2.4.8 orders: drafts, placing, editing, check-in */
+// One order per vendor: Draft → Placed (waiting to receive) → Received. Admins pull below-par items into a vendor's
+// draft (first tick on the Order list), change packs, amounts and prices, add any item or a brand-new product, tick
+// each line as placed with the vendor (second tick), then Mark placed: unticked lines go back on the order list.
+// Placed orders can still change until they're received. Anyone who receives checks a delivery in against its
+// order: Full, or Short/missing with how many came. Shorts close the order and wait on the admins' review list.
+const PO_WORD = { delivery: 'Delivery', pickup: 'Pickup', shopping: 'Store run' };
+const PO_DATE_WORD = { delivery: 'Expected delivery', pickup: 'Pickup date', shopping: 'Shopping date' };
+const poDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' }) : 'no date yet';
+const poDraftOf = vendor => S.po.orders.find(o => o.status === 'draft' && o.vendor === vendor) || null;
+const poById = id => S.po.orders.find(o => o.id === id) || (S.po.review || []).find(o => o.id === id) || null;
+const vendorPackPrice = (it, vendor, q) => { const v = pricesOf(it).find(p => norm(p.vendor) === norm(vendor)); return v && v.price !== '' ? round2(v.price * q) : ''; };
+// The item's pack an order line is in ('1' = single ones).
+function lineKey(it, l) {
+  if (!it || Number(l.packQty) === 1) return '1';
+  const ps = packList(it).filter(p => !p.single);
+  return (ps.find(p => p.name === l.packName) || ps.find(p => p.qty === Number(l.packQty)) || { key: '1' }).key;
+}
+const lineWords = l => `${fmt(l.packCount)} × ${l.packQty > 1 ? `${l.packName} of ${fmt(l.packQty)}` : plural(l.packCount, l.packName || 'unit')}`;
+const poTotal = lines => lines.reduce((s, l) => s + (l.price === '' || l.price === undefined ? 0 : Number(l.price) * l.packCount), 0);
+const shortsOpen = () => (S.po.review || []).reduce((n, o) => n + (o.shorts || []).filter(s => !s.done).length, 0);
+
+// The strip above the Order list: drafts, orders waiting to come in, shorts to look at.
+function poBar() {
+  if (!isManager()) return '';
+  const d = S.po.orders.filter(o => o.status === 'draft').length, w = S.po.orders.filter(o => o.status === 'open').length, s = shortsOpen();
+  const bits = [d && `${d} draft${d > 1 ? 's' : ''}`, w && `${w} waiting to come in`, s && `<b>${s} short to review</b>`].filter(Boolean);
+  return `<button type="button" class="li card" id="poBar" style="margin-bottom:10px;width:100%;text-align:left">${icon('truck')}<div class="grow"><div class="nm">Orders</div><div class="sub">${bits.length ? bits.join(' · ') : 'No drafts or orders waiting. Tick items below to start one.'}</div></div><span>›</span></button>`;
+}
+// Under each vendor on the Order list (admins): tick all, pull the ticked into the draft, open the draft or orders.
+function poGroupTools(g, list) {
+  const d = poDraftOf(g), w = S.po.orders.filter(o => o.status === 'open' && o.vendor === g);
+  const n = list.filter(i => S.orderTicks.has(i.id)).length, all = list.length && list.every(i => S.orderTicks.has(i.id));
+  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">
+    <button class="btn small" type="button" data-tickall="${esc(g)}">${all ? 'Untick all' : 'Tick all'}</button>
+    <button class="btn small primary" type="button" data-pull="${esc(g)}" ${n ? '' : 'disabled'}>${n ? (d ? `Add ${n} to the draft` : `Start a draft with ${n}`) : 'Tick items to order'}</button>
+    ${d ? `<button class="btn small" type="button" data-open-po="${esc(d.id)}">Draft · ${d.lines.length} line${d.lines.length === 1 ? '' : 's'}</button>` : ''}
+    ${w.map(o => `<button class="btn small ghost" type="button" data-open-po="${esc(o.id)}">Ordered · ${esc(poDay(o.date))}</button>`).join('')}</div>`;
+}
+async function pullIntoDraft(vendor, list, counts) {
+  if (!list.length) return null;
+  const d = poDraftOf(vendor);
+  const lines = list.map(i => {
+    const p = counts && counts[i.id] ? counts[i.id].p : orderPackOf(i), n = counts && counts[i.id] ? counts[i.id].n : orderN(i);
+    return { id: i.id, packName: p.single ? unitWord(i) : p.name, packQty: p.qty, packCount: n, price: vendorPackPrice(i, vendor, p.qty) };
+  });
+  try {
+    const r = await api('purchaseSave', { merge: true, order: { id: d ? d.id : uid() + uid(), revision: d ? d.revision : 0, vendor, lines } });
+    if (!r.ok) throw Error(r.error);
+    list.forEach(i => S.orderTicks.delete(i.id));
+    if (r.prices) S.prices = r.prices;
+    await refreshPurchasePending();
+    toast(`${list.length === 1 ? list[0].name : list.length + ' items'} in the ${vendor} draft`, { action: 'Open', onAction: () => openPo(r.order.id) });
+    return r.order;
+  } catch (e) { toast(e.message, { bad: true, ms: 6000 }); return null; }
+}
+
+// Orders: shorts to review, drafts, orders waiting to come in, and (admins) new draft, schedules and history.
+function purchaseHome() {
+  const epoch = loginEpoch, boss = isManager();
+  const sh = openSheet('Orders', '<p>Loading…</p>');
+  const draw = () => {
+    if (epoch !== loginEpoch || !sh.body.isConnected) return;
+    const drafts = S.po.orders.filter(o => o.status === 'draft'), wait = S.po.orders.filter(o => o.status === 'open');
+    const row = (o, sub) => `<button class="li" type="button" data-po="${esc(o.id)}"><div class="grow"><div class="nm">${esc(o.vendor)}</div><div class="sub">${sub}</div></div><span>›</span></button>`;
+    const shorts = boss ? (S.po.review || []).flatMap(o => (o.shorts || []).filter(s => !s.done).map(s => ({ o, s }))) : [];
+    sh.body.innerHTML = (boss ? `<div class="grid2"><button class="btn primary" type="button" id="poNew">New draft or store run</button><button class="btn" type="button" id="poSchedule">Vendor schedules</button></div>` : '') +
+      (shorts.length ? `<h3>Short or missing from deliveries</h3><div class="list">${shorts.map(({ o, s }, i) => `<div class="li"><div class="grow"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(o.vendor)} · ${esc(poDay(o.date))} · ordered ${fmt(s.ordered)}, came ${fmt(s.got)} ${esc(plural(s.got, s.unit || 'unit'))}</div></div><button class="btn small" type="button" data-reorder="${i}">Reorder</button><button class="btn small ghost" type="button" data-sdone="${i}">OK</button></div>`).join('')}</div>` : '') +
+      (boss ? `<h3>Drafts</h3>${drafts.length ? `<div class="list">${drafts.map(o => row(o, `${esc(PO_WORD[o.method] || '')} · ${o.lines.length} line${o.lines.length === 1 ? '' : 's'} · ${o.lines.filter(l => l.placed).length} ticked placed${poTotal(o.lines) ? ' · about ' + money2(poTotal(o.lines)) : ''}`)).join('')}</div>` : '<p class="hint">No drafts. On the Order list, tick items under a vendor to start one.</p>'}` : '') +
+      `<h3>Waiting to come in</h3>${wait.length ? `<div class="list">${wait.map(o => row(o, `${esc(PO_WORD[o.method] || '')} ${esc(poDay(o.date))} · ${o.lines.length} line${o.lines.length === 1 ? '' : 's'}${o.date && o.date < S.po.today ? ' · <b>overdue</b>' : ''}`)).join('')}</div>` : '<p class="hint">Nothing ordered right now.</p>'}` +
+      (boss ? '<button class="btn ghost block" type="button" id="poHistory" style="margin-top:12px">Order history</button>' : '');
+    $$('[data-po]', sh.body).forEach(b => b.onclick = () => openPo(b.dataset.po, draw));
+    if (!boss) return;
+    $('#poNew', sh.body).onclick = () => poNewDraft(draw);
+    $('#poSchedule', sh.body).onclick = () => purchaseSchedule(S.po, () => refreshPurchasePending().then(draw));
+    $('#poHistory', sh.body).onclick = async () => {
+      const h = openSheet('Order history', 'Loading…');
+      try {
+        const a = await api('purchaseList', { history: true }); if (!a.ok) throw Error(a.error);
+        const list = a.orders.slice().sort((x, y) => String(y.date || y.created).localeCompare(String(x.date || x.created)));
+        h.body.innerHTML = list.length ? `<div class="list">${list.map((o, i) => `<button class="li" type="button" data-h="${i}"><div class="grow"><div class="nm">${esc(o.vendor)}</div><div class="sub">${esc(o.status === 'open' ? 'waiting' : o.status)} · ${esc(poDay(o.date))} · ${o.lines.length} lines</div></div><span>›</span></button>`).join('')}</div>` : 'No orders yet.';
+        $$('[data-h]', h.body).forEach(b => b.onclick = () => poSheet(list[Number(b.dataset.h)], draw));
+      } catch (e) { h.body.textContent = e.message; }
+    };
+    $$('[data-sdone]', sh.body).forEach(b => b.onclick = async () => {
+      const { o, s } = shorts[Number(b.dataset.sdone)]; b.disabled = true;
+      try { const r = await api('purchaseShortDone', { id: o.id, itemId: s.id }); if (!r.ok) throw Error(r.error); await refreshPurchasePending(); draw(); } catch (e) { toast(e.message, { bad: true }); b.disabled = false; }
+    });
+    $$('[data-reorder]', sh.body).forEach(b => b.onclick = async () => {
+      const { o, s } = shorts[Number(b.dataset.reorder)], it = itemById(s.id);
+      if (!it) return toast('That item was removed', { bad: true });
+      const p = packByKey(it, lineKey(it, s)), n = Math.max(1, Math.ceil(round2((s.ordered - s.got) / p.qty)));
+      b.disabled = true;
+      const d = await pullIntoDraft(o.vendor, [it], { [it.id]: { p, n } });
+      if (d) { try { await api('purchaseShortDone', { id: o.id, itemId: s.id, reorder: true }); } catch (e) {} await refreshPurchasePending(); draw(); } else b.disabled = false;
+    });
+  };
+  draw();
+  refreshPurchasePending().then(draw);
+}
+function poNewDraft(done) {
+  const vs = S.vendors.map(v => v.name);
+  if (!vs.length) return toast('Add a vendor first (More → Vendors)', { bad: true });
+  const sh = openSheet('New draft', `<form><label class="f">Vendor or store</label><select class="t" id="nv">${vs.map(v => `<option>${esc(v)}</option>`).join('')}</select>
+    <label class="f">Type</label><select class="t" id="nm"><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="shopping">Store run (shopping list)</option></select>
+    <p class="hint" id="nh"></p><button class="btn primary block" type="submit">Start the draft</button></form>`);
+  const v = $('#nv', sh.body), hint = () => { const d = poDraftOf(v.value); $('#nh', sh.body).textContent = d ? `${v.value} already has a draft (${d.lines.length} lines): it opens instead.` : ''; };
+  v.onchange = hint; hint();
+  $('form', sh.body).onsubmit = async e => {
+    e.preventDefault();
+    const d = poDraftOf(v.value); if (d) { sh.close(); openPo(d.id, done); return; }
+    try {
+      const r = await api('purchaseSave', { order: { id: uid() + uid(), revision: 0, vendor: v.value, method: $('#nm', sh.body).value, lines: [] } });
+      if (!r.ok) throw Error(r.error);
+      sh.close(); await refreshPurchasePending(); poSheet(r.order, done);
+    } catch (err) { toast(err.message, { bad: true }); }
+  };
+}
+function openPo(id, done) {
+  const o = poById(id);
+  if (!o) { toast('That order isn\'t on this phone yet. Refreshing…'); refreshPurchasePending(); return; }
+  poSheet(o, done);
+}
+const poCopyText = o => o.vendor + ' order' + (o.date ? ' · ' + poDay(o.date) : '') + '\n' + o.lines.map(l => `${l.name}${l.code ? ' [' + l.code + ']' : ''}: ${lineWords(l)}`).join('\n');
+async function copyText(text) {
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+  catch (e) { const cp = openSheet('Copy', '<textarea class="t" readonly rows="12"></textarea>'); $('textarea', cp.body).value = text; $('textarea', cp.body).select(); }
+}
+
+// One order. Admins edit drafts and placed orders; everyone else (and any received or cancelled order) just views.
+function poSheet(o0, done) {
+  const boss = isManager(), editable = boss && (o0.status === 'draft' || o0.status === 'open');
+  const w = JSON.parse(JSON.stringify(o0));
+  w.lines.forEach(l => { if (l.price === undefined) l.price = ''; });
+  let dirty = false, busy = false;
+  const title = w.status === 'draft' ? `Draft · ${w.vendor}` : w.vendor;
+  const sh = openSheet(title, '', { onClose: () => { if (dirty && editable && confirm('Save your changes to this order?')) save(false); else if (done) done(); } });
+  const statusLine = () => w.status === 'draft' ? 'Draft: not placed yet' : w.status === 'open' ? `Placed${w.placedBy ? ' by ' + esc(w.placedBy) : ''} · waiting to come in` : w.status === 'received' ? `Received${w.receivedBy ? ' by ' + esc(w.receivedBy) : ''}${w.receivedAt ? ' ' + esc(String(w.receivedAt).slice(0, 10)) : ''}` : esc(w.status);
+  const draw = () => {
+    const draft = w.status === 'draft', tot = poTotal(w.lines), ticked = w.lines.filter(l => l.placed).length;
+    if (!editable) {
+      sh.body.innerHTML = `<p class="hint">${statusLine()} · ${esc(PO_WORD[w.method] || '')} ${esc(poDay(w.date))}${w.notes ? ' · ' + esc(w.notes) : ''}</p>
+        ${w.status === 'open' ? '<button class="btn good block" type="button" id="poCheck">Check in this delivery</button>' : ''}
+        <div class="list" style="margin-top:10px">${w.lines.map(l => `<div class="li"><div class="grow"><div class="nm">${esc(l.name)}</div><div class="sub">${esc(lineWords(l))}${w.status === 'received' ? ` · came ${fmt(l.received)} of ${fmt(l.qty)}` : ''}${boss && l.price !== '' ? ' · ' + money2(Number(l.price) * l.packCount) : ''}</div></div></div>`).join('')}</div>
+        ${(w.shorts || []).length ? `<p class="small-note">Short: ${w.shorts.map(s => esc(s.name)).join(', ')}</p>` : ''}
+        <button class="btn block" type="button" id="poCopy" style="margin-top:10px">Copy / share order</button>`;
+      const ck = $('#poCheck', sh.body); if (ck) ck.onclick = () => { dirty = false; sh.close(); startCheckin(w); };
+      $('#poCopy', sh.body).onclick = () => copyText(poCopyText(w));
+      return;
+    }
+    sh.body.innerHTML = `<p class="hint">${statusLine()}</p>
+      ${w.status === 'open' ? '<button class="btn good block" type="button" id="poCheck">Check in this delivery</button>' : ''}
+      <div class="card"><label class="f">Type</label><select class="t" id="pom">${Object.entries(PO_WORD).map(([k, v]) => `<option value="${k}" ${w.method === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <label class="f">${PO_DATE_WORD[w.method] || 'Date'}${S.po.next && S.po.next[w.vendor] && w.method === 'delivery' ? ` <button class="linkish" type="button" id="poNext">use next delivery ${esc(poDay(S.po.next[w.vendor]))}</button>` : ''}</label><input class="t" type="date" id="pod" value="${esc(w.date || '')}">
+        <label class="f">Notes</label><input class="t" id="pon" value="${esc(w.notes || '')}" maxlength="500"></div>
+      <h3 class="row"><span class="grow">${w.lines.length} line${w.lines.length === 1 ? '' : 's'}${tot ? ' · about ' + money2(tot) : ''}</span>${draft && w.lines.length ? `<button class="btn small ghost" type="button" id="poTickAll">${ticked === w.lines.length ? 'Untick all' : 'Tick all placed'}</button>` : ''}</h3>
+      ${draft && w.lines.length ? '<p class="small-note" style="margin-top:-6px">Tick each line as you place it with the vendor (or put it in the cart).</p>' : ''}
+      ${w.lines.map((l, j) => { const it = itemById(l.id); return `<div class="rl">
+        <div class="row">${draft ? `<input type="checkbox" data-pl="${j}" ${l.placed ? 'checked' : ''} style="width:22px;height:22px;margin-right:8px;flex:none" aria-label="${esc(l.name)} placed with the vendor">` : ''}<b class="grow">${esc(l.name)}${l.newItem ? ' <span class="tag">new item</span>' : ''}</b><button class="mini" type="button" data-px="${j}" aria-label="Take ${esc(l.name)} off the order">×</button></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">
+          <div class="stepper"><button type="button" data-ps="${j}" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="decimal" min="0.01" step="any" data-pn="${j}" value="${esc(l.packCount)}" aria-label="How many"><button type="button" data-ps="${j}" data-d="1" aria-label="One more">+</button></div>
+          ${it && !l.newItem ? `<select class="t" data-pk="${j}" aria-label="Ordered in">${packList(it).map(p => `<option value="${esc(p.key)}" ${p.key === lineKey(it, l) ? 'selected' : ''}>${esc(packLabel(p))}</option>`).join('')}</select>` : `<span class="small-note">${esc(l.packQty > 1 ? l.packName + ' of ' + fmt(l.packQty) : l.packName || 'each')}</span>`}
+          <label class="row" style="gap:4px">$<input class="t" type="number" inputmode="decimal" min="0" step="0.01" data-pp="${j}" value="${l.price === '' ? '' : esc(l.price)}" placeholder="price" style="width:90px" aria-label="Price per ${esc(l.packName || 'one')}"><span class="small-note">each ${esc(l.packQty > 1 ? String(l.packName).toLowerCase() : 'one')}</span></label>
+        </div>
+        <div class="small-note" style="margin-top:4px">${l.packQty > 1 ? `= ${fmt(round2(l.packCount * l.packQty))} ${esc(plural(2, it ? unitWord(it) : 'unit'))}` : ''}${l.price !== '' ? `${l.packQty > 1 ? ' · ' : ''}${money2(Number(l.price) * l.packCount)}` : ''}${it ? ` · have ${fmt(it.onHand)}${num(it.par) !== null ? ' of ' + fmt(it.par) : ''}` : ''}</div>
+      </div>`; }).join('')}
+      <div class="grid2" style="margin-top:10px"><button class="btn" type="button" id="poAdd">+ Add an item</button><button class="btn" type="button" id="poNewItem">+ New product</button></div>
+      <div class="grid2" style="margin-top:10px"><button class="btn primary" type="button" id="poSave" ${dirty ? '' : 'disabled'}>${dirty ? 'Save changes' : 'Saved ✓'}</button><button class="btn" type="button" id="poCopy">Copy / share</button></div>
+      ${draft ? `<button class="btn good block" type="button" id="poPlace" style="margin-top:10px" ${ticked ? '' : 'disabled'}>Mark order placed (${ticked} of ${w.lines.length} ticked)</button>
+        <button class="btn ghost block" type="button" id="poDel">Delete this draft</button>` : '<button class="btn ghost block" type="button" id="poDel" style="margin-top:10px">Cancel this order</button>'}
+      <p id="poMsg" class="small-note"></p>`;
+    const ch = () => { dirty = true; draw(); };
+    const ck = $('#poCheck', sh.body); if (ck) ck.onclick = () => { if (dirty && !confirm('You have unsaved changes to this order. Check in without them?')) return; dirty = false; sh.close(); startCheckin(o0); };
+    $('#pom', sh.body).onchange = () => { w.method = $('#pom', sh.body).value; ch(); };
+    $('#pod', sh.body).onchange = () => { w.date = $('#pod', sh.body).value; ch(); };
+    $('#pon', sh.body).oninput = () => { w.notes = $('#pon', sh.body).value; dirty = true; const b = $('#poSave', sh.body); b.disabled = false; b.textContent = 'Save changes'; };
+    const nx = $('#poNext', sh.body); if (nx) nx.onclick = () => { w.date = S.po.next[w.vendor]; ch(); };
+    const ta = $('#poTickAll', sh.body); if (ta) ta.onclick = () => { const all = w.lines.every(l => l.placed); w.lines.forEach(l => { l.placed = !all; }); ch(); };
+    $$('[data-pl]', sh.body).forEach(x => x.onchange = () => { w.lines[x.dataset.pl].placed = x.checked; ch(); });
+    $$('[data-px]', sh.body).forEach(x => x.onclick = () => { w.lines.splice(Number(x.dataset.px), 1); ch(); });
+    $$('[data-ps]', sh.body).forEach(x => x.onclick = () => { const l = w.lines[x.dataset.ps]; l.packCount = Math.max(1, round2(l.packCount + Number(x.dataset.d))); ch(); });
+    $$('[data-pn]', sh.body).forEach(x => x.onchange = () => { const v = num(x.value); if (v > 0) w.lines[x.dataset.pn].packCount = round2(v); ch(); });
+    $$('[data-pp]', sh.body).forEach(x => x.onchange = () => { const v = x.value.trim(); w.lines[x.dataset.pp].price = v === '' ? '' : Math.max(0, round2(num(v) || 0)); ch(); });
+    $$('[data-pk]', sh.body).forEach(x => x.onchange = () => {
+      const l = w.lines[x.dataset.pk], it = itemById(l.id), p = packByKey(it, x.value), oldQ = l.packQty, per = l.price === '' ? '' : Number(l.price) / oldQ;
+      l.packName = p.single ? unitWord(it) : p.name; l.packQty = p.qty;
+      const vp = vendorPackPrice(it, w.vendor, p.qty); l.price = vp !== '' ? vp : per === '' ? '' : round2(per * p.qty);
+      ch();
+    });
+    $('#poAdd', sh.body).onclick = async () => {
+      const it = await pickItemSheet('Add to the order', { all: true }); if (!it) return;
+      if (w.lines.some(l => l.id === it.id)) return toast(it.name + ' is already on this order');
+      const b = buyPack(it), p = b ? packByKey(it, b.name) : packList(it)[0];
+      w.lines.push({ id: it.id, name: it.name, unit: it.unit, packName: p.single ? unitWord(it) : p.name, packQty: p.qty, packCount: 1, price: vendorPackPrice(it, w.vendor, p.qty), placed: false, received: 0 });
+      ch();
+    };
+    $('#poNewItem', sh.body).onclick = () => poNewProduct(w, ch);
+    $('#poSave', sh.body).onclick = () => save(true);
+    $('#poCopy', sh.body).onclick = () => copyText(poCopyText(w));
+    const pl = $('#poPlace', sh.body); if (pl) pl.onclick = place;
+    $('#poDel', sh.body).onclick = async () => {
+      if (!confirm(w.status === 'draft' ? 'Delete this draft? Its items go back on the order list.' : `Cancel the ${w.vendor} order? Tell the vendor too. Its items go back on the order list.`)) return;
+      try { const r = await api('purchaseUpdate', { id: w.id, revision: w.revision, cancel: true }); if (!r.ok) throw Error(r.error); dirty = false; sh.close(); await refreshPurchasePending(); toast(w.status === 'draft' ? 'Draft deleted' : 'Order cancelled'); }
+      catch (e) { $('#poMsg', sh.body).textContent = e.message; }
+    };
+  };
+  async function save(stay) {
+    if (busy) return false; busy = true;
+    try {
+      const r = await api('purchaseSave', { order: { id: w.id, revision: w.revision, vendor: w.vendor, method: w.method, date: w.date || '', notes: w.notes || '',
+        lines: w.lines.map(l => ({ id: l.id, newItem: l.newItem, name: l.name, packName: l.packName, packQty: l.packQty, packCount: l.packCount, price: l.price, placed: !!l.placed })) } });
+      if (!r.ok) throw Error(r.error);
+      Object.assign(w, JSON.parse(JSON.stringify(r.order))); w.lines.forEach(l => { if (l.price === undefined) l.price = ''; });
+      dirty = false;
+      if (r.prices) S.prices = r.prices;
+      if (r.made && r.made.length) { toast(`New item${r.made.length > 1 ? 's' : ''} added: ${r.made.join(', ')} (on Needs details)`); pull(true); }
+      await refreshPurchasePending();
+      if (stay) draw(); else if (done) done();
+      return true;
+    } catch (e) {
+      if (stay) { const m = $('#poMsg', sh.body); if (m) m.textContent = e.message; } else toast(e.message, { bad: true, ms: 6000 });
+      return false;
+    } finally { busy = false; }
+  }
+  async function place() {
+    const ticked = w.lines.filter(l => l.placed), rest = w.lines.length - ticked.length;
+    if (!w.date) { $('#poMsg', sh.body).textContent = `Pick the ${String(PO_DATE_WORD[w.method] || 'date').toLowerCase()} first.`; return; }
+    if (!confirm(`Mark the ${w.vendor} order placed: ${ticked.length} line${ticked.length === 1 ? '' : 's'}${rest ? `. ${rest} not ticked go back on the order list` : ''}.`)) return;
+    if (dirty && !(await save(true))) return;
+    try {
+      const r = await api('purchasePlace', { id: w.id, revision: w.revision, placed: ticked.map(l => l.id), method: w.method, date: w.date, notes: w.notes || '' });
+      if (!r.ok) throw Error(r.error);
+      dirty = false; sh.close(); await refreshPurchasePending();
+      toast(`${w.vendor} order placed${r.dropped && r.dropped.length ? ` · ${r.dropped.length} back on the order list` : ''}`);
+    } catch (e) { $('#poMsg', sh.body).textContent = e.message; }
+  }
+  draw();
+}
+// A product not in inventory yet: it becomes an item when the order is saved, and lands on "Needs details".
+function poNewProduct(w, ch) {
+  const sh = openSheet('New product', `<form><p class="hint">Not in inventory yet. It's added as an item when you save the order, and shows on "Needs details" to finish later (barcode, par, spot).</p>
+    <label class="f">Name</label><input class="t" id="npn" required maxlength="100">
+    <label class="f">Category</label><select class="t" id="npc">${categories().map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <label class="f">Each one is a</label><input class="t" id="npu" value="each" maxlength="30" placeholder="bottle, can, each">
+    <label class="f">Comes in</label><div class="row" style="gap:8px"><input class="t grow" id="npk" value="Case" maxlength="24" placeholder="Case"><span>of</span><input class="t" id="npq" type="number" inputmode="numeric" min="1" step="1" value="1" style="width:80px"></div>
+    <p class="small-note">"of 1" means it's bought one at a time.</p>
+    <div class="grid2"><div><label class="f">How many</label><input class="t" id="npx" type="number" inputmode="decimal" min="0.01" step="any" value="1" required></div><div><label class="f">Price each (optional)</label><input class="t" id="npp" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
+    <button class="btn primary block" type="submit" style="margin-top:10px">Add to the order</button></form>`);
+  $('form', sh.body).onsubmit = e => {
+    e.preventDefault();
+    const name = $('#npn', sh.body).value.trim(), q = Math.max(1, Math.round(num($('#npq', sh.body).value) || 1)), unit = $('#npu', sh.body).value.trim() || 'each';
+    if (!name) return;
+    if (S.items.some(i => norm(i.name) === norm(name)) || w.lines.some(l => norm(l.name) === norm(name))) return toast(`"${name}" is already an item: use Add an item`, { bad: true });
+    const pr = $('#npp', sh.body).value.trim();
+    w.lines.push({ id: '', newItem: { name, category: $('#npc', sh.body).value, unit }, name, packName: q > 1 ? ($('#npk', sh.body).value.trim() || 'Case') : unit, packQty: q, packCount: Math.max(0.01, num($('#npx', sh.body).value) || 1), price: pr === '' ? '' : round2(num(pr) || 0), placed: false, received: 0 });
+    sh.close(); ch();
+  };
+}
+
+// Receive: load a placed order as the delivery list. Each line is Full, or Short/missing with how many came.
+function startCheckin(o) {
+  if (!o || o.status !== 'open') { toast('Only a placed order can be checked in', { bad: true }); return null; }
+  if (S.rcv.lines.length && !confirm('Replace the delivery list on Receive with this order? Nothing on it has been saved.')) return null;
+  const lines = o.lines.map(l => { const it = itemById(l.id); return it ? { id: l.id, pack: lineKey(it, l), n: 0, ordered: l.packCount, st: '' } : null; }).filter(Boolean);
+  if (lines.length < o.lines.length) { pull(true); toast('Some items on this order aren\'t on this phone yet. Refreshing; check in again in a moment.', { bad: true, ms: 6000 }); }
+  S.rcv = { vendor: o.vendor, poId: o.id, poDate: o.date, lines };
+  saveRcv();
+  if (S.view !== 'scan') showView('scan'); else renderRcv();
+  return S.rcv;
+}
+// A scan on Receive. Checking in an order: an item on it is marked Full. Otherwise, an item on a waiting order
+// asks first whether this delivery is that order. true = handled here.
+function poScanHook(it) {
+  if (S.rcv.poId) {
+    const l = S.rcv.lines.find(x => x.id === it.id && x.st !== undefined);
+    if (!l) return false;  // not on the order: received as an extra line
+    if (l.st !== 'full') { l.st = 'full'; l.n = l.ordered; saveRcv(); renderRcv(); }
+    rcvFlash('✓ ' + it.name + ' · full');
+    return true;
+  }
+  if (S.rcv.lines.length) return false;
+  const waiting = S.po.orders.filter(o => o.status === 'open' && o.lines.some(l => l.id === it.id));
+  if (!waiting.length) return false;
+  Cam.pause(); const epoch = loginEpoch; let next = false;
+  const sh = openSheet('On an order', waiting.map((o, i) => { const l = o.lines.find(x => x.id === it.id); return `<div class="card" style="margin-bottom:10px">
+      <p><b>${esc(it.name)}</b> is on the <b>${esc(o.vendor)}</b> order (${esc(PO_WORD[o.method] || '')} ${esc(poDay(o.date))}): ${esc(lineWords(l))}.</p>
+      <p>Is this delivery that order?</p>
+      <button class="btn good block" type="button" data-yes="${i}">Yes, check in the ${esc(o.vendor)} order</button>
+      <details style="margin-top:8px"><summary>See the whole order (${o.lines.length} lines)</summary><div class="list">${o.lines.map(x => `<div class="li"><div class="grow"><div class="nm">${esc(x.name)}</div><div class="sub">${esc(lineWords(x))}</div></div></div>`).join('')}</div></details></div>`; }).join('') +
+    '<button class="btn block" type="button" id="poNo">No, just receive it</button>', { onClose: () => { if (!next && epoch === loginEpoch) Cam.resume(); } });
+  $$('[data-yes]', sh.body).forEach(b => b.onclick = () => { next = true; sh.close(); if (epoch !== loginEpoch) return; if (startCheckin(waiting[Number(b.dataset.yes)])) poScanHook(it); Cam.resume(); });
+  $('#poNo', sh.body).onclick = () => { next = true; sh.close(); if (epoch !== loginEpoch) return; Cam.resume(); const b = buyPack(it); quickReceive(it, b ? b.name : '1'); };
+  return true;
+}
+// One order line on the Receive list.
+function poLineHtml(l, i, it, p) {
+  const ord = `${fmt(l.ordered)} ${packLabel(p, l.ordered)}`;
+  const tag = l.st === 'full' ? '<span class="tag ok">✓ Full</span>' : l.st === 'short' ? `<span class="tag warn">${l.n ? 'Short' : 'Missing'}</span>` : '';
+  const head = `<div class="row"><b class="grow">${esc(it.name)}</b>${tag}</div><div class="small-note">Ordered ${esc(ord)}</div>`;
+  if (!l.st) return `<div class="rl">${head}<div class="grid2" style="margin-top:6px"><button class="btn small good" type="button" data-pf="${i}">✓ Came in full</button><button class="btn small" type="button" data-pshort="${i}">Short / missing</button></div></div>`;
+  if (l.st === 'full') return `<div class="rl">${head}<div class="row" style="margin-top:6px"><span class="grow small-note">${esc(fmt(l.n) + ' ' + packLabel(p, l.n))} came in</span><button class="btn small ghost" type="button" data-pu="${i}">Change</button></div></div>`;
+  return `<div class="rl off">${head}<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px"><span class="small-note">How many came?</span>
+    <div class="stepper"><button type="button" data-rs="${i}" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="decimal" min="0" step="any" data-rn="${i}" value="${esc(l.n)}" aria-label="How many came"><button type="button" data-rs="${i}" data-d="1" aria-label="One more">+</button></div>
+    <span class="small-note">${esc(packLabel(p, 2))}</span><button class="btn small ghost" type="button" data-pu="${i}">Undo</button></div></div>`;
 }
 
 
@@ -5188,13 +5515,15 @@ function drawHome() {
   if (boss) tiles.push(['order', 'cart', 'Order list', low ? `${low} below par` : 'Nothing below par']);
   const needs = S.items.filter(i => S.needs && S.needs.has(i.id)).length;
   const todo = [];
+  const poShort = boss ? shortsOpen() : 0;
+  if (poShort) todo.push(['po', 'alert', `${poShort} short or missing from deliveries`, 'Reorder them, or mark them OK']);
   if (boss && needs) todo.push(['needs', 'alert', `${needs} new item${needs > 1 ? 's need' : ' needs'} details`, 'Added with Quick add: set packs, par and vendors']);
   const soon = addDays(today(), 1), useBy = Object.entries(S.useBy || {}).map(([id, u]) => [itemById(id), u]).filter(([i, u]) => i && num(i.onHand) > 0 && u.date <= soon);
   if (boss && useBy.length) todo.push(['useby', 'alert', useBy.length === 1 ? `Use soon: ${useBy[0][0].name}` : `${useBy.length} leftovers to use soon`, useBy.map(([i, u]) => `${i.name} ${fmt(i.onHand)}, ${u.date < today() ? 'past ' : 'by '}${niceDay(u.date)}`).join(' · ')]);
   if (boss && POST.skytab && homeSky.n) todo.push(['sky', 'link', `${homeSky.n} SkyTab item${homeSky.n > 1 ? 's' : ''} not linked`, 'Their sales aren\'t coming off inventory']);
   const more = [];
   if (!vol || boss) more.push(['catalog', 'recipe', 'Recipe book']);
-  more.push(['purchase', 'truck', 'Incoming deliveries & shopping']);
+  { const d = S.po.orders.filter(o => o.status === 'draft').length, w = S.po.orders.filter(o => o.status === 'open').length; more.push(['purchase', 'truck', `Orders${boss && d ? ` · ${d} draft${d > 1 ? 's' : ''}` : ''}${w ? ` · ${w} waiting` : ''}`]); }
   more.push(['more', boss ? 'gear' : 'user', isAdmin ? 'Administration & settings' : 'Settings & scanner']);
   const seen = scannerSeen();
   $('#homeActions').className = '';
@@ -5205,7 +5534,8 @@ function drawHome() {
     <p class="btscan">${icon('bluetooth')}<span>${seen ? 'Bluetooth scanner ready: scan anytime to look something up.' : 'Got a Bluetooth scanner? Pair it once and scan on any screen. <button type="button" class="linkish" data-go="more">How</button>'}</span></p>`;
   $$('[data-go]', $('#homeActions')).forEach(b => b.onclick = () => b.dataset.go === 'purchase' ? purchaseHome() : showView(b.dataset.go));
   $$('[data-todo]', $('#homeActions')).forEach(b => b.onclick = () => {
-    if (b.dataset.todo === 'needs') { S.cat = '@needs'; showView('items'); }
+    if (b.dataset.todo === 'po') purchaseHome();
+    else if (b.dataset.todo === 'needs') { S.cat = '@needs'; showView('items'); }
     else if (b.dataset.todo === 'useby') { const l = Object.keys(S.useBy || {}).map(itemById).filter(i => i && num(i.onHand) > 0).sort((a, b) => S.useBy[a.id].date.localeCompare(S.useBy[b.id].date)); if (l.length) itemSheet(l[0]); }
     else { showView('more'); setTimeout(() => { const a = $('#autoSales'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }
   });
