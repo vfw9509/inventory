@@ -1,7 +1,342 @@
-# v2.4.2 release changes
-- Includes v2.4.1 quick receive and environment-specific header.
-- Manual receiving input searches exact normalized single and package UPCs first, then case-insensitive product-name words. Multiple matches require selection.
-- Name matches default to the preferred purchase package, which can be changed before confirmation. No stock changes on search. Unknown numeric codes use existing barcode setup. Unknown names remain search text.
-- Existing delivery drafts still require batch Save; standalone receipts use existing sync queue.
-- No account initialization or schema migration required for existing v2.4 installations.
-- Test development first; production remains unchanged until deployment. Replace Code.gs and index.html; production also replace sw.js. Redeploy existing Apps Script URL. Verify matching versions, no pending transactions before updating, and retain backups.
+# v2.5.0 release changes — child items, Disposable/Consumable types, SkyTab modifiers, count packs by spot, spot thumbnails
+(Built as 2.4.9 and renamed 2.5.0 before release; 2.4.9 was never deployed.)
+Built on v2.4.8 (+ the 12/10 fix that removed a stray "@@@END" line). Everything below is for admins only (Super Administrator, Commander, Quartermaster, Canteen Manager), checked in Code.gs too. Bartenders and kitchen staff never see child items or modifier links.
+
+## What changed
+- Type now has four choices: Sold, Supply (count only), Disposable (cups, containers, trays) and Consumable (sauces, spices). Disposables and consumables can't be sold directly. They come off only as child items, as recipe parts, or with a SkyTab modifier. Supplies still never come off. Bulk edit accepts the new Type values too.
+- Child items (Edit item → Child items, on Sold items): what else comes off when the item sells on SkyTab, for example a shot of Crown → 1 cup, or wings → 1 tray.
+  - Amounts are in the child item's own servings. Type 1/3, 1 1/2 or ⅔, or tap ⅓ ½ ⅔ 1 2.
+  - Children come off whatever their area, even when the parent is a kitchen item that doesn't come off itself.
+  - An item used inside a recipe doesn't bring its own child items: the recipe lists its own cup.
+  - The Log marks these rows "(child item)".
+- Common child items per category (More → SkyTab → Child items): Edit item offers them as "Add the common items for <category>". Nothing is added by itself. The same screen lists every item that has child items.
+- Recipes: cups and other disposables or consumables in a recipe now come off. Amounts take 1/3 or the ⅓ ½ ⅔ taps.
+- SkyTab modifiers (More → SkyTab → Modifiers):
+  - The daily "9509 Daily Modifiers Report" email (Sales Summary by Modifier) is read with the sales email each morning.
+  - Each day is kept on a new Modifier Sales tab.
+  - Link a modifier to what it uses: TO GO → 1 to-go box, RANCH → 2 ranch cups. A link works on every item it's rung on. Add an exception for a SkyTab item that's different ("Something else" or "Nothing").
+  - Mark modifiers that use nothing (MEDIUM RARE) "Uses nothing".
+  - Linking takes off what that modifier used in the last 14 days that hadn't come off. Each day comes off once, and days from before an item's last count are handled like sales (SOLD (before count)).
+  - Links are kept on a new Modifier Links tab.
+- The emails that came in since 12/8 are read on the first run (it looks back 30 days). Nothing comes off for a modifier until it's linked.
+- Fixed: SkyTab .xls text cells ending in a space (like "DRY RANCH ") were read as blank.
+- Count tab: each area with a photo shows a small thumbnail in the list, and inside an area the photo is a 64 px thumbnail instead of a full-width banner. Tap it for the big photo. Just enough to recognize the spot.
+- Count packs by spot: in a storage spot (back room, hall stock cooler) bottles are counted in cases (24) then 6-packs, cans in cases (24) then 12-packs. In the bar drawer coolers, bottles in 6-packs then singles, cans as singles then 12 / 24 packs. In a spot with "glass" in its name, everything is counted one at a time. "Add other size packs" still shows every size.
+- Fixed: an item with a pack marked "buy" could open its storage count with no box to type in (also in 2.4.8).
+
+## Install (production)
+1. Apps Script: paste in Code.gs, save, Deploy → Manage deployments → pencil → New version. Description: v2.5.0 – child items, modifiers and count packs
+2. GitHub: upload index.html and sw.js.
+3. Open the app; the footer reads v2.5.0.
+No setup run and no new trigger: the Modifier Sales and Modifier Links tabs are made by themselves, and modifiers ride the existing daily sales-email run.
+
+## After installing
+- More → SkyTab → Modifiers → "Check the email now" reads the modifier emails that have piled up. Otherwise they're read at the next 7 am run.
+- Change your cups, plates, containers and trays to Type Disposable, and sauces and spices to Consumable. Use Edit item, or Bulk edit's Type column. (Your "Consumables" category holds cups and plates, which are disposables by this definition; categories don't change by themselves.)
+- Set child items on items that sell (shots → cup), and link the modifiers that use something.
+
+## Check
+- Edit a liquor item: Child items → + Child item → a cup, amount 1. Save. Its item page (admin) shows "Child items (with each sale)".
+- As a bartender: the same item shows no child items.
+- Next morning, after the sales email: the cup's on hand dropped by the shots sold. Its Log rows say "(child item)".
+- More → SkyTab → Modifiers lists modifiers from the email. Link TO GO to a to-go container. The toast says what came off.
+
+## Tested here (not live)
+Mock runs with the real Code.gs on in-memory Sheets stand-ins: regress-v249 43/43 (new), count-packs-v249 14/14 (new), regress-v248 47/47, regress-v246 61/61, regress-v245 26/26, sideways-v246 15/15, run.html 42/42. The real SkyTab modifier .xls sample parses to all 64 per-item lines. Screens checked at phone size (Edit item child items, Modifiers list and editor).
+Not tried on a real phone or the live sheet.
+
+---
+
+# v2.4.8 release changes — order drafts, placing, editing, checking a delivery in against its order
+Built on v2.4.7 (live 2026-12-09). Admin features below are admins only (Super Administrator, Commander, Quartermaster, Canteen Manager), checked in Code.gs too.
+
+## What changed
+- Orders now go Draft → Placed (waiting to come in) → Received, one draft per vendor. A store run (Sam's) works the same way, with the type "Store run".
+- Order list (admins), By vendor: each item has a tick box. "Tick all", then "Start a draft with N" / "Add N to the draft" pulls the ticked items into that vendor's draft in the pack and amount the list shows. Unticked items stay on the list. What's in a draft or on a placed order counts as on the way, so it drops off the to-order amount.
+- An "Orders" strip on top of the Order list (and Home → Orders) lists drafts, orders waiting to come in, and shorts to review.
+- In a draft:
+  - change how many and which pack (cases of 24, 6-packs, singles);
+  - a price per pack on each line, with the order total. A changed price becomes that vendor's price for the item (stored per single), and Cost follows the lowest price;
+  - "+ Add an item": any item, not only ones below par;
+  - "+ New product": something not in inventory yet (name, category, each one is a…, comes in a case of…, price). It becomes a real item when the order is saved, on the "Needs details" list;
+  - take lines off (×), type, expected date (with "use next delivery" from the vendor schedule), notes;
+  - Copy / share the order text (with vendor product codes).
+- Second tick: on each line, tick it as placed with the vendor (or put in the cart). "Mark order placed" needs the date; lines not ticked come off the order and go back on the Order list.
+- Placed orders can still be changed by admins until they're received: amounts, packs, prices, add or remove lines, date. Or cancel the order. Every change is kept as a new snapshot on the Purchase Orders tab and logged (ORDER / PRICE rows in the Log). Nothing changes once an order is received.
+- Receiving (anyone who receives):
+  - Receive shows "Check in an order" with the orders waiting to come in. Open one to look it over, then "Check in this delivery".
+  - Or just scan: an item that's on a waiting order asks "Is this delivery that order?" (Yes, check it in / see the whole order / No, just receive it).
+  - Checking in: each line is "✓ Came in full" or "Short / missing" with how many came. Scanning an item on the order marks it full. Anything else scanned is received as an extra line.
+  - "Finish check-in" adds what came to on hand and closes the order. Lines not checked are asked about and marked missing. It works with no signal and syncs later, like other receiving.
+- Shorts: the order closes as received, and each short or missing line goes on the admins' review list (Home → To do, and Orders): "Reorder" puts the missing amount into that vendor's draft, "OK" clears it.
+- Bartenders never see order prices.
+- Removed: the old one-sitting "Review & record order" on the Order list, the old "New purchase" form, and the More → "Check deliveries against the order" try-out. Orders already open from before become placed orders.
+
+## Install (production)
+1. Apps Script: paste in Code.gs, save, Deploy → Manage deployments → pencil → New version. Description: v2.4.8 – order drafts and check-in
+2. GitHub: upload index.html and sw.js.
+3. Open the app; the footer reads v2.4.8 with no "/ API" after it.
+No new tabs or columns: orders keep using the Purchase Orders tab.
+
+## Check
+- Order list → By vendor: tick two items under one vendor → "Start a draft with 2". Orders strip says 1 draft; the two items are off the list.
+- Open the draft: change a price, + Add an item, + New product, Save. The new product is on Items → Needs details.
+- Tick one line placed, pick the date, Mark order placed: the unticked line is back on the Order list.
+- Open the placed order: change an amount, Save.
+- As a bartender on Receive: scan an item on that order → Yes → mark one line short → Finish check-in. On hand goes up by what came; the admin Home shows "1 short or missing".
+- Orders → Reorder on the short: it's in a new draft for that vendor.
+
+## Tested here (not live)
+Mock runs with the real Code.gs on in-memory Sheets stand-ins: regress-v248 46/46 (new), regress-v246 61/61, regress-v245 26/26, sideways-v246 15/15. Screens checked at phone size (Order list ticks, draft, check-in list).
+Not tried on a real phone or the live sheet.
+
+---
+
+# v2.4.7 release changes — Eastern time on Last Counted, counting one spot at a time
+Built on v2.4.6, which went live Sunday 12/6. These two fixes were made after that package and were not in it.
+
+## What changed
+- Fix: Last Counted on the Items tab was saved as UTC text (2026-12-06T04:34:50Z, which was really 12/5 at 11:34 PM Eastern). It is now saved as a real date, and the first time the new Code.gs runs it changes the existing cells too. Last Counted and Updated both show the date and time in the sheet's time zone (12/5/2026 11:34 PM).
+- Counting an item kept in several spots (Back bar + Storage room), when only one spot is counted that day: it now counts right away. (In v2.4.5 and v2.4.6 it waited for every spot the same day and was dropped at 6 am, which is why some Saturday 12/5 counts never showed.)
+  - A spot not counted that day keeps its last count, from any day. A storage spot's last count also adds the deliveries received since.
+  - A spot never counted by itself yet counts as 0 until it is.
+  - A front spot with a par (the beer cooler) is still taken as full.
+  - The Log note says which was used: "Storage room 17 (last count 12/5 + received since)" or "Storage room 0 (not counted yet)".
+  - The Count tab and the toast after saving show what is still to count: "still to count: Storage room (using last count 17 from 12/5)".
+  - Held counts since Saturday 12/5: the first time the new Code.gs runs, it reads the spot counts already in the Log ("COUNT (part)" rows) and keeps them as each spot's last count. Counting the other spot now adds them in. On hand doesn't change until then.
+
+## Install (production)
+1. Apps Script: paste in Code.gs, save, Deploy → Manage deployments → pencil → New version. Description: v2.4.7 – Eastern time, count one spot at a time
+2. GitHub: upload index.html and sw.js.
+3. Open the app; the footer reads v2.4.7 with no "/ API" after it.
+
+## Check
+- Items tab in the sheet: Last Counted and Updated show dates like 12/5/2026 11:34 PM, not 2026-12-06T04:34:50Z.
+- An item counted in one spot on Saturday (or since): on hand still the same. Count its other spot: on hand is both added together, and the Log note says "last count 12/5".
+- Count an item kept in two spots in one spot only: on hand changes right away, and the toast and the Counted line say what is still to count.
+
+## Tested here (not live)
+Same mock runs as v2.4.6 (regress-v246 61/61 includes the spot-count and time checks).
+
+---
+
+# v2.4.6 release changes — locations and put-away, whole packages, made here / leftovers, remove item, delivery summary
+Built on v2.4.5 (includes everything in it; older notes follow below).
+Management features below are admins only (Super Administrator, Commander, Quartermaster, Canteen Manager), checked in Code.gs too.
+
+## What changed
+- Camera reads sideways labels: the scan box covers most of the picture, and the backup reader (iPhone Safari) also tries each picture turned 90°. No need to turn the phone.
+- Sign-in is faster: the name list shows at once from the phone, and the last person who signed in on that phone is already picked (just the PIN). Code.gs keeps the list for 10 minutes and drops it when an account is added, changed or turned off.
+  - Optional: run installWarmUp once in Apps Script (see Install) so the script is kept warm every 10 minutes.
+- Liquor is always single bottles: no case or other pack shows for liquor anywhere. A case barcode still scans, as one bottle. Case packs already on liquor items are kept on the sheet, just not used.
+- Two new kinds of item (How does it come?):
+  - Only as a package (gloves, zip bags): the package is the unit, counted with ¼ ½ ¾ for an open one. Admins: Edit item → "Switch to whole package…" turns an item with a case into a whole-package item. It shows a preview first (30 bottles → 1.25 cases, par 48 → 2) and converts on hand, par, spot pars, today's spot counts, pours per unit and cost.
+  - Made here (leftovers): bar food from a food night (pulled pork, wings). There is no barcode, vendor or cost, and it is never on the order list or "needs details". The item page has "Add leftovers" (how many portions, which food night, use-by date, default 3 days). Admins see "Use soon" on Home for leftovers due by tomorrow, and the item page shows the use-by date.
+- Remove item (admins, Edit item → Remove item…): checks recipes, open orders and unsynced changes first. It can move on hand, SkyTab names and barcodes to another item, and recipes then use that item. The whole row is copied to a new "Removed Items" tab and logged as REMOVE, so it can be put back by hand. It is blocked while that item has changes waiting to sync.
+- SkyTab:
+  - After linking a name, the toast has Undo for 10 seconds. Undo takes the name off and puts back the sales it took off.
+  - More → SkyTab → Linked (admins) lists every SkyTab name and its item, with Unlink.
+  - The best guess no longer offers "Snickers Bar" for "Bar Nachos" (one shared word is not a match).
+- Counting:
+  - Open bottle check: a liquor item shows the open bottle the sheet expects ("Open one about 0.6 left? Yes, about right") as one tap. ¼ ½ ¾ are still there when it looks off.
+  - Found in the wrong place: an item scanned in a spot it isn't kept in asks one of three:
+    - Move it here: this becomes its spot.
+    - Keep both: adds this spot.
+    - It goes back: counted toward its own spot, with a "move it back" note.
+- Locations (admins, More → "Locations and codes (shelves)"): codes like SR-B1-S1 (area-unit-shelf; capitals and digits, no I or O), built from picks so nobody types them. A location can stop at the area or unit (KT-SP spice cabinet).
+  - Each item gets a primary location, then overflow locations in order, and an optional max per location (Edit item → Locations).
+  - Items sharing a shelf are kept front to back. Counting that shelf shows "behind Medium gloves".
+  - Allowed extra over a max: a setting, default 1, with an optional per-location override.
+  - Receive says where to put it: "Put away on SR-B1-S1 (4 full) · then SR-B1-S2".
+  - If a delivery would go over a max by more than the allowed extra, Receive asks whether that's right. Yes asks where the extras go (admins can add an overflow). No means count that spot instead.
+- Labels (More → Shelf labels): a new "Location labels" switch prints each code big, with its name, a Code 128 barcode of the code, and optionally what is kept there. Scanning a location label opens that shelf in a count, and checks the put-away spot when receiving. Item labels can also show the category and the location code (ticked boxes are remembered).
+- Trends (admins):
+  - Weeks run Sunday to Saturday ("Nov 29 – Dec 5").
+  - The week names are readable in dark mode again.
+  - Weeks or Days, as Bars or a Line chart.
+  - "Download Excel" and "Download PDF" of what is on screen.
+  - New "Food nights" tab: works out how much a night uses from the counts before and after it ("about 1.5 gal per 100 orders" over several nights), then plans the next night for an expected number of orders against what is on hand and the buy pack.
+- Delivery summary on Receive: "This delivery · 3 lines", with each line marked "Waiting to sync" until the sheet has it, then "Saved ✓". The summary lists short lines from a checked order ("Ordered 4, got 3") and has Sync now. Duplicate protection:
+  - The same item and amount again within 10 minutes asks first.
+  - The same delivery list saved twice within 30 minutes asks.
+  - The Save button turns off after one tap.
+- Code.gs: kinds package and made in the Kind column. New actions: convertPackage, removeItem (replaces the disabled deleteItem), unlinkSales, linkedList, saveLocations, saveItemLoc, saveLocOrder and usage. Leftovers go through the batch (LEFTOVERS in the Log). Locations, item locations, shelf order, use-by dates and the last link are kept in script properties, so no Items columns change; the only new tab is Removed Items. BUILD_VERSION_ 2.4.6. sw.js cache vfwinv-v2.4.6.
+
+## Not in this version (still on the roadmap)
+- A To do list of items that look like whole packages.
+- "No room" temporary spot at put-away.
+- Capacity per item in a space (2 deep × 5 tall).
+- Setting the SkyTab recipe amount from the food night usage.
+- A restock-from-the-back list.
+
+## Install (production)
+1. Apps Script: paste in Code.gs, save, Deploy → Manage deployments → pencil → New version. Description: v2.4.6 – locations, whole packages, leftovers, remove item, delivery summary
+2. Optional: in Apps Script pick installWarmUp in the function list and Run once. It adds a trigger that keeps the script warm every 10 minutes. Remove it from Triggers if it isn't wanted.
+3. GitHub: upload index.html and sw.js.
+4. Open the app; the footer reads v2.4.6.
+5. Admins: More → Locations and codes → add the shelves (start with the storage room), then Edit item → Locations for the items kept there. Print location labels on the 4" sheet (5161 / 5909).
+
+## Check
+- Sign out and back in: names show at once, your name already picked.
+- Count → Back bar → a liquor item with an open bottle: "Open one about 0.x left?" button.
+- Count → Beer cooler → scan a liquor bottle: Move it here / Keep both / It goes back.
+- Receive 1 case of an item with locations: the put-away line. Receive the same again: it asks first. The delivery card turns "All saved ✓".
+- Scan a printed location label in a count: that shelf opens with only its items.
+- Edit item → Remove item… on a test item: the check, then it's gone and on the Removed Items tab.
+- Link a SkyTab name, tap Undo: the sales come back.
+- Trends → Line, then Download PDF.
+
+## Tested here (not live)
+Mock runs with the real Code.gs on in-memory Sheets stand-ins: regress-v246 61/61, regress-v245 26/26, sideways-v246 15/15.
+- Whole package: 30 bottles became 1.25 cases and par 48 became 2.
+- Made here: quick add, then leftovers with a use-by reminder.
+- SkyTab: link → Undo → relink.
+- Remove item: moved 20 on hand to another item.
+- Locations:
+  - a code with O refused;
+  - a renamed code followed into items;
+  - put-away split between primary and overflow;
+  - max prompt;
+  - a printed location label read back by the app's own reader.
+- Counting: open bottle 0.6 and the wrong-place choices.
+- Delivery card and the duplicate prompt.
+- Food nights: 1.5 gal per 100 orders over 3 nights.
+Not tried on a real phone, real scanner, label printer or the live sheet.
+
+---
+
+# v2.4.5 release changes — counting like receiving, a par for each spot, look-only item page, more label sheets
+Built on v2.4.4 (includes everything in it; older notes follow below).
+
+## What changed
+- Count works like Receive now:
+  1. The Count tab lists the areas (storage spots) with today's progress: "3 of 12 counted", or "Done for today".
+  2. Tap the area you're in. Scan an item (camera or Bluetooth) or search by name or UPC.
+  3. A small window asks how many: one box for the main pack (cases in the storage room, the smaller pack in the cooler or bar, or whatever pack was scanned). "Add other size packs" opens 6-packs, 12-packs and singles. Halves work (4.5 six-packs). Scanning the same item again adds one more of that pack.
+     - Liquor: full bottles, then tap ¼ ½ ¾ for each open bottle.
+     - Kegs and syrup boxes: full ones only.
+     - "None here (0)" for an empty spot.
+  4. Save. It goes to the sheet right away (offline it waits on the phone, as before). There is no Start or Finish.
+  - Under the scan box: "Left to count here" (tap one to count it) and "Counted" (tap to fix it by counting again).
+  - The count day runs 6 am to 6 am. Everyone sees the same progress, so two people can split the areas.
+  - The phone remembers which packs were typed in each spot and offers them first next time.
+- An item kept in several spots: each spot's count is kept for the day, and on hand becomes the total once every spot is in. A storage spot with no count today holds it ("waiting for Storage room"); the Log shows "COUNT (part)" until then.
+- Par for each spot (managers, Edit item → More details → Kept where): for example Beer cooler 24, Storage room 48. The item's par becomes their total, so the Order list orders what the back room needs plus what the cooler is short. Extra in the back room covers a short cooler.
+  - If the beer cooler (or any front spot with a par) isn't counted that day, it's taken as full. The Log note says "not counted: taken as full".
+  - The count window shows "par here 24". If the cooler comes up a bottle or more short: "4 short of par here: fill it from the back".
+  - Spot pars are kept by the script (script properties), not in a sheet column, so the Items tab's columns don't change.
+- Item page (Items tab) is for looking: on hand, par (and par by spot), where it's kept, packs, barcode, History. Receive some and the take-out box are gone. Managers have a "Take out (broken, spilled, comped…)" button. Kegs and syrup boxes keep "Keg changed".
+- The bar count reminder button opens the Count tab. The old count screen (Start count, the long list, Save count) is gone; a count left open on a phone from before is dropped.
+- Shelf labels (More → Shelf labels & door sheets) print on two kinds of 1" tall Avery sheets:
+  - Avery 5160 (also 18160, 5260, 5960, 8160): 2⅝" × 1", 30 to a sheet, as before.
+  - Avery 5909 / 5161 (also 5261, 5961, 8161): 4" × 1", 20 to a sheet (2 across), with a bigger name and barcode.
+  - "Best fit for each spot" (the default) checks every name on this phone: a spot where every name fits on 2⅝" gets 5160, a spot with a long name gets the 4" sheet, and it says which name made it wide.
+  - Printing all spots at once splits into separate prints, one per kind of sheet: "Print 1: Avery 5160 – Beer cooler, Walk-in cooler" and "Print 2: Avery 5909 / 5161 – Back bar, Storage room". Each print has its own Start at label, Preview and Print button.
+  - Picking one sheet for everything is still possible; spots that would do better on the other sheet say "suggested: …", and names that would be cut off are listed.
+  - Labels show the par for that spot when spot pars are set (Beer cooler 24), with a box to turn that off.
+  - The test page (Labels don't line up?) has one button for each kind of sheet. The printer adjustment is kept per phone, as before.
+  - The Excel download for Avery Design & Print has a "Label sheet" column saying which sheet each label is for.
+- Code.gs: a count op ('count', with the spot) and the day's spot counts (script properties cpart_<id>); items return countDay, countParts and each item's spotPars; saveItem takes spotPars from managers. BUILD_VERSION_ 2.4.5. sw.js cache vfwinv-v2.4.5. No schema change.
+
+## Install (production)
+1. Apps Script: paste in Code.gs, save, Deploy → Manage deployments → pencil → New version. Description: v2.4.5 – count by area, par per spot, look-only item page
+2. GitHub: upload index.html and sw.js.
+3. Open the app; the footer reads v2.4.5.
+4. Managers: set spot pars on items kept in two places (Edit item → More details → Par in each spot).
+5. Before the first 5909 print, print the 5909 test page on plain paper and hold it against a label sheet (see the note on 5909 below).
+
+## Check
+- Count → Beer cooler → scan or search Bud Light → 3 six-packs + 4 bottles → Save. It shows under Counted with "waiting for Storage room" (a storage spot is never assumed).
+- Count → Storage room → scan a case barcode twice (Cases 2) → Save. On hand = cooler + storage.
+- With Beer cooler 24 / Storage room 48 set: count only the storage room; on hand = storage + 24 right away.
+- Liquor: full 1, tap ½: saves 1.5.
+- Item page as a bartender: no buttons except History / Item details (and Keg changed on kegs).
+- More → Shelf labels: "Best fit for each spot" shows Print 1 (5160) and Print 2 (5909 / 5161) when some names are long. Test page for 5909 lines up with a real sheet.
+- Note on 5909: Avery lists 5909 as matching the 5161 layout (2 × 10, 4" × 1"), but one Avery page says 10 per sheet. If your 5909 sheets have only one column of labels, tell Claude and it will add that layout.
+
+## Tested here (not live)
+Phone-size runs with the real Code.gs on in-memory Sheets stand-ins: the area list and progress; Bud Light in the cooler (3 six-packs + 4) waiting for the storage room, then 2 cases + 1 six-pack by simulated Bluetooth scans giving 76 on hand; spot pars set in Edit item (24 + 48 = par 72) and saved on the server; Crown Royal with a back bar par counted in storage only (taken as full), then the back bar with ½ + ¼ open (2.75); unknown barcode in an area; a scan with no area picked; Back from an area to the list; a manager seeing a bartender's progress; Take out; shelf labels with long names split into a 5160 print and a 5909 / 5161 print, forced single sheets showing suggestions and cut-off names, Start at label 4 on the 4" sheet, and the 4" print page measured (2 × 4" columns, 3/16" gap, 5/32" side margin, 1/2" top). The package tests pass. Not tried on a real phone, real scanner or the live sheet.
+
+---
+
+# v2.4.4 release changes — back button, stay signed in
+Built on v2.4.3 (includes everything in it; the v2.4.3 notes follow below).
+
+## What changed
+- The phone's Back button (or back swipe on Android) now steps back inside the app instead of closing it:
+  1. If a window is open (an item, Add item, a scan…), Back closes it. Only the top window closes when two are stacked.
+  2. If the "signing out soon" note is showing, Back counts as "Stay signed in".
+  3. On any other tab, Back goes to Home.
+  4. On Home, Back shows "Press back again to close the app". A second Back within 3 seconds closes it.
+  - On the sign-in screen, Back works as normal.
+- Staying signed in: sign-in is now remembered for 15 minutes of no use, even if the app is closed, swiped away or the phone restarts. Opening it again within that time goes straight to Home. After 15 idle minutes, or after Logout, it asks for the PIN again.
+  - A "signing out soon" note shows during the last minute, as before (the limit used to be 30 minutes and was forgotten whenever the app closed).
+  - Coming back to the app after more than 15 minutes signs out before anything loads.
+  - If the sheet no longer accepts the remembered sign-in (for example, the PIN was changed or the person was made inactive), the app goes back to the sign-in screen on its first call.
+  - The remembered sign-in is stored only on that phone, and Logout erases it. Shared bar phones: tap your name → Logout / switch user when you're done.
+- Code.gs: only BUILD_VERSION_ changed (2.4.4), so the footer shows no "/ API" mismatch. sw.js cache vfwinv-v2.4.4.
+
+## Install (production)
+1. Apps Script: paste in Code.gs (or, if v2.4.3 is already in, change just the line `const BUILD_VERSION_ = "2.4.3";` to "2.4.4"), save, Deploy → Manage deployments → pencil → New version.
+2. GitHub: upload index.html and sw.js only.
+3. Open the app; the footer reads v2.4.4. Sign in once (the first sign-in after updating is never remembered from before).
+
+## Check
+- Open an item, press Back: the window closes and the app stays open. Go to Items, press Back: Home. On Home, Back twice: the app closes.
+- Sign in, close the app (swipe it away), reopen within 15 minutes: still signed in. Wait 15+ minutes or Logout: PIN asked.
+
+## Tested here (not live)
+In a desktop browser with the real Code.gs on in-memory Sheets stand-ins: Back closing one and two stacked windows, Back from a tab to Home, the press-again note on Home; sign-in remembered across a real page reload, refused after 16 idle minutes, refused when the sheet rejects the token, warning at 14 minutes, sign-out at 15, and Logout clearing it. Not yet tried on a real Android or iPhone (iPhone apps opened from the home screen have no Back button; the sign-in part applies there too).
+
+---
+
+# v2.4.3 release changes — easier for bartenders, SkyTab matching, Bluetooth scanners
+Built on v2.4.2 (includes everything in it).
+
+## What changed
+- Home screen by role, with big icon buttons.
+  - Bartenders: Receive, Count, Look up / add.
+  - Volunteers: Kitchen, Receive, Count, Look up / add.
+  - Managers: the same plus Order list, and a "To do" list: new items that need details, and SkyTab items not linked.
+- Bottom tabs by role: bartenders and volunteers get 5 tabs, managers 6. Recipes moved to Home (volunteers keep a Kitchen tab). Line icons throughout.
+- Add item is step by step: What is it? → Category → How does it come? → Barcode → How many.
+  - "What is it?" lists SkyTab menu names that aren't in inventory yet. Tap one: it fills in the name, the category and the SkyTab link.
+  - Names that look like an item we already have are left off that list, and typing a name warns "Already in inventory: …", so nothing gets added twice.
+  - "Not sold in SkyTab" is for cups, plates, cleaning supplies and kitchen stock (saved as a supply).
+  - Picking a category fills in sensible defaults: unit, packs, pours per bottle, spots, keg or supply. All can be changed.
+  - Category and pack choices are icon tiles. When editing, they fold to the current choice plus "Change".
+  - Vendors, cost, SkyTab names, spots, type and area sit under "More details" (folded).
+- Bartenders get Quick add: what it is, how it came, barcode, how many. The item lands on the managers' "Needs details" list (Items → Needs details, or Home → To do). Saving it from the manager's Edit item takes it off the list.
+- SkyTab names on an item are tap-to-remove chips, with "Looks like a match" suggestions from sales history.
+- SkyTab "not linked" list (More → SkyTab): each name shows a best-guess item as a one-tap button ("Bud Lt Draft" → Bud Light ½ keg), plus Other item, New item and Recipe. New item links it too, so that day's sales come off.
+- Bluetooth barcode scanners (keyboard/HID mode) work on any screen with nothing tapped first: on Receive the scan is received, on Count it's counted, anywhere else the item opens (or Quick add for an unknown barcode). A barcode box in an open form gets filled. More has setup steps and a "scan to test" box. The camera still works everywhere, and there's now a camera button next to the barcode box on Add item.
+- Plainer words for an unknown barcode: "Add it as a new item" / "It's a pack or size of an item we have" / Skip.
+- Bartenders no longer see the spreadsheet item import (it was manager-only on the server anyway).
+- The category rule that shows "paper" items to everyone also covers "Consumables".
+
+## Server (Code.gs)
+- New action `skytabMenu`: SkyTab item names from the Sales tab (last 400 days), each marked if an item or recipe uses it. Names and quantities only, no money; any signed-in person can use it.
+- New items from bartenders: the SkyTab link is kept only if it's one name that's really on the Sales tab; "supply" is allowed. The item goes on the "needs details" list, kept in the script property `needs_details` (no new sheet column, no migration).
+- `items` also returns `needs` (the IDs on that list). A manager's save from Edit item (`reviewed: true`) takes the item off.
+- BUILD_VERSION_ 2.4.3 (matches FRONT_VERSION). sw.js cache vfwinv-v2.4.3.
+
+## Install
+No account initialization, no schema migration. Make sure no transactions are waiting on any phone, and keep backups.
+1. Development: replace Code.gs, then Deploy → Manage deployments → edit → New version on the existing development URL. Publish the dev index.html where the development app is hosted.
+2. Test in development (checklist below).
+3. Production: replace Code.gs and deploy a New version on the existing production URL. Publish index.html AND sw.js to GitHub main (not Code.gs). Hard refresh; the footer should read v2.4.3 with no "/ API" mismatch.
+
+## Live acceptance checklist
+- Bartender: Home shows 3 tiles and 5 tabs. Quick add from the SkyTab list (case barcode, 2 cases = 48); it appears under Items → Needs details for a manager.
+- Manager: finish that item in Edit item and save; it leaves Needs details.
+- Add item as manager: pick a category, check the defaults, save.
+- More → SkyTab: tap a best-guess link; that day's sales come off. New item from a not-linked name.
+- Bluetooth scanner: pair, scan on Home (opens the item), Receive (quick receive), Count (counts), an unknown code (Add / pack / Skip), and More → test box.
+- Camera button next to the barcode box on Add item.
+- Offline: receive while offline, reconnect, the queue syncs.
+
+## Tested here (not live)
+Local runs with the real Code.gs on in-memory Sheets stand-ins, at phone size, light and dark: the bartender, volunteer and manager homes and tabs; Quick add through to save (SkyTab link, case barcode, defaults, needs-details flag); manager add with defaults; edit clearing needs-details; SkyTab best-guess link (sales taken off) and New item from a not-linked name; simulated Bluetooth scans on Receive, Count, More, Items and an unknown code; a made-up SkyTab name from a bartender refused by the server. The package tests pass (7 + 8 + 10). Not tried on a real phone, a real Bluetooth scanner, or the live Google Sheet.
+
+## Roadmap note
+This usability release took the v2.4.3 number. The planned count and delivery workflow moves to v2.4.4.
