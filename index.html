@@ -543,6 +543,16 @@ ol.steps li { margin: 6px 0; }
           <button class="btn block" type="button" id="showRecipes">Drink recipes</button>
         </div>
         <div>
+          <b>Child items</b>
+          <p class="hint" style="margin:4px 0 10px">What else comes off when an item sells: a shot of Crown → 1 cup, a chicken sandwich → 1 tray. Set on each item in Edit item; each category can list its common ones.</p>
+          <button class="btn block" type="button" id="showKids">Child items</button>
+        </div>
+        <div>
+          <b>Modifiers</b>
+          <p class="hint" style="margin:4px 0 10px">What SkyTab modifiers use, from the daily "Daily Modifiers Report" email: TO GO → 1 to-go container, CELERY → 1 celery portion, a sauce → 1 sauce cup.</p>
+          <button class="btn block" type="button" id="showMods">Modifiers</button>
+        </div>
+        <div>
           <b>Take sales off inventory by hand</b>
           <p class="hint" style="margin:4px 0 10px">Only for days the daily email didn't cover. In Lighthouse, run <i>Sales Summary by Item</i> for <b>one day</b> and export it. Then load the file here and check the day. For trends, you can pick many old one-day reports at once: they go to the sales history only, with the day read from each file name.</p>
           <label class="btn primary block">Import SkyTab sales reports<input type="file" id="salesFile" class="hidden" accept=".xls,.xlsx,.csv" multiple></label>
@@ -589,7 +599,6 @@ ol.steps li { margin: 6px 0; }
         <div class="grid2"><button class="btn block" type="button" id="bulkDown">Download for bulk edit</button>
           <label class="btn block">Upload bulk edit<input type="file" id="bulkFile" class="hidden" accept=".xlsx,.xls,.csv"></label></div>
       </div>
-@@@END
 
       <div class="mgr-only hidden" id="demoCopyBox">
         <b>Copy from demo mode</b>
@@ -662,6 +671,9 @@ const POUR_PRESETS = [
 const DEFAULT_SPOTS = ['Back bar', 'Beer cooler', 'Walk-in cooler', 'Freezer', 'Storage room', 'Kitchen'];
 const COUNT_DAYS = [3, 0];  // Wednesday and Sunday bar counts (0 = Sunday)
 const AREAS = { bar: 'Bar', kitchen: 'Kitchen', shared: 'Shared' };
+// v2.4.9 item types. Disposables and consumables come off only as child items, recipe parts or modifier links.
+const TYPES = [['sold', 'Sold'], ['supply', 'Supply (count only)'], ['disposable', 'Disposable (cups, containers, trays)'], ['consumable', 'Consumable (sauces, spices)']];
+const notSold = i => !!i.type && i.type !== 'sold';
 const LS = { cfg: STORAGE_PREFIX+'cfg', items: STORAGE_PREFIX+'items', queue: STORAGE_PREFIX+'queue', recent: STORAGE_PREFIX+'recent', count: STORAGE_PREFIX+'count', demo: STORAGE_PREFIX+'demo', spots: STORAGE_PREFIX+'spots', categories: STORAGE_PREFIX+'categories', photos: STORAGE_PREFIX+'photos', vendors: STORAGE_PREFIX+'vendors', prices: STORAGE_PREFIX+'prices', orderBy: STORAGE_PREFIX+'orderBy', lblAdj: STORAGE_PREFIX+'lblAdj', rcv: STORAGE_PREFIX+'rcv', rcvCheck: STORAGE_PREFIX+'rcvCheck', orderPack: STORAGE_PREFIX+'orderPack', countPacks: STORAGE_PREFIX+'countPacks' };
 
 /* =========================================================== utils */
@@ -873,6 +885,8 @@ const hasSpot = (it, s) => spotsOf(it).some(x => norm(x) === norm(s));
 const spotWords = it => spotsOf(it).join(', ');
 function upsertLocal(it) {
   const i = S.items.findIndex(x => x.id === it.id);
+  // v2.4.9 some server replies leave out child items: keep the ones the phone already has.
+  if (i >= 0 && !('kids' in it) && S.items[i].kids) it = Object.assign({}, it, { kids: S.items[i].kids });
   if (i >= 0) S.items[i] = it; else S.items.push(it);
   persistItems();
 }
@@ -1108,6 +1122,7 @@ async function pullOnce(force, quiet) {
     if (r.photos && typeof r.photos === 'object') { S.photos = r.photos; save(LS.photos, S.photos); }
     if (Array.isArray(r.vendors)) { S.vendors = r.vendors; localStorage.removeItem(LS.vendors); }
     if (r.prices && typeof r.prices === 'object') { S.prices = r.prices; localStorage.removeItem(LS.prices); }
+    S.catKids = r.catKids && typeof r.catKids === 'object' ? r.catKids : {};
     S.lastPull = Date.now();
     if (force && !quiet) toast('Up to date · ' + S.items.length + ' items');
   } catch (e) {
@@ -1593,7 +1608,8 @@ function itemSheet(item, ctx = {}) {
     const packs = packList(live);
     if (!packs.some(p => p.key === key)) key = '1';
     sh.body.innerHTML = `
-      <div class="small-note" style="margin:-6px 0 10px">${esc([live.category, live.unit].filter(Boolean).join(' · '))}${live.upc ? ' · UPC ' + esc(live.upc) : ''}${live.spot ? ' · ' + esc(spotWords(live)) : ''}${live.type === 'supply' ? ' · <span class="tag warn">SUPPLY</span>' : ''}</div>
+      <div class="small-note" style="margin:-6px 0 10px">${esc([live.category, live.unit].filter(Boolean).join(' · '))}${live.upc ? ' · UPC ' + esc(live.upc) : ''}${live.spot ? ' · ' + esc(spotWords(live)) : ''}${live.type && live.type !== 'sold' ? ` · <span class="tag warn">${esc(live.type.toUpperCase())}</span>` : ''}</div>
+      ${isManager() && (live.kids || []).length ? `<p class="small-note" style="margin-top:-6px">Child items (with each sale): ${esc(usesWords(live.kids))}</p>` : ''}
       <p class="small-note">Last counted: ${live.lastCounted ? esc(new Date(live.lastCounted).toLocaleDateString()) : "Never counted"}</p>
       ${live.spotPars && Object.keys(live.spotPars).length ? `<p class="small-note" style="margin-top:-6px">Par by spot: ${Object.entries(live.spotPars).map(([sp, n]) => esc(sp) + ' ' + fmt(n)).join(' · ')}</p>` : ''}
       ${itemLocs(live).length ? `<p class="small-note" style="margin-top:-6px">${icon('pin')} Put away: ${itemLocs(live).map((c, i) => `<b>${esc(c)}</b>${i ? '' : ' (primary)'}${(S.ilocs[live.id].max || {})[c] ? ' max ' + fmt(S.ilocs[live.id].max[c]) : ''}${behindOf(live, c) ? ' ' + esc(behindOf(live, c)) : ''}`).join(', then ')}</p>` : ''}
@@ -1911,10 +1927,10 @@ function renderItemForm(host, it, opts) {
             <option value="made" ${it.kind === 'made' ? 'selected' : ''}>Made here (leftovers)</option></select></div>` : ''}
         </div>
         ${boss ? `<div class="grid2" style="margin-top:12px">
-          <div><label class="f">Type</label><select class="t" name="type" data-touch><option value="sold" ${it.type === 'supply' ? '' : 'selected'}>Sold</option><option value="supply" ${it.type === 'supply' ? 'selected' : ''}>Supply (count only)</option></select></div>
+          <div><label class="f">Type</label><select class="t" name="type" data-touch>${TYPES.map(([k, l]) => `<option value="${k}" ${(it.type || 'sold') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           <div><label class="f">Area</label><select class="t" name="area" data-touch>${Object.entries(AREAS).map(([k, l]) => `<option value="${k}" ${areaOf(it) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         </div>
-        <div class="small-note">Supplies (cups, plates, spices) never come off with sales. Shared items are used by both the bar and the kitchen.</div>` : ''}
+        <div class="small-note">Supplies (count only) never come off with sales. Disposables (cups, containers, trays) and consumables (sauces, spices) come off only as child items, in recipes, or with SkyTab modifiers. Shared items are used by both the bar and the kitchen.</div>` : ''}
         <div class="field" style="margin-top:12px"><label class="f">${icon('pin')} Kept where</label>
           <div class="chips wrap" id="spotPick">${[...S.spots, ...spotsOf(it).filter(s => !S.spots.some(x => norm(x) === norm(s)))].map(s => `<button type="button" class="chip ${hasSpot(it, s) ? 'on' : ''}" data-spot-pick="${esc(s)}" aria-pressed="${hasSpot(it, s)}" ${boss || opts.isNew ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
           <div class="small-note">Tap every spot it's kept in. On hand is the total of all of them, and a count asks for each spot.</div>
@@ -1936,6 +1952,7 @@ function renderItemForm(host, it, opts) {
           <select class="t" name="pourPreset" data-touch>${POUR_PRESETS.map(([l, v]) => `<option value="${v}" ${v === pours ? 'selected' : ''}>${esc(l)} (${v})</option>`).join('')}<option value="custom" ${POUR_PRESETS.some(p => p[1] === pours) ? '' : 'selected'}>Custom…</option></select>
           <input class="t ${POUR_PRESETS.some(p => p[1] === pours) ? 'hidden' : ''}" name="poursPerUnit" type="number" inputmode="decimal" step="any" value="${pours}" style="margin-top:8px">
           <div class="small-note">How many SkyTab sales use up one. A 750 mL bottle pours about 16 shots. A keg: ½ bbl 124 pints, ¼ bbl 62, ⅙ bbl 41. A syrup box: drinks per box (on its label). Pitchers and mixed drinks: use a drink recipe.</div></div>` : ''}` : ''}
+        ${boss && skyOn ? '<div class="field" id="kidField"></div>' : ''}
         ${boss && S.locations.length ? `<div class="field"><label class="f">${icon('pin')} Put away on (location codes)</label><div id="locRows"></div>
           <div class="small-note">The first is where it goes; the rest are overflow, filled in this order. A max per location makes receiving ask when a shelf would be too full.</div></div>` : ''}
         ${boss && !opts.isNew ? `<div class="field"><button class="btn ghost block" type="button" id="rmItem">${icon('trash')}<span>Remove item…</span></button></div>` : ''}
@@ -2016,6 +2033,38 @@ function renderItemForm(host, it, opts) {
   // no barcode, packs, vendor or cost, and its on hand is portions. Bartenders can pick these on a new item too.
   let kindPick = it.kind === 'package' || it.kind === 'made' ? it.kind : '';
   const kindNow = () => (f.kind ? f.kind.value : kindPick);
+  // v2.4.9 Child items (admins only): what else comes off when this item sells on SkyTab.
+  let kids = (it.kids || []).filter(k => itemById(k.id)).map(k => ({ id: k.id, amount: k.amount })), kidsDirty = false;
+  const kidBox = $('#kidField', f);
+  const drawKids = () => {
+    if (!kidBox) return;
+    const t = f.type ? f.type.value : (it.type || 'sold');
+    if (t !== 'sold') {
+      kidBox.innerHTML = `<label class="f">Child items</label><div class="small-note">${t === 'supply' ? "Supplies never come off with sales, so they don't have child items." : `A ${t} item can be a child item of others, but doesn't have its own.`}</div>`;
+      return;
+    }
+    const cat = f.category ? f.category.value : it.category;
+    const common = catKidsFor(cat).filter(c => itemById(c.id) && c.id !== it.id);
+    const allIn = common.length && common.every(c => kids.some(k => k.id === c.id));
+    kidBox.innerHTML = `<label class="f">${icon('link')} Child items <span class="small-note">· admins only</span></label>
+      ${amountRows(kids)}
+      <button class="btn small" type="button" data-amt-add style="margin-top:6px">+ Child item</button>
+      ${common.length ? `<label class="check-row"><input type="checkbox" id="kidCommon" ${allIn ? 'checked' : ''}> Add the common items for ${esc(cat)}: ${esc(usesWords(common))}</label>` : ''}
+      <div class="small-note">They come off with each SkyTab sale of this item (a shot → 1 cup). Amounts are in each child item's own servings. Not when this item is used inside a recipe: the recipe lists its own.</div>`;
+    bindAmountRows(kidBox, kids, { exclude: it.id, title: 'Which child item?', onChange: r => { kidsDirty = true; if (r) drawKids(); } });
+    const cc = $('#kidCommon', kidBox);
+    if (cc) cc.onchange = () => {
+      if (cc.checked) common.forEach(c => { if (!kids.some(k => k.id === c.id)) kids.push({ id: c.id, amount: c.amount }); });
+      else kids = kids.filter(k => !common.some(c => c.id === k.id));
+      kidsDirty = true; drawKids();
+    };
+  };
+  if (kidBox) {
+    drawKids();
+    if (f.type) f.type.addEventListener('change', drawKids);
+    if ($('#catTiles', f)) $('#catTiles', f).addEventListener('click', () => setTimeout(drawKids, 0));
+    if (f.category) f.category.addEventListener('input', drawKids);
+  }
   const setKind = k => {
     if (f.kind) f.kind.value = k; kindPick = k;
     if (k === 'package' || k === 'made') { pk.length = 0; buy = ''; packsTouched = true; drawPk(); }
@@ -2300,6 +2349,13 @@ function renderItemForm(host, it, opts) {
     if (kindNow() === 'package' && (boss || opts.isNew)) patch.packs = [];
     const saved = await saveItemRemote(patch);
     btn.disabled = false;
+    if (saved && kidBox && kidsDirty && (f.type ? f.type.value : 'sold') === 'sold') {
+      try {
+        const r = await api('saveKids', { id: saved.id, kids: kids.filter(k => k.amount > 0) });
+        if (!r.ok) throw new Error(r.error);
+        saved.kids = r.kids; const li = itemById(saved.id); if (li) { li.kids = r.kids; persistItems(); }
+      } catch (e) { toast('Saved, but not its child items: ' + (e instanceof NetError ? 'no connection' : e.message), { bad: true, ms: 5000 }); }
+    }
     if (saved && patch.reviewed && S.needs) { S.needs.delete(saved.id); renderAll(); }
     if (saved && !boss && opts.isNew && S.needs && saved.kind !== 'made') S.needs.add(saved.id);
     if (saved && patch.prices) {
@@ -2361,20 +2417,20 @@ function renderRecent() {
 function renderItems() {
   const mine = visibleItems();
   // Managers also get Bar / Kitchen / Shared / Supplies chips.
-  const extra = isManager() ? ['@bar', '@kitchen', '@shared', '@supply'].filter(c => mine.some(i => c === '@supply' ? i.type === 'supply' : areaOf(i) === c.slice(1))) : [];
+  const extra = isManager() ? ['@bar', '@kitchen', '@shared', '@supply'].filter(c => mine.some(i => c === '@supply' ? notSold(i) : areaOf(i) === c.slice(1))) : [];
   const needsAny = isManager() && mine.some(i => S.needs.has(i.id));
   const cats = ['Work', 'All', 'Low', ...(needsAny ? ['@needs'] : []), ...extra, ...[...new Set(mine.flatMap(spotsOf))].map(x=>'@spot:'+x), ...categories().filter(c => mine.some(i => i.category === c))];
   if (!cats.includes(S.cat)) S.cat = 'All';
-  const chipName = c => c.startsWith('@spot:') ? 'Location: '+c.slice(6) : c === 'Low' ? 'Below par' : c === '@needs' ? 'Needs details (new from Quick add)' : c === '@supply' ? 'Supplies' : c[0] === '@' ? AREAS[c.slice(1)] : c;
+  const chipName = c => c.startsWith('@spot:') ? 'Location: '+c.slice(6) : c === 'Low' ? 'Below par' : c === '@needs' ? 'Needs details (new from Quick add)' : c === '@supply' ? 'Supplies, disposables, consumables' : c[0] === '@' ? AREAS[c.slice(1)] : c;
   $('#catChips').innerHTML = `<select class="t" id="categorySelect" aria-label="Inventory category">${cats.map(c=>`<option value="${esc(c)}" ${c===S.cat?'selected':''}>${esc(c==='Work'?'My work areas':c==='All'?'All inventory':chipName(c))}</option>`).join('')}</select>`;
   $('#categorySelect').onchange=e=>{S.cat=e.target.value;renderItems();};
-  const inCat = i => S.cat.startsWith('@spot:')?hasSpot(i,S.cat.slice(6)):S.cat==='@needs'?S.needs.has(i.id):S.cat==='Work'?defaultWorkItem(i):S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? i.type === 'supply' : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
+  const inCat = i => S.cat.startsWith('@spot:')?hasSpot(i,S.cat.slice(6)):S.cat==='@needs'?S.needs.has(i.id):S.cat==='Work'?defaultWorkItem(i):S.cat === 'All' || (S.cat === 'Low' ? isLow(i) : S.cat === '@supply' ? notSold(i) : S.cat[0] === '@' ? areaOf(i) === S.cat.slice(1) : i.category === S.cat);
   const q = norm($('#itemSearch').value);
   const rows = mine
     .filter(inCat)
     .filter(i => !q || norm(i.name).includes(q) || norm(i.upc).includes(q) || norm(i.posNames).includes(q))
     .sort(byCategory);
-  const tags = i => [isManager() && areaOf(i) !== 'bar' ? AREAS[areaOf(i)] : '', i.type === 'supply' ? 'supply' : ''].filter(Boolean).map(t => ' · ' + esc(t)).join('');
+  const tags = i => [isManager() && areaOf(i) !== 'bar' ? AREAS[areaOf(i)] : '', notSold(i) ? i.type : ''].filter(Boolean).map(t => ' · ' + esc(t)).join('');
   $('#itemList').innerHTML = rows.length ? rows.map(i => `
     <button class="li" type="button" data-id="${esc(i.id)}">${icon(catIcon(i.category), 'ic cat-ic')}
       <div class="grow"><div class="nm">${esc(i.name)}${S.needs.has(i.id) ? ' <span class="tag needs">Needs details</span>' : ''}</div><div class="sub">${esc(i.category || 'Uncategorized')}${tags(i)} · ${i.lastCounted ? 'Counted '+esc(new Date(i.lastCounted).toLocaleDateString()) : 'Never counted'}${isContainer(i) ? ' · ' + esc(containerLine(i)) : i.upc || packsOf(i).some(p => p.upc) ? '' : ' · no barcode'}</div>${incomingMarkup(i)}</div>
@@ -3083,6 +3139,181 @@ function salesPreview(fileName, rows) {
 
 /* ---------------------------------------- drink recipes (manager) */
 // name: the SkyTab name (null to type a new one). recipe: {name, parts: [{id, amount}]} or null.
+/* ---------------------------------------- amounts like ⅓ shot, child items, modifiers (v2.4.9, admins) */
+const FRACS = { '⅛': 0.125, '¼': 0.25, '⅓': 1 / 3, '½': 0.5, '⅔': 2 / 3, '¾': 0.75 };
+const AMT_QUICK = ['⅓', '½', '⅔', '1', '2'];
+// "1/3", "1 1/2", "⅔", "1½", "0.5" → a number; null if it isn't one.
+function parseAmt(s) {
+  s = String(s ?? '').trim();
+  if (!s) return null;
+  let m;
+  if ((m = s.match(/^(\d+)?\s*([⅛¼⅓½⅔¾])$/))) return Math.round(((Number(m[1]) || 0) + FRACS[m[2]]) * 1000) / 1000;
+  if ((m = s.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/))) return Number(m[3]) ? Math.round(((Number(m[1]) || 0) + Number(m[2]) / Number(m[3])) * 1000) / 1000 : null;
+  const n = Number(s.replace(',', '.'));
+  return isFinite(n) ? n : null;
+}
+// 0.333 → "⅓", 1.5 → "1½", 0.4 → "0.4".
+function fmtAmt(n) {
+  n = Number(n);
+  if (!isFinite(n)) return '';
+  const w = Math.floor(n + 1e-9), fr = n - w;
+  if (fr < 0.006) return String(w);
+  const hit = Object.entries(FRACS).find(([, v]) => Math.abs(v - fr) < 0.006);
+  return hit ? (w ? w : '') + hit[0] : fmt(n);
+}
+const unitsWord = u => /(s|x|z|ch|sh)$/i.test(u) ? u + 'es' : /[^aeiou]y$/i.test(u) ? u.slice(0, -1) + 'ies' : u + 's';
+const usesWords = list => (list || []).map(u => `${fmtAmt(u.amount)} × ${(itemById(u.id) || {}).name || u.item || '?'}`).join(', ');
+const catKidsFor = cat => { const all = S.catKids || {}; const k = Object.keys(all).find(x => norm(x) === norm(cat || '')); return k ? all[k] : []; };
+
+// Rows of item + amount, with ⅓ ½ ⅔ 1 2 taps and ×. Put a [data-amt-add] button in the same root to add one.
+function amountRows(list) {
+  return `<div class="list">${list.map((p, i) => {
+    const it = itemById(p.id);
+    if (!it) return '';
+    const per = num(it.poursPerUnit) || 1;
+    return `<div class="li" style="flex-wrap:wrap"><div class="grow"><div class="nm">${esc(it.name)}</div><div class="sub">${per > 1 ? `in pours · ${fmt(per)} per ${esc(it.unit || 'unit')}` : `in ${esc(unitsWord(it.unit || 'unit'))}`}${it.type === 'disposable' || it.type === 'consumable' ? ' · ' + it.type : ''}</div></div>
+      <input class="count-n" type="text" inputmode="text" data-amt="${i}" value="${esc(fmtAmt(p.amount))}" aria-label="Amount of ${esc(it.name)}" style="width:72px">
+      <button class="mini" type="button" data-amt-rm="${i}" aria-label="Remove ${esc(it.name)}">×</button>
+      <div class="chips" style="width:100%;margin-top:6px">${AMT_QUICK.map(q => `<button type="button" class="chip ${Math.abs(parseAmt(q) - p.amount) < 0.006 ? 'on' : ''}" data-amt-q="${i}" data-q="${q}">${q}</button>`).join('')}</div></div>`;
+  }).join('') || '<div class="empty" style="padding:10px">None yet.</div>'}</div>`;
+}
+function bindAmountRows(root, list, { exclude, title, onChange }) {
+  const changed = redraw => { if (onChange) onChange(redraw); };
+  $$('[data-amt]', root).forEach(x => x.onchange = () => {
+    const v = parseAmt(x.value);
+    if (v === null || !(v > 0)) { toast('Type an amount like 1, 0.5, 1/3 or 1 1/2', { bad: true }); x.value = fmtAmt(list[x.dataset.amt].amount); return; }
+    list[x.dataset.amt].amount = v; x.value = fmtAmt(v); changed(false);
+  });
+  $$('[data-amt-q]', root).forEach(b => b.onclick = () => { list[b.dataset.amtQ].amount = parseAmt(b.dataset.q); changed(true); });
+  $$('[data-amt-rm]', root).forEach(b => b.onclick = () => { list.splice(Number(b.dataset.amtRm), 1); changed(true); });
+  $$('[data-amt-add]', root).forEach(add => add.onclick = async () => {
+    const it = await pickItemSheet(title || 'Which item?', { all: true });
+    if (!it) return;
+    if (exclude && it.id === exclude) return toast("An item can't be its own child item", { bad: true });
+    if (!list.some(p => p.id === it.id)) list.push({ id: it.id, amount: 1 });
+    changed(true);
+  });
+}
+
+// More → SkyTab → Child items: each category's common child items, and every item that has child items.
+function kidsOverview() {
+  if (isDemo()) return toast('Not available in demo mode', { bad: true });
+  const sh = openSheet('Child items', '');
+  const draw = () => {
+    const withKids = S.items.filter(i => (i.kids || []).length).sort(byItemName);
+    const cats = categories();
+    sh.body.innerHTML = `
+      <p class="hint">Child items come off when their parent sells on SkyTab: a shot of Crown → 1 cup, a chicken sandwich → 1 tray. Set them on each item (Edit item → Child items). Only admins see them.</p>
+      <h3 style="margin-top:6px">Items with child items</h3>
+      <div class="list">${withKids.map(i => `<button class="li" type="button" data-kid-item="${esc(i.id)}"><div class="grow"><div class="nm">${esc(i.name)}</div><div class="sub">${esc(usesWords(i.kids))}</div></div></button>`).join('') || '<div class="empty">None yet.</div>'}</div>
+      <h3 style="margin-top:14px">Common child items by category</h3>
+      <p class="small-note">Offered on Edit item as "Add the common items" for that category. Nothing is added by itself.</p>
+      <div class="list">${cats.map(c => { const k = catKidsFor(c); return `<button class="li" type="button" data-kid-cat="${esc(c)}"><div class="grow"><div class="nm">${esc(c)}</div><div class="sub">${k.length ? esc(usesWords(k)) : 'none'}</div></div></button>`; }).join('')}</div>`;
+    $$('[data-kid-item]', sh.body).forEach(b => b.onclick = () => { const it = itemById(b.dataset.kidItem); if (it) editSheet(it, { onSaved: draw }); });
+    $$('[data-kid-cat]', sh.body).forEach(b => b.onclick = () => catKidsEditor(b.dataset.kidCat, draw));
+  };
+  draw();
+}
+function catKidsEditor(cat, onSaved) {
+  const list = catKidsFor(cat).filter(k => itemById(k.id)).map(k => ({ id: k.id, amount: k.amount }));
+  const sh = openSheet('Common child items · ' + cat, '');
+  const draw = () => {
+    sh.body.innerHTML = `<p class="hint">Items that usually go with ${esc(cat)} (a cup for a shot). Edit item offers them; nothing changes on existing items.</p>
+      ${amountRows(list)}
+      <button class="btn block" type="button" data-amt-add style="margin-top:8px">+ Add an item</button>
+      <button class="btn primary block" type="button" id="ckSave" style="margin-top:10px">Save</button>`;
+    bindAmountRows(sh.body, list, { title: 'Which item?', onChange: r => { if (r) draw(); } });
+    $('#ckSave', sh.body).onclick = async e => {
+      e.target.disabled = true;
+      try {
+        const r = await api('saveCatKids', { category: cat, kids: list });
+        if (!r.ok) throw new Error(r.error);
+        S.catKids = r.catKids; sh.close(); toast('Saved'); if (onSaved) onSaved();
+      } catch (err) { e.target.disabled = false; toast(err instanceof NetError ? 'No connection' : err.message, { bad: true }); }
+    };
+  };
+  draw();
+}
+
+// More → SkyTab → Modifiers: what each SkyTab modifier uses, from the daily "Daily Modifiers Report" email.
+function modifiersSheet() {
+  if (isDemo()) return toast('Not available in demo mode', { bad: true });
+  const sh = openSheet('SkyTab modifiers', '<div class="empty"><span class="spin"></span></div>');
+  let info = null, filter = 'need';
+  const load = async (action = 'modifiers') => {
+    try { const r = await api(action); if (!r.ok) throw new Error(r.error); info = r; draw(); }
+    catch (e) { if (!info) sh.body.innerHTML = `<div class="empty">${esc(e instanceof NetError ? 'No connection' : e.message)}</div>`; else toast(e instanceof NetError ? 'No connection' : e.message, { bad: true }); }
+  };
+  const linkWords = l => !l ? '' : (l.none ? 'uses nothing' : l.uses.length ? usesWords(l.uses) : 'only on some items') + (l.except.length ? ` · ${l.except.length} exception${l.except.length > 1 ? 's' : ''}` : '');
+  const draw = () => {
+    const mods = info.modifiers;
+    const rows = mods.filter(m => filter === 'all' || (filter === 'linked' ? !!m.link : !m.link && m.qty > 0));
+    const st = info.status;
+    const stWords = !st ? `No modifier email read yet. In Lighthouse, schedule <i>Sales Summary by Modifier</i> (Last Day, daily, CSV or XLS) with "${esc(info.subject)}" in the subject, to the same Gmail as the sales email.`
+      : (st.error ? `<span class="tag warn">PROBLEM</span> ${esc(st.error)}` : `Last report: ${esc(st.day || '–')}${st.rows !== undefined ? ` · ${st.rows} lines` : ''}`) + (st.importedAt ? ` · read ${esc(timeAgo(st.importedAt))}` : '');
+    sh.body.innerHTML = `
+      <p class="hint">What each modifier uses: TO GO → 1 to-go container, CELERY → 1 celery portion, a sauce → 1 sauce cup. A link works on every item it's rung on; add an exception for an item that's different. Mark ones like MEDIUM RARE "Uses nothing" so they leave this list.</p>
+      <div class="small-note" style="margin-bottom:8px">${stWords}</div>
+      <div class="chips">${[['need', 'Not linked'], ['linked', 'Linked'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+      <div class="list">${rows.map(m => `<button class="li" type="button" data-m="${esc(m.name)}"><div class="grow"><div class="nm">${esc(m.name)}</div>
+        <div class="sub">${m.qty ? `${fmt(m.qty)} in 30 days` : 'not rung up lately'}${m.items.length ? ' · on ' + esc(m.items.slice(0, 3).map(x => x.name).join(', ')) + (m.items.length > 3 ? '…' : '') : ''}${m.link ? '<br>' + esc(linkWords(m.link)) : ''}</div></div>
+        ${m.link ? '<span class="tag ok">LINKED</span>' : m.waiting ? `<span class="tag warn">${fmt(m.waiting)} WAITING</span>` : ''}</button>`).join('') || '<div class="empty">Nothing here.</div>'}</div>
+      <button class="btn block" type="button" id="mCheck" style="margin-top:12px">Check the email now</button>
+      <p class="small-note">Linking takes off what that modifier used in the last ${14} days that hasn't come off yet. Older days are left alone.</p>`;
+    $$('[data-f]', sh.body).forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+    $$('[data-m]', sh.body).forEach(b => b.onclick = () => { const m = mods.find(x => x.name === b.dataset.m); if (m) modEditor(m, r => { info = r; draw(); }); });
+    $('#mCheck', sh.body).onclick = async e => { e.target.disabled = true; await load('modifiersCheck'); };
+  };
+  load();
+}
+function modEditor(m, onSaved) {
+  const l = m.link || { uses: [], none: false, except: [] };
+  const uses = l.uses.filter(u => itemById(u.id)).map(u => ({ id: u.id, amount: u.amount }));
+  let none = !!l.none;
+  const ex = {};
+  m.items.forEach(x => { ex[norm(x.name)] = { item: x.name, qty: x.qty, mode: 'same', uses: [] }; });
+  l.except.forEach(x => { const e = ex[norm(x.item)] || (ex[norm(x.item)] = { item: x.item, qty: 0, uses: [] }); e.mode = x.none ? 'none' : 'other'; e.uses = x.uses.filter(u => itemById(u.id)).map(u => ({ id: u.id, amount: u.amount })); });
+  const keys = Object.keys(ex).sort((a, b) => ex[b].qty - ex[a].qty);
+  const sh = openSheet('Modifier · ' + m.name, '');
+  const draw = () => {
+    sh.body.innerHTML = `
+      <p class="small-note">${m.qty ? `${fmt(m.qty)} rung up in 30 days` : 'Not rung up lately'}${m.waiting ? ` · ${fmt(m.waiting)} waiting to come off` : ''}</p>
+      <div class="field"><label class="f">Each time it's rung up, it uses</label>
+        <label class="check-row"><input type="checkbox" id="mNone" ${none ? 'checked' : ''}> Uses nothing (MEDIUM RARE, NO CHEESE)</label>
+        <div id="mUses" class="${none ? 'hidden' : ''}">${amountRows(uses)}<button class="btn small" type="button" data-amt-add style="margin-top:6px">+ Add an item</button>
+        <div class="small-note">Amounts are in each item's own servings or pours.</div></div></div>
+      ${keys.length ? `<div class="field"><label class="f">On these SkyTab items</label>${keys.map((k, i) => { const e = ex[k]; return `<div class="card" style="padding:10px;margin-bottom:8px">
+        <div class="row" style="justify-content:space-between;gap:8px"><div><b>${esc(e.item)}</b><div class="small-note">${e.qty ? fmt(e.qty) + ' in 30 days' : 'exception kept'}</div></div>
+        <select class="t" data-ex-mode="${i}" style="max-width:170px"><option value="same" ${e.mode === 'same' ? 'selected' : ''}>Same as above</option><option value="other" ${e.mode === 'other' ? 'selected' : ''}>Something else</option><option value="none" ${e.mode === 'none' ? 'selected' : ''}>Nothing</option></select></div>
+        ${e.mode === 'other' ? `<div data-ex-box="${i}" style="margin-top:8px">${amountRows(e.uses)}<button class="btn small" type="button" data-amt-add style="margin-top:6px">+ Add an item</button></div>` : ''}</div>`; }).join('')}</div>` : ''}
+      <button class="btn primary block" type="button" id="mSave" style="margin-top:10px">Save</button>
+      ${m.link ? '<button class="btn ghost block" type="button" id="mDel" style="margin-top:8px;color:var(--accent)">Remove the link</button>' : ''}`;
+    $('#mNone', sh.body).onchange = e => { none = e.target.checked; draw(); };
+    bindAmountRows($('#mUses', sh.body), uses, { title: 'What does it use?', onChange: r => { if (r) draw(); } });
+    $$('[data-ex-mode]', sh.body).forEach(s => s.onchange = () => { ex[keys[s.dataset.exMode]].mode = s.value; draw(); });
+    $$('[data-ex-box]', sh.body).forEach(b => bindAmountRows(b, ex[keys[b.dataset.exBox]].uses, { title: 'What does it use on ' + ex[keys[b.dataset.exBox]].item + '?', onChange: r => { if (r) draw(); } }));
+    const send = async (payload, btn) => {
+      btn.disabled = true;
+      try {
+        const r = await api('saveModifier', { modifier: payload });
+        if (!r.ok) throw new Error(r.error);
+        sh.close();
+        toast(r.applied && r.applied.ops ? `Saved · ${r.applied.rows} waiting line${r.applied.rows === 1 ? '' : 's'} taken off` : 'Saved');
+        if (r.applied && r.applied.ops) pull(true, true);
+        if (onSaved) onSaved(r);
+      } catch (err) { btn.disabled = false; toast(err instanceof NetError ? 'No connection' : err.message, { bad: true, ms: 5000 }); }
+    };
+    $('#mSave', sh.body).onclick = e => {
+      const except = keys.map(k => ex[k]).filter(x => x.mode === 'none' || x.mode === 'other' && x.uses.length).map(x => ({ item: x.item, none: x.mode === 'none', uses: x.mode === 'other' ? x.uses : [] }));
+      if (keys.some(k => ex[k].mode === 'other' && !ex[k].uses.length)) return toast('Add what it uses under "Something else", or pick another choice', { bad: true });
+      if (!none && !uses.length && !except.length) return toast('Add what it uses, or tick "Uses nothing"', { bad: true });
+      send({ name: m.name, none, uses: none ? [] : uses, except }, e.target);
+    };
+    if ($('#mDel', sh.body)) $('#mDel', sh.body).onclick = e => { if (confirm(`Remove the link for ${m.name}? What already came off stays off.`)) send({ name: m.name, none: false, uses: [], except: [] }, e.target); };
+  };
+  draw();
+}
+
 function recipeEditor(name, recipe, onSaved) {
   const parts = (recipe ? recipe.parts : []).filter(p => itemById(p.id)).map(p => ({ id: p.id, amount: p.amount }));
   let typed = '';
@@ -3104,25 +3335,14 @@ function recipeEditor(name, recipe, onSaved) {
   const draw = () => {
     sh.body.innerHTML = `
       ${name ? '' : `<div class="field"><label class="f" for="rName">SkyTab name, spelled like the sales report</label><input class="t" id="rName" value="${esc(typed)}" placeholder="Bud Light Pitcher"></div>`}
-      <p class="hint">What one sale uses. Amounts are in each item's own pours: a keg's pints, a bottle's shots, a syrup box's drinks. A pitcher is 4 pints.</p>
-      <div class="list">${parts.map((p, i) => {
-        const it = itemById(p.id); const per = num(it.poursPerUnit) || 1;
-        return `<div class="li"><div class="grow"><div class="nm">${esc(it.name)}</div><div class="sub">${per > 1 ? `${fmt(per)} pours per ${esc(it.unit || 'unit')}` : `whole ${esc(it.unit || 'unit')}s`}</div></div>
-          <input class="count-n" type="number" inputmode="decimal" step="any" min="0" data-amt="${i}" value="${esc(p.amount ?? '')}" aria-label="Amount of ${esc(it.name)}" style="width:70px">
-          <button class="mini" type="button" data-rm="${i}" aria-label="Remove ${esc(it.name)}">×</button></div>`;
-      }).join('') || '<div class="empty">No items yet.</div>'}</div>
-      <button class="btn block" type="button" id="rAdd" style="margin-top:10px">+ Add an item</button>
+      <p class="hint">What one sale uses. Amounts are in each item's own pours: a keg's pints, a bottle's shots, a syrup box's drinks. A pitcher is 4 pints. Type ⅓ as 1/3, or tap it. Cups and other disposables in a recipe come off too.</p>
+      ${amountRows(parts)}
+      <button class="btn block" type="button" data-amt-add style="margin-top:10px">+ Add an item</button>
       <button class="btn primary block" type="button" id="rSave" style="margin-top:10px">Save recipe</button>
       ${recipe ? '<button class="btn ghost block" type="button" id="rDel" style="margin-top:8px;color:var(--accent)">Remove recipe</button>' : ''}
       <p class="small-note">With a recipe, sales of this name come off by the recipe instead of an item linked to the name. If the last daily email had sales of it that weren't taken off, they come off when you save.</p>`;
     if ($('#rName', sh.body)) $('#rName', sh.body).oninput = e => { typed = e.target.value; };
-    $$('[data-amt]', sh.body).forEach(i => i.oninput = () => { parts[i.dataset.amt].amount = num(i.value); });
-    $$('[data-rm]', sh.body).forEach(b => b.onclick = () => { parts.splice(Number(b.dataset.rm), 1); draw(); });
-    $('#rAdd', sh.body).onclick = async () => {
-      const it = await pickItemSheet('Which item does it use?', { all: true });
-      if (it && !parts.some(p => p.id === it.id)) parts.push({ id: it.id, amount: 1 });
-      draw();
-    };
+    bindAmountRows(sh.body, parts, { title: 'Which item does it use?', onChange: r => { if (r) draw(); } });
     $('#rSave', sh.body).onclick = () => send(parts);
     if ($('#rDel', sh.body)) $('#rDel', sh.body).onclick = () => { if (confirm(`Remove the recipe for ${name}?`)) send([]); };
   };
@@ -3130,6 +3350,8 @@ function recipeEditor(name, recipe, onSaved) {
 }
 
 $('#showLinked').onclick = () => linkedSheet();
+$('#showKids').onclick = () => kidsOverview();
+$('#showMods').onclick = () => modifiersSheet();
 $('#showRecipes').onclick = async () => {
   if (isDemo()) return toast('Not available in demo mode', { bad: true });
   const sh = openSheet('Drink recipes', '<div class="empty"><span class="spin"></span></div>');
@@ -4452,7 +4674,7 @@ const bulkFields = () => [
   ['Pours per unit', 'poursPerUnit', 'num'], ...(POST.skytab ? [['SkyTab names', 'posNames', 'text']] : [])];
 const BULK_SHOW = {
   area: v => ({ bar: 'Bar', kitchen: 'Kitchen', shared: 'Shared' }[v || 'bar']),
-  type: v => (v === 'supply' ? 'Supply' : 'Sold'),
+  type: v => ({ supply: 'Supply', disposable: 'Disposable', consumable: 'Consumable' }[v] || 'Sold'),
   kind: v => ({ keg: 'Keg', box: 'Box', package: 'Package', made: 'Made here' }[v] || '')
 };
 // Packs in one cell, the same way the sheet keeps them: "6-pack x6 018200000256; *Case x24 018200001963" (* = bought by).
@@ -4485,7 +4707,7 @@ function bulkParse(kind, raw) {
   if (kind === 'packs') { const l = parsePacksText(s); return l.err ? l : packsText(l); }
   if (kind === 'num') { if (s === '') return null; const n = Number(s.replace(/[$,\s]/g, '')); return isNaN(n) || n < 0 ? { err: `"${s}" isn't a number` } : n; }
   if (kind === 'area') return /^k/i.test(s) ? 'kitchen' : /^s/i.test(s) ? 'shared' : 'bar';
-  if (kind === 'type') return /^sup/i.test(s) ? 'supply' : 'sold';
+  if (kind === 'type') return /^sup/i.test(s) ? 'supply' : /^disp/i.test(s) ? 'disposable' : /^cons/i.test(s) ? 'consumable' : 'sold';
   if (kind === 'kind') return /^k/i.test(s) ? 'keg' : /^b/i.test(s) ? 'box' : /^(p|w|o)/i.test(s) ? 'package' : /^m/i.test(s) ? 'made' : '';
   return s;
 }
@@ -4522,7 +4744,7 @@ $('#bulkDown').onclick = async () => {
       ['  A vendor name that isn\'t on the Vendors list yet is added to it.'],
       ['• Storage spots: an item kept in more than one spot lists them with | between, like  Back bar | Storage room'],
       ['  On hand is the total of all its spots. A new spot name is added to the storage spot list.'],
-      ['• Area: Bar, Kitchen or Shared.   Type: Sold or Supply.   Kept as: blank, Keg or Box.'],
+      ['• Area: Bar, Kitchen or Shared.   Type: Sold, Supply, Disposable or Consumable.   Kept as: blank, Keg or Box.'],
       ['• Barcodes: Excel may drop a leading zero from a barcode typed as a number. The app puts it back.']]);
     help['!cols'] = [{ wch: 110 }];
     const wb = X.utils.book_new();
@@ -4825,7 +5047,7 @@ async function renderAutoSales(force) {
   } catch (e) { autoSalesAt = 0; host.innerHTML = `<p class="hint" style="margin:4px 0 0">${esc(e.message)}</p>`; }
 }
 
-const FRONT_VERSION='2.4.8';let backendVersion='unknown';
+const FRONT_VERSION='2.4.9';let backendVersion='unknown';
 let sessionToken='',isAdmin=false,isSuperAdmin=false,lastActivity=Date.now(),loginEpoch=0;
 function lockLogin(){try{localStorage.removeItem(STORAGE_PREFIX+'session');}catch(e){}purchasePending={};purchaseIncoming={};S.po={orders:[],review:[],next:{},schedules:{},today:''};try{localStorage.removeItem(LS_PO);}catch(e){}S.orderTicks=new Set();S.cat='Work';pullFlight=null;resetCatalog();S.items=[];S.prices={};S.vendors=[];[LS.items,LS.prices,LS.vendors].forEach(k=>localStorage.removeItem(k));loginEpoch++;sessionToken='';isAdmin=false;isSuperAdmin=false;S.role=null;S.me=null;S.cfg.user='';Cam.stop();sheets.slice().forEach(x=>x.close());document.body.classList.remove('is-mgr');$('#loginGate').classList.remove('hidden');$('#loginPin').value='';$('#signedUser').textContent='';loadNames();}
 async function logout(){const token=sessionToken; if(token){api('logout').catch(()=>{});}lockLogin();}
